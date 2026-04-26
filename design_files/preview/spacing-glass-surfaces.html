@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at 40% 60%, #1a2744 0%, #0d0c10 65%);
+    padding: 16px; font-family: -apple-system, sans-serif;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .row { display: flex; gap: 8px; }
+  .swatch {
+    flex: 1; padding: 12px 10px; border-radius: 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .name { font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(230,226,230,0.45); }
+  .val  { font-size: 8px; color: rgba(230,226,230,0.25); font-family: "SF Mono", monospace; line-height: 1.6; }
+  .dot  { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+</style></head><body>
+
+<div class="row">
+  <!-- Window -->
+  <div class="swatch" style="background:rgba(10,9,11,0.92);backdrop-filter:blur(60px) saturate(180%);-webkit-backdrop-filter:blur(60px) saturate(180%);border:0.5px solid rgba(255,255,255,0.10);">
+    <div class="dot"></div>
+    <div class="name">Window</div>
+    <div class="val">rgba(10,9,11,0.92)<br>blur(60px) sat(180%)<br>r:24px</div>
+  </div>
+  <!-- Panel -->
+  <div class="swatch" style="background:rgba(22,20,24,0.72);backdrop-filter:blur(48px) saturate(160%);-webkit-backdrop-filter:blur(48px) saturate(160%);border:0.5px solid rgba(255,255,255,0.09);box-shadow:0 4px 24px rgba(0,0,0,0.30),inset 0 1px 0 rgba(255,255,255,0.06);">
+    <div class="dot"></div>
+    <div class="name">Glass Panel</div>
+    <div class="val">rgba(22,20,24,0.72)<br>blur(48px) sat(160%)<br>sidebar, inspector</div>
+  </div>
+  <!-- Toolbar -->
+  <div class="swatch" style="background:rgba(20,18,22,0.80);backdrop-filter:blur(40px) saturate(160%);-webkit-backdrop-filter:blur(40px) saturate(160%);border:0.5px solid rgba(255,255,255,0.08);">
+    <div class="dot"></div>
+    <div class="name">Toolbar</div>
+    <div class="val">rgba(20,18,22,0.80)<br>blur(40px) sat(160%)<br>toolbar strip</div>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Pill / HUD -->
+  <div class="swatch" style="background:rgba(255,255,255,0.07);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border:0.5px solid rgba(255,255,255,0.12);">
+    <div class="dot"></div>
+    <div class="name">Glass Pill / HUD</div>
+    <div class="val">rgba(255,255,255,0.07)<br>blur(20px)<br>position HUD, tags</div>
+  </div>
+  <!-- Accent -->
+  <div class="swatch" style="background:rgba(85,165,246,0.12);border:0.5px solid rgba(85,165,246,0.25);">
+    <div class="dot" style="background:rgba(85,165,246,0.4)"></div>
+    <div class="name">Accent Glass</div>
+    <div class="val">rgba(85,165,246,0.12)<br>selection, playhead<br>no blur needed</div>
+  </div>
+  <!-- Button -->
+  <div class="swatch" style="background:rgba(255,255,255,0.07);border:0.5px solid rgba(255,255,255,0.13);">
+    <div class="dot"></div>
+    <div class="name">Glass Button</div>
+    <div class="val">rgba(255,255,255,0.07)<br>border: rgba(w,0.13)<br>toolbar controls</div>
+  </div>
+</div>
+
+</body></html>

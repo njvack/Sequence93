@@ -1,0 +1,250 @@
+/* ============================================================
+   Sequence93 Design System — Colors & Typography
+   Source: Sequence93/Sequence93/Palette.swift + DESIGN.md
+   ============================================================ */
+
+/* ----------------------------------------------------------
+   FULL 64-COLOR AMIGA-PIXELS PALETTE
+   From: https://lospec.com/palette-list/amiga-pixels-64
+   ---------------------------------------------------------- */
+:root {
+  /* Neutrals */
+  --color-ink:        #111012;
+  --color-charcoal:   #1f1e1f;
+  --color-graphite:   #323033;
+  --color-slate:      #5b565e;
+  --color-steel:      #666166;
+  --color-silver:     #989498;
+  --color-mist:       #e6e2e6;
+  --color-white:      #fdfdfd;
+
+  /* Reds & warm browns */
+  --color-peach:      #fea26b;
+  --color-tomato:     #f35039;
+  --color-crimson:    #aa3123;
+  --color-maroon:     #7d1c14;
+  --color-dark-brown: #462510;
+  --color-brown:      #77411d;
+  --color-caramel:    #be692f;
+
+  /* Yellows & golds */
+  --color-gold:       #f9ca54;
+  --color-yellow:     #f9ed28;
+  --color-dark-gold:  #bf981a;
+  --color-olive:      #785e10;
+  --color-dark-olive: #473609;
+
+  /* Yellow-greens & khaki */
+  --color-deep-moss:  #2b3e07;
+  --color-moss:       #4c6b0d;
+  --color-lime:       #7cad15;
+  --color-chartreuse: #dcf41f;
+  --color-pale-yellow:#e7e598;
+  --color-khaki:      #8c8a4b;
+  --color-dark-khaki: #57552e;
+  --color-deep-khaki: #32311a;
+
+  /* Forest greens */
+  --color-deep-forest:#28331e;
+  --color-forest:     #455a34;
+  --color-sage:       #709355;
+  --color-pale-green: #d1ebac;
+
+  /* Teals */
+  --color-pale-teal:  #caede5;
+  --color-teal:       #6a988a;
+  --color-dark-teal:  #415e55;
+  --color-deep-teal:  #253631;
+
+  /* Greens */
+  --color-deep-green: #1f4219;
+  --color-dark-green: #35712d;
+  --color-green:      #57b549;
+  --color-light-green:#b0f793;
+
+  /* Cyans */
+  --color-pale-cyan:  #a4f2f2;
+  --color-cyan:       #51a5a5;
+  --color-dark-cyan:  #326666;
+  --color-deep-cyan:  #1c3b3b;
+
+  /* Blues */
+  --color-navy:       #1e3b85;
+  --color-blue:       #3466b0;
+  --color-sky-blue:   #55a5f6;
+  --color-pale-blue:  #acf2fe;
+
+  /* Blue-purples */
+  --color-lavender:        #dce1fe;
+  --color-periwinkle:      #7c83f4;
+  --color-slate-blue:      #4c50ab;
+  --color-dark-slate-blue: #2b2e7f;
+
+  /* Purples */
+  --color-deep-purple: #332f4c;
+  --color-dark-purple: #5a527d;
+  --color-purple:      #9386c7;
+  --color-lilac:       #ebe4fa;
+
+  /* Pink-purples */
+  --color-pale-pink-purple: #f2c6fb;
+  --color-violet:           #a566cd;
+  --color-plum:             #663f82;
+  --color-deep-plum:        #3b244f;
+
+  /* Pinks */
+  --color-dark-rose: #572033;
+  --color-rose:      #8a395a;
+  --color-pink:      #d75d92;
+  --color-pale-pink: #fcb9ea;
+}
+
+/* ----------------------------------------------------------
+   SEMANTIC UI TOKENS — Dark macOS app
+   ---------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --ui-bg:            var(--color-ink);
+  --ui-surface:       var(--color-charcoal);
+  --ui-surface-raised:var(--color-graphite);
+  --ui-overlay:       var(--color-charcoal); /* material overlay base */
+
+  /* Borders & dividers */
+  --ui-border:        var(--color-slate);
+  --ui-divider:       var(--color-graphite);
+
+  /* Text */
+  --ui-text-primary:  var(--color-mist);  /* #e6e2e6 — softer than pure white, reduces halation on dark bg */
+  --ui-text-secondary:var(--color-silver);
+  --ui-text-tertiary: var(--color-steel);
+  --ui-text-disabled: var(--color-slate);
+
+  /* Interactive */
+  --ui-accent:        var(--color-sky-blue);
+  --ui-accent-dim:    var(--color-blue);
+  --ui-selection-bg:  #1e3b5566;  /* navy at ~40% */
+
+  /* Status */
+  --ui-warning:       var(--color-gold);
+  --ui-destructive:   var(--color-tomato);
+  --ui-success:       var(--color-green);
+
+  /* Pattern view cells */
+  --ui-cell-note:     var(--color-sky-blue);
+  --ui-cell-sample:   var(--color-gold);
+  --ui-cell-effect:   var(--color-chartreuse);
+  --ui-cell-empty:    var(--color-steel);
+  --ui-cell-active-bg:#1e1d1f;
+  --ui-playhead-bg:   #1e3b5540;
+
+  /* Visualization / data readout — intentionally distinct from interactive colors */
+  --ui-viz-primary:   var(--color-teal);       /* #6a988a — scope waveforms, radial rings */
+  --ui-viz-secondary: var(--color-dark-teal);  /* #415e55 — secondary channel (R) in stereo scope */
+  --ui-viz-grid:      var(--color-graphite);   /* #323033 — scope grid lines */
+  --ui-scope-wave:    var(--color-teal);       /* override previous sky-blue value */
+}
+
+/* ----------------------------------------------------------
+   LIQUID GLASS — macOS 26 / Tahoe dark app tokens
+   ---------------------------------------------------------- */
+:root {
+  /* Base window */
+  --glass-window-bg:    rgba(10, 9, 11, 0.92);
+  --glass-window-radius:24px;
+  --glass-window-shadow:0 0 0 0.5px rgba(255,255,255,0.10), 0 20px 60px rgba(0,0,0,0.60), 0 4px 16px rgba(0,0,0,0.40);
+
+  /* Dark glass panel (sidebar, inspector) */
+  --glass-panel-bg:     rgba(28, 26, 30, 0.72);
+  --glass-panel-blur:   blur(48px) saturate(160%);
+  --glass-panel-border: 0.5px solid rgba(255,255,255,0.09);
+  --glass-panel-shadow: 0 4px 24px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.06);
+  --glass-panel-radius: 14px;
+
+  /* Toolbar glass strip */
+  --glass-toolbar-bg:   rgba(20, 18, 22, 0.80);
+  --glass-toolbar-blur: blur(40px) saturate(160%);
+  --glass-toolbar-border-bottom: 0.5px solid rgba(255,255,255,0.08);
+
+  /* Glass pill / HUD (position readout, tags) */
+  --glass-pill-bg:      rgba(255,255,255,0.07);
+  --glass-pill-blur:    blur(20px) saturate(140%);
+  --glass-pill-border:  0.5px solid rgba(255,255,255,0.12);
+
+  /* Accent glass (selection highlight, playhead) */
+  --glass-accent-bg:    rgba(85, 165, 246, 0.12);
+  --glass-accent-border:0.5px solid rgba(85,165,246,0.25);
+}
+:root {
+  /* Font stacks */
+  --font-ui:     -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-compact:-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono:   "SF Mono", "Menlo", "Courier New", monospace;
+  /* --font-pixel: TBD — a licensed pixel/demoscene font may be added later for display use */
+
+  /* Size scale */
+  --text-mini:   9px;   /* column headers: ORD / PAT / ROW */
+  --text-xs:     10px;  /* subtle labels */
+  --text-sm:     11px;  /* pattern cell data, section headers */
+  --text-base:   13px;  /* body, list items */
+  --text-md:     15px;  /* emphasized body */
+  --text-lg:     17px;  /* large labels */
+  --text-xl:     20px;  /* title-bar song name */
+  --text-2xl:    28px;  /* display only */
+
+  /* Weights */
+  --weight-regular:   400;
+  --weight-medium:    500;
+  --weight-semibold:  600;
+  --weight-bold:      700;
+
+  /* Tracking */
+  --tracking-tight:  -0.01em;
+  --tracking-normal:  0;
+  --tracking-wide:    0.06em;  /* section headers, caps labels */
+  --tracking-wider:   0.12em;
+
+  /* Line heights */
+  --leading-tight:   1.2;
+  --leading-snug:    1.35;
+  --leading-normal:  1.5;
+}
+
+/* ----------------------------------------------------------
+   SEMANTIC TYPE ROLES
+   ---------------------------------------------------------- */
+:root {
+  /* Section header (ORD / PAT / ROW style) */
+  --type-section-header-size:    var(--text-mini);
+  --type-section-header-weight:  var(--weight-semibold);
+  --type-section-header-family:  var(--font-ui);
+  --type-section-header-tracking:var(--tracking-wide);
+  --type-section-header-color:   var(--ui-text-tertiary);
+  --type-section-header-transform:uppercase;
+
+  /* Body / list item */
+  --type-body-size:    var(--text-base);
+  --type-body-weight:  var(--weight-regular);
+  --type-body-family:  var(--font-ui);
+  --type-body-color:   var(--ui-text-primary);
+
+  /* Secondary body */
+  --type-secondary-size:   var(--text-base);
+  --type-secondary-weight: var(--weight-regular);
+  --type-secondary-color:  var(--ui-text-secondary);
+
+  /* Toolbar value (BPM, time) */
+  --type-toolbar-size:   var(--text-sm);
+  --type-toolbar-weight: var(--weight-medium);
+  --type-toolbar-family: var(--font-compact);
+
+  /* Pattern cell monospace */
+  --type-cell-size:    var(--text-sm);
+  --type-cell-weight:  var(--weight-medium);
+  --type-cell-family:  var(--font-mono);
+  --type-cell-leading: 1.0;
+
+  /* Song title */
+  --type-title-size:   var(--text-xl);
+  --type-title-weight: var(--weight-semibold);
+  --type-title-family: var(--font-ui);
+}

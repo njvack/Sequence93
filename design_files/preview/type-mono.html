@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  body { margin: 0; background: #111012; padding: 16px; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; gap: 12px; }
+  .meta { font-size: 8px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #5b565e; font-family: "SF Mono", monospace; margin-bottom: 4px; }
+  .cell-row { display: flex; gap: 32px; background: #1e1d1f; padding: 6px 10px; border-radius: 2px; }
+  .cell { font-size: 11px; font-weight: 500; font-family: "SF Mono", "Menlo", monospace; letter-spacing: 0.02em; line-height: 1.0; }
+  .playhead-row { display: flex; gap: 32px; background: #1e3b5540; border-left: 2px solid #55a5f6; padding: 6px 10px; }
+  .empty { color: #666166; }
+  .note { color: #55a5f6; }
+  .sample { color: #f9ca54; }
+  .effect { color: #dcf41f; }
+  .dim-row { display: flex; gap: 32px; background: transparent; padding: 6px 10px; }
+  .dim .note { color: #3466b060; }
+  .dim .sample { color: #f9ca5460; }
+  .dim .effect { color: #dcf41f60; }
+  .pixel { font-family: "Press Start 2P", monospace; font-size: 11px; color: #55a5f6; line-height: 1.6; }
+  .pixel-meta { font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b565e; margin-top: 2px; }
+</style></head><body>
+  <div>
+    <div class="meta">Pattern view · SF Mono 11px medium · note / sample / effect</div>
+    <div class="playhead-row">
+      <div class="cell"><span class="note">C-3</span> <span class="sample">01</span> <span class="effect">1F3</span></div>
+      <div class="cell"><span class="note">A-4</span> <span class="sample">03</span> <span class="effect">---</span></div>
+      <div class="cell"><span class="note">F-3</span> <span class="sample">02</span> <span class="effect">A06</span></div>
+      <div class="cell"><span class="note">D-3</span> <span class="sample">01</span> <span class="effect">---</span></div>
+    </div>
+    <div class="cell-row">
+      <div class="cell"><span class="note">E-3</span> <span class="sample">01</span> <span class="effect">---</span></div>
+      <div class="cell"><span class="note">---</span> <span class="sample">--</span> <span class="empty">---</span></div>
+      <div class="cell"><span class="note">G-3</span> <span class="sample">02</span> <span class="effect">---</span></div>
+      <div class="cell"><span class="empty">---</span> <span class="empty">--</span> <span class="empty">---</span></div>
+    </div>
+    <div class="dim-row dim">
+      <div class="cell"><span class="note">C-3</span> <span class="sample">01</span> <span class="effect">---</span></div>
+      <div class="cell"><span class="note">A-4</span> <span class="sample">03</span> <span class="effect">1A0</span></div>
+      <div class="cell"><span class="empty">---</span> <span class="empty">--</span> <span class="empty">---</span></div>
+      <div class="cell"><span class="note">F-3</span> <span class="sample">01</span> <span class="effect">---</span></div>
+    </div>
+  </div>
+  <div style="border-top:1px solid #1f1e1f;padding-top:12px">
+    <div class="meta">Monospace UI — SF Mono · system font on macOS</div>
+    <div style="font-size:11px;font-weight:500;font-family:'SF Mono','Menlo','Courier New',monospace;color:#55a5f6;line-height:1.6">
+      C-3 01 1F3 &nbsp; A-4 03 A06 &nbsp; F-3 02 ---
+    </div>
+    <div class="pixel-meta">Used for: pattern cells, hex values, sample indices, position HUD</div>
+  </div>
+</body></html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sequence93 — App Icon Concepts</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #0d0c10; font-family: -apple-system, sans-serif; color: #e6e2e6; min-height: 100vh; padding: 32px; }
+    h1 { font-size: 11px; font-weight: 600; color: #5b565e; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 32px; }
+    .concepts { display: flex; flex-direction: column; gap: 36px; }
+    .concept { display: flex; flex-direction: column; gap: 10px; }
+    .concept-title { font-size: 11px; font-weight: 600; color: #989498; letter-spacing: 0.04em; }
+    .concept-desc  { font-size: 11px; color: #5b565e; max-width: 500px; line-height: 1.5; }
+    .sizes { display: flex; gap: 18px; align-items: flex-end; }
+    .size-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .size-label { font-size: 8px; color: #5b565e; font-family: "SF Mono", monospace; }
+    canvas { display: block; }
+    .divider { height: 1px; background: rgba(255,255,255,0.05); margin: 4px 0; }
+    .archived { opacity: 0.4; }
+    .archived .concept-title::after { content: " — archived"; font-weight: 400; color: #5b565e; }
+  </style>
+</head>
+<body>
+<h1>Sequence93 — App Icon Concepts</h1>
+<div class="concepts">
+
+  <div class="concept">
+    <div class="concept-title">Grid · Hex</div>
+    <div class="concept-desc">Actual tracker notation — <span style="color:#55a5f6;font-family:SF Mono,monospace">C-3</span> <span style="color:#f9ca54;font-family:SF Mono,monospace">01</span> <span style="color:#dcf41f;font-family:SF Mono,monospace">1F3</span> — in a 3×8 cell grid. Probably only legible above 128px but worth seeing; the color rhythm is good even when individual glyphs blur.</div>
+    <div class="sizes" id="sizesHex"></div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="concept">
+    <div class="concept-title">Grid · Dots</div>
+    <div class="concept-desc">Clean circular dots, 3 columns × 8 rows. The simplest read — pattern as constellation. Works at every size; loses specificity but gains clarity.</div>
+    <div class="sizes" id="sizesDots"></div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="concept">
+    <div class="concept-title">Grid · Rectangles</div>
+    <div class="concept-desc">Wide rectangular cells — punchcard / pixel strip. Each cell feels like a discrete data block. The horizontal emphasis reads differently to dots; more architectural.</div>
+    <div class="sizes" id="sizesRect"></div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="concept">
+    <div class="concept-title">Monogram</div>
+    <div class="concept-desc">"93" typographic mark with subtle waveform and "SEQ" label. Most legible at all sizes; least specific to tracker culture. Glow fixed to constant pixel budget so it doesn't bloom at small sizes.</div>
+    <div class="sizes" id="sizesMono"></div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="concept archived">
+    <div class="concept-title">Radial</div>
+    <div class="concept-desc">Glowing waveform ring. Strong idea, but static rendering loses most of its appeal — probably needs animation to land. Keeping for reference.</div>
+    <div class="sizes" id="sizesRadial"></div>
+  </div>
+
+</div>
+
+<script>
+function macRadius(s) { return s * 0.2237; }
+function applyIconClip(ctx, s) {
+  const r = macRadius(s);
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(s-r, 0); ctx.quadraticCurveTo(s,0,s,r);
+  ctx.lineTo(s, s-r); ctx.quadraticCurveTo(s,s,s-r,s);
+  ctx.lineTo(r, s); ctx.quadraticCurveTo(0,s,0,s-r);
+  ctx.lineTo(0, r); ctx.quadraticCurveTo(0,0,r,0);
+  ctx.closePath(); ctx.clip();
+}
+
+// Shared grid layout params
+const COLS_COLORS = ['#55a5f6', '#f9ca54', '#dcf41f'];
+const PATTERN = [
+  [1,1,0], [0,0,1], [1,0,0],
+  [1,1,1], // playhead row 3
+  [0,1,0], [1,0,1], [0,0,0], [1,1,0],
+];
+const PLAY_ROW = 3;
+const NCOLS = 3, NROWS = 8;
+
+function drawGridBase(ctx, s) {
+  ctx.fillStyle = '#0d0c10';
+  ctx.fillRect(0, 0, s, s);
+  const pad = s * 0.08;
+  const headerH = s * 0.09;
+  const gridW = s - pad * 2;
+  const gridH = s - pad * 2 - headerH;
+  const rowH = gridH / NROWS;
+  const colW = gridW / NCOLS;
+  // Alternating rows
+  for (let r = 0; r < NROWS; r++) {
+    const y = pad + headerH + r * rowH;
+    ctx.fillStyle = r % 2 === 0 ? 'rgba(255,255,255,0.013)' : 'transparent';
+    ctx.fillRect(pad, y, gridW, rowH);
+  }
+  // Playhead row
+  const py = pad + headerH + PLAY_ROW * rowH;
+  ctx.fillStyle = 'rgba(85,165,246,0.10)';
+  ctx.fillRect(pad, py, gridW, rowH);
+
+  // Header separator
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + headerH); ctx.lineTo(s - pad, pad + headerH);
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = Math.max(0.5, s * 0.003);
+  ctx.stroke();
+  return { pad, headerH, gridH, rowH, colW, gridW };
+}
+
+// ─── HEX ───
+function drawHex(canvas, s) {
+  const ctx = canvas.getContext('2d');
+  ctx.save(); applyIconClip(ctx, s);
+  const { pad, headerH, rowH, colW } = drawGridBase(ctx, s);
+  const hexData = [
+    [['C-3','01','1F3'],['---','--','---'],['G-3','02','---']],
+    [['---','--','---'],['---','--','A06'],['C-4','01','---']],
+    [['E-3','01','---'],['---','--','---'],['---','--','---']],
+    [['C-3','01','1F3'],['A-4','03','---'],['F-3','02','A06']], // playhead
+    [['---','--','---'],['G-4','02','---'],['---','--','---']],
+    [['D-3','01','---'],['---','--','1A0'],['B-3','01','---']],
+    [['---','--','---'],['---','--','---'],['---','--','---']],
+    [['C-3','01','---'],['F-3','02','---'],['---','--','---']],
+  ];
+  const fs = Math.max(4, s * 0.058);
+  ctx.font = `500 ${fs}px "SF Mono","Menlo","Courier New",monospace`;
+  ctx.textBaseline = 'middle';
+  // Column headers
+  const hfs = Math.max(4, s * 0.055);
+  ctx.font = `600 ${hfs}px -apple-system,sans-serif`;
+  ['N','S','FX'].forEach((lbl,ci) => {
+    ctx.fillStyle = COLS_COLORS[ci] + '70';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbl, pad + ci * colW + colW*0.5, pad + (headerH)*0.5);
+  });
+  ctx.font = `500 ${fs}px "SF Mono","Menlo","Courier New",monospace`;
+  hexData.forEach((row, ri) => {
+    const y = pad + headerH + ri * rowH + rowH * 0.5;
+    row.forEach((cells, ci) => {
+      const isPlay = ri === PLAY_ROW;
+      cells.forEach((cell, si) => {
+        // Each col has 3 sub-values — compress them into the column width
+        // For the icon, just show as a single abbreviated value
+      });
+      // Just show the note value in column ci
+      const cell = row[ci][0];
+      const isEmpty = cell === '---';
+      ctx.fillStyle = isEmpty
+        ? 'rgba(255,255,255,0.12)'
+        : (isPlay ? COLS_COLORS[ci] : COLS_COLORS[ci] + '80');
+      if (isPlay && !isEmpty) { ctx.shadowColor = COLS_COLORS[ci]; ctx.shadowBlur = 2; }
+      ctx.textAlign = 'center';
+      ctx.fillText(cell, pad + ci * colW + colW*0.5, y);
+      ctx.shadowBlur = 0;
+    });
+  });
+  ctx.restore();
+}
+
+// ─── DOTS ───
+function drawDots(canvas, s) {
+  const ctx = canvas.getContext('2d');
+  ctx.save(); applyIconClip(ctx, s);
+  const { pad, headerH, rowH, colW } = drawGridBase(ctx, s);
+  const hfs = Math.max(4, s * 0.058);
+  ctx.font = `600 ${hfs}px -apple-system,sans-serif`;
+  ['N','S','FX'].forEach((lbl,ci) => {
+    ctx.fillStyle = COLS_COLORS[ci] + '65';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbl, pad + ci * colW + colW*0.5, pad + (headerH)*0.5);
+  });
+  const dotR = Math.max(2, s * 0.036);
+  PATTERN.forEach((row, ri) => {
+    const cy2 = pad + headerH + ri * rowH + rowH * 0.5;
+    row.forEach((on, ci) => {
+      const cx2 = pad + ci * colW + colW * 0.5;
+      const isPlay = ri === PLAY_ROW;
+      ctx.beginPath();
+      ctx.arc(cx2, cy2, dotR, 0, Math.PI * 2);
+      if (on) {
+        ctx.fillStyle = isPlay ? COLS_COLORS[ci] : COLS_COLORS[ci] + '55';
+        if (isPlay) { ctx.shadowColor = COLS_COLORS[ci]; ctx.shadowBlur = s * 0.022; }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fill();
+      }
+    });
+  });
+  ctx.restore();
+}
+
+// ─── RECTANGLES ───
+function drawRect(canvas, s) {
+  const ctx = canvas.getContext('2d');
+  ctx.save(); applyIconClip(ctx, s);
+  const { pad, headerH, rowH, colW } = drawGridBase(ctx, s);
+  const hfs = Math.max(4, s * 0.058);
+  ctx.font = `600 ${hfs}px -apple-system,sans-serif`;
+  ['N','S','FX'].forEach((lbl,ci) => {
+    ctx.fillStyle = COLS_COLORS[ci] + '65';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbl, pad + ci * colW + colW*0.5, pad + (headerH)*0.5);
+  });
+  const cellH = rowH * 0.48;
+  const cellW = Math.min(colW * 0.72, cellH * 2.1);
+  const cellRad = Math.max(1, cellH * 0.30);
+  PATTERN.forEach((row, ri) => {
+    const cy2 = pad + headerH + ri * rowH + (rowH - cellH) * 0.5;
+    row.forEach((on, ci) => {
+      const cx2 = pad + ci * colW + (colW - cellW) * 0.5;
+      const isPlay = ri === PLAY_ROW;
+      ctx.beginPath();
+      ctx.roundRect(cx2, cy2, cellW, cellH, cellRad);
+      if (on) {
+        ctx.fillStyle = isPlay ? COLS_COLORS[ci] : COLS_COLORS[ci] + '50';
+        if (isPlay) { ctx.shadowColor = COLS_COLORS[ci]; ctx.shadowBlur = s * 0.022; }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.055)';
+        ctx.fill();
+      }
+    });
+  });
+  ctx.restore();
+}
+
+// ─── MONOGRAM ───
+function drawMono(canvas, s) {
+  const ctx = canvas.getContext('2d');
+  ctx.save(); applyIconClip(ctx, s);
+  const bg = ctx.createLinearGradient(0, 0, s, s);
+  bg.addColorStop(0, '#131117'); bg.addColorStop(1, '#0c0b0f');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+  // Waveform line
+  ctx.beginPath();
+  const WN = 64;
+  for (let i = 0; i <= WN; i++) {
+    const x = (i / WN) * s;
+    const y = s * 0.64 + Math.sin((i / WN) * Math.PI * 2 * 3) * s * 0.035;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(106,152,138,0.16)';
+  ctx.lineWidth = Math.max(1, s * 0.012);
+  ctx.stroke();
+  // "93"
+  const fontSize = s * 0.48;
+  ctx.font = `700 ${fontSize}px -apple-system,"SF Pro Display","Helvetica Neue",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // Fixed glow — 3px regardless of canvas size
+  ctx.shadowColor = '#a4f2f2';
+  ctx.shadowBlur = 3;
+  const textGrad = ctx.createLinearGradient(0, s*0.25, 0, s*0.68);
+  textGrad.addColorStop(0, '#e6e2e6');
+  textGrad.addColorStop(1, '#989498');
+  ctx.fillStyle = textGrad;
+  ctx.fillText('93', s * 0.5, s * 0.46);
+  ctx.shadowBlur = 0;
+  // "SEQ"
+  const smallSize = Math.max(6, s * 0.09);
+  ctx.font = `600 ${smallSize}px -apple-system,"SF Pro Display",sans-serif`;
+  ctx.fillStyle = 'rgba(106,152,138,0.55)';
+  ctx.fillText('SEQ', s * 0.5, s * 0.75);
+  ctx.restore();
+}
+
+// ─── RADIAL (archived) ───
+function drawRadial(canvas, s) {
+  const ctx = canvas.getContext('2d');
+  ctx.save(); applyIconClip(ctx, s);
+  const bg = ctx.createRadialGradient(s*.5,s*.45,0,s*.5,s*.5,s*.7);
+  bg.addColorStop(0,'#1a1820'); bg.addColorStop(.6,'#0f0e12'); bg.addColorStop(1,'#0a090c');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,s,s);
+  const cx=s*.5,cy=s*.5,baseR=s*.30,ampScale=s*.007;
+  const N=256; const wave=new Float32Array(N);
+  for(let i=0;i<N;i++){const x=i/N;wave[i]=Math.sin(x*Math.PI*2*11)*.50+Math.sin(x*Math.PI*2*17+.4)*.30+Math.sin(x*Math.PI*2*23+1.1)*.20;}
+  const wmax=Math.max(...wave.map(Math.abs))||1; for(let i=0;i<N;i++)wave[i]/=wmax;
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){const idx=i%N;const a=(i/N)*Math.PI*2-Math.PI/2;const r=baseR+wave[idx]*ampScale;ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));}
+  ctx.closePath();
+  const rg=ctx.createLinearGradient(cx-baseR,cy,cx+baseR,cy);
+  rg.addColorStop(0,'#6a988a');rg.addColorStop(.5,'#a4f2f2');rg.addColorStop(1,'#6a988a');
+  ctx.strokeStyle=rg; ctx.lineWidth=Math.max(1,s*.016);
+  ctx.shadowColor='#6a988a'; ctx.shadowBlur=s*.05; ctx.stroke(); ctx.shadowBlur=0;
+  ctx.restore();
+}
+
+const SIZES = [512, 256, 128, 64, 32, 16];
+const concepts = [
+  { id: 'sizesHex',    fn: drawHex    },
+  { id: 'sizesDots',   fn: drawDots   },
+  { id: 'sizesRect',   fn: drawRect   },
+  { id: 'sizesMono',   fn: drawMono   },
+  { id: 'sizesRadial', fn: drawRadial },
+];
+
+concepts.forEach(({ id, fn }) => {
+  const container = document.getElementById(id);
+  if (!container) return;
+  SIZES.forEach(sz => {
+    const wrap = document.createElement('div');
+    wrap.className = 'size-wrap';
+    const canvas = document.createElement('canvas');
+    canvas.width = sz; canvas.height = sz;
+    const disp = Math.min(sz, 128);
+    canvas.style.width = `${disp}px`; canvas.style.height = `${disp}px`;
+    canvas.style.borderRadius = `${macRadius(disp)}px`;
+    fn(canvas, sz);
+    const label = document.createElement('div');
+    label.className = 'size-label';
+    label.textContent = `${sz}px`;
+    wrap.appendChild(canvas); wrap.appendChild(label);
+    container.appendChild(wrap);
+  });
+});
+</script>
+</body>
+</html>

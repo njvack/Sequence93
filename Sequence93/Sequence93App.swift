@@ -1,10 +1,3 @@
-//
-//  Sequence93App.swift
-//  Sequence93
-//
-//  Created by Nathan Vack on 4/9/26.
-//
-
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
@@ -12,24 +5,19 @@ import UniformTypeIdentifiers
 @main
 struct Sequence93App: App {
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer.appContainer()
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
     }()
 
-    @State private var audioPlayer = AudioPlayer()
+    @State private var playerSession = PlayerSession()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environment(audioPlayer)
+                .environment(playerSession)
         }
         .modelContainer(sharedModelContainer)
         .commands {
@@ -39,7 +27,7 @@ struct Sequence93App: App {
                     panel.allowedContentTypes = [UTType(filenameExtension: "mod")!]
                     panel.allowsMultipleSelection = false
                     guard panel.runModal() == .OK, let url = panel.url else { return }
-                    try? audioPlayer.load(url)
+                    try? playerSession.load(url)
                 }
                 .keyboardShortcut("o", modifiers: .command)
             }

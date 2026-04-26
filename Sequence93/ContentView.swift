@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import SwiftModCore
 
 struct ContentView: View {
-    @Environment(AudioPlayer.self) private var audioPlayer
+    @Environment(PlayerSession.self) private var player
 
     var body: some View {
         NavigationSplitView {
@@ -14,15 +14,15 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
-                Text(audioPlayer.currentModule?.title ?? "No file loaded")
+                Text(player.currentModule?.title ?? "No file loaded")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 PositionView(
-                    order: audioPlayer.orderIndex,
-                    pattern: audioPlayer.patternIndex,
-                    row: audioPlayer.rowIndex
+                    order: player.orderIndex,
+                    pattern: player.patternIndex,
+                    row: player.rowIndex
                 )
-                .opacity(audioPlayer.currentModule != nil ? 1 : 0)
+                .opacity(player.currentModule != nil ? 1 : 0)
             }
         }
         .toolbar {
@@ -32,17 +32,17 @@ struct ContentView: View {
                 }
                 .keyboardShortcut("o", modifiers: .command)
                 Divider()
-                Button(action: { audioPlayer.stop() }) {
+                Button(action: { player.stop() }) {
                     Label("Stop", systemImage: "stop.fill")
                 }
-                .disabled(!audioPlayer.isPlaying)
+                .disabled(!player.isPlaying)
                 Button(action: togglePlayPause) {
                     Label(
-                        audioPlayer.isPlaying ? "Pause" : "Play",
-                        systemImage: audioPlayer.isPlaying ? "pause.fill" : "play.fill"
+                        player.isPlaying ? "Pause" : "Play",
+                        systemImage: player.isPlaying ? "pause.fill" : "play.fill"
                     )
                 }
-                .disabled(audioPlayer.currentModule == nil)
+                .disabled(player.currentModule == nil)
             }
         }
     }
@@ -52,14 +52,14 @@ struct ContentView: View {
         panel.allowedContentTypes = [UTType(filenameExtension: "mod")!]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? audioPlayer.load(url)
+        try? player.load(url)
     }
 
     private func togglePlayPause() {
-        if audioPlayer.isPlaying {
-            audioPlayer.pause()
+        if player.isPlaying {
+            player.pause()
         } else {
-            audioPlayer.play()
+            player.play()
         }
     }
 }
@@ -101,6 +101,6 @@ struct PositionView: View {
 
 #Preview("App") {
     ContentView()
-        .environment(AudioPlayer())
-        .modelContainer(for: Item.self, inMemory: true)
+        .environment(PlayerSession())
+        .modelContainer(for: TrackerFile.self, inMemory: true)
 }

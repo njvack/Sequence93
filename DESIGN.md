@@ -10,8 +10,8 @@ SwiftMod — a pure-Swift tracker module player library, currently in developmen
 
 ## Platform Targets
 
-- **macOS**: 15.0 minimum. SwiftUI, SwiftData, CloudKit, and AVAudioEngine are all sufficiently mature here.
-- **iOS / iPadOS**: TBD, likely 26 when that work begins.
+- **macOS**: 26 minimum. SwiftUI, SwiftData, CloudKit, and AVAudioEngine are all sufficiently mature here. We'll make something that looks nice with Liquid Glass.
+- **iOS / iPadOS**: Whatever's current (26, maybe) when this work begins
 
 ## Distribution
 

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Sequence93 — Semantic Colors</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111012; font-family: -apple-system, sans-serif; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #666166; margin: 0; font-family: "SF Mono", monospace; }
+  .section { display: flex; flex-direction: column; gap: 8px; }
+  .section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #323033; border-bottom: 1px solid #1f1e1f; padding-bottom: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .token { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+  .dot { width: 28px; height: 28px; border-radius: 4px; flex-shrink: 0; }
+  .info { display: flex; flex-direction: column; gap: 1px; }
+  .name { font-size: 10px; font-weight: 500; color: #989498; font-family: "SF Mono", monospace; }
+  .val { font-size: 8px; color: #5b565e; font-family: "SF Mono", monospace; }
+  /* channel swatches are narrower */
+  .channels .token { min-width: 0; }
+  .channels .dot { width: 22px; height: 22px; }
+  .channels .name { font-size: 9px; }
+</style>
+</head><body>
+
+<h1>Sequence93 — Semantic Colors</h1>
+
+<div class="section">
+  <div class="section-label">Surfaces</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#111012;border:1px solid #323033"></div><div class="info"><div class="name">bg</div><div class="val">ink · window background</div></div></div>
+    <div class="token"><div class="dot" style="background:#1f1e1f"></div><div class="info"><div class="name">surface</div><div class="val">charcoal · panel / sidebar</div></div></div>
+    <div class="token"><div class="dot" style="background:#323033"></div><div class="info"><div class="name">surfaceRaised</div><div class="val">graphite · popover, card</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Borders &amp; Dividers</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#5b565e"></div><div class="info"><div class="name">border</div><div class="val">slate</div></div></div>
+    <div class="token"><div class="dot" style="background:#323033"></div><div class="info"><div class="name">divider</div><div class="val">graphite</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Text</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#e6e2e6"></div><div class="info"><div class="name">textPrimary</div><div class="val">mist</div></div></div>
+    <div class="token"><div class="dot" style="background:#989498"></div><div class="info"><div class="name">textSecondary</div><div class="val">silver</div></div></div>
+    <div class="token"><div class="dot" style="background:#666166"></div><div class="info"><div class="name">textTertiary</div><div class="val">steel</div></div></div>
+    <div class="token"><div class="dot" style="background:#5b565e"></div><div class="info"><div class="name">textDisabled</div><div class="val">slate</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Interactive — warm greens</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#7cad15"></div><div class="info"><div class="name">accent</div><div class="val">lime · buttons, active controls</div></div></div>
+    <div class="token"><div class="dot" style="background:#4c6b0d"></div><div class="info"><div class="name">accentDim</div><div class="val">moss · hover, secondary</div></div></div>
+    <div class="token"><div class="dot" style="background:#7cad15;opacity:0.18"></div><div class="info"><div class="name">selectionBg</div><div class="val">lime @ 18%</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Status</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#f9ca54"></div><div class="info"><div class="name">warning</div><div class="val">gold</div></div></div>
+    <div class="token"><div class="dot" style="background:#f35039"></div><div class="info"><div class="name">destructive</div><div class="val">tomato</div></div></div>
+    <div class="token"><div class="dot" style="background:#57b549"></div><div class="info"><div class="name">success</div><div class="val">green</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Pattern Cells</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#55a5f6"></div><div class="info"><div class="name">cellNote</div><div class="val">sky blue · C-3</div></div></div>
+    <div class="token"><div class="dot" style="background:#dcf41f"></div><div class="info"><div class="name">cellSample</div><div class="val">chartreuse · 01</div></div></div>
+    <div class="token"><div class="dot" style="background:#9386c7"></div><div class="info"><div class="name">cellEffect</div><div class="val">purple · 1F3</div></div></div>
+    <div class="token"><div class="dot" style="background:#666166"></div><div class="info"><div class="name">cellEmpty</div><div class="val">steel · ---</div></div></div>
+  </div>
+</div>
+
+<div class="section channels">
+  <div class="section-label">Channel Colors — 8-entry cool cycle</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#55a5f6"></div><div class="info"><div class="name">ch 0</div><div class="val">sky blue</div></div></div>
+    <div class="token"><div class="dot" style="background:#51a5a5"></div><div class="info"><div class="name">ch 1</div><div class="val">cyan</div></div></div>
+    <div class="token"><div class="dot" style="background:#6a988a"></div><div class="info"><div class="name">ch 2</div><div class="val">teal</div></div></div>
+    <div class="token"><div class="dot" style="background:#7c83f4"></div><div class="info"><div class="name">ch 3</div><div class="val">periwinkle</div></div></div>
+    <div class="token"><div class="dot" style="background:#3466b0"></div><div class="info"><div class="name">ch 4</div><div class="val">blue</div></div></div>
+    <div class="token"><div class="dot" style="background:#9386c7"></div><div class="info"><div class="name">ch 5</div><div class="val">purple</div></div></div>
+    <div class="token"><div class="dot" style="background:#a566cd"></div><div class="info"><div class="name">ch 6</div><div class="val">violet</div></div></div>
+    <div class="token"><div class="dot" style="background:#1e3b85"></div><div class="info"><div class="name">ch 7</div><div class="val">navy</div></div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Visualization</div>
+  <div class="row">
+    <div class="token"><div class="dot" style="background:#e6e2e6"></div><div class="info"><div class="name">vizStereo</div><div class="val">mist · stereo mix scope</div></div></div>
+    <div class="token"><div class="dot" style="background:#fdfdfd;opacity:0.6"></div><div class="info"><div class="name">vizSpectrogram</div><div class="val">white · opacity at draw site</div></div></div>
+    <div class="token"><div class="dot" style="background:#415e55"></div><div class="info"><div class="name">vizWaveform</div><div class="val">dark teal · sample inspector</div></div></div>
+  </div>
+</div>
+
+</body></html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sequence93 — Sample View</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(ellipse at 40% 50%, #1a2744 0%, #0d0c10 65%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: -apple-system, sans-serif; overflow: hidden;
+    }
+
+    .window {
+      border-radius: 20px; overflow: hidden;
+      background: rgba(10,9,11,0.92);
+      backdrop-filter: blur(60px) saturate(180%);
+      -webkit-backdrop-filter: blur(60px) saturate(180%);
+      box-shadow: 0 0 0 0.5px rgba(255,255,255,0.10), 0 24px 64px rgba(0,0,0,0.65);
+      display: flex; flex-direction: column;
+      width: 760px;
+    }
+
+    .titlebar {
+      display: flex; align-items: center; height: 38px;
+      background: rgba(16,14,18,0.85);
+      backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
+      border-bottom: 0.5px solid rgba(255,255,255,0.07);
+      padding: 0 14px; gap: 10px; user-select: none;
+    }
+    .traffic { display: flex; gap: 7px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.18); }
+    .title { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: rgba(230,226,230,0.45); }
+
+    .section-label {
+      font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #5b565e; padding: 12px 16px 4px; user-select: none;
+    }
+
+    /* Channel header strip */
+    .ch-strip {
+      display: flex; gap: 1px; background: rgba(255,255,255,0.04);
+      margin: 0 12px 12px; border-radius: 12px; overflow: hidden;
+      border: 0.5px solid rgba(255,255,255,0.07);
+    }
+    .channel {
+      flex: 1; background: rgba(20,18,22,0.70);
+      padding: 8px 6px 7px; display: flex; flex-direction: column; gap: 4px;
+      align-items: center;
+    }
+    .ch-label {
+      font-size: 9px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #5b565e;
+    }
+    .scope-wrap { position: relative; }
+    .ch-meta { font-size: 9px; color: #989498; font-family: "SF Mono","Menlo",monospace; }
+    .ch-effect { font-size: 9px; color: #dcf41f; font-family: "SF Mono","Menlo",monospace; }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex; gap: 6px; align-items: center;
+      padding: 0 16px 14px; justify-content: center;
+    }
+    .toggle-btn {
+      padding: 4px 14px; border-radius: 7px; font-size: 11px; font-weight: 500;
+      cursor: pointer; border: 0.5px solid rgba(255,255,255,0.13);
+      background: rgba(255,255,255,0.06); color: #989498;
+      font-family: -apple-system, sans-serif; transition: all 0.15s;
+    }
+    .toggle-btn.active {
+      background: rgba(85,165,246,0.18); border-color: rgba(85,165,246,0.35);
+      color: #55a5f6;
+    }
+
+    .note { font-size: 9px; color: rgba(230,226,230,0.25); text-align: center; padding: 0 16px 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="traffic">
+      <div class="dot" style="background:#ff5f57"></div>
+      <div class="dot" style="background:#febc2e"></div>
+      <div class="dot" style="background:#28c840"></div>
+    </div>
+    <div class="title">Sample View — Channel Headers</div>
+  </div>
+
+  <div class="section-label">Channel Headers · per-channel sample view with playhead</div>
+
+  <div class="ch-strip" id="chStrip">
+    <!-- Channels injected by JS -->
+  </div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn" id="btnLinear" onclick="setMode('linear')">Scope</button>
+    <button class="toggle-btn active" id="btnRadial" onclick="setMode('radial')">Radial</button>
+  </div>
+
+  <div class="note" id="modeNote">
+    Radial: waveform plotted around a circle — angle = sample position, radius = amplitude. Playhead as a radial line. Fits the square column naturally and shows loop structure at a glance.
+  </div>
+</div>
+
+<script>
+const CH_DATA = [
+  { label: "CH 1", sample: "bass_loop",   effect: "slide ↑", color: "#6a988a", freq: 2.1, loops: 1   },
+  { label: "CH 2", sample: "lead_synth",  effect: "vibrato",  color: "#6a988a", freq: 5.3, loops: 0.5 },
+  { label: "CH 3", sample: "hihat_open",  effect: "—",        color: "#6a988a", freq: 12,  loops: 2   },
+  { label: "CH 4", sample: "pad_strings", effect: "arpeggio", color: "#6a988a", freq: 1.4, loops: 0.7 },
+];
+
+let mode = "radial";
+let animId = null;
+let t = 0;
+
+// Generate a fake PCM waveform per channel (fixed, deterministic)
+function makeWaveform(freq, N = 256) {
+  const samples = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = i / N;
+    samples[i] = (
+      Math.sin(x * Math.PI * 2 * freq) * 0.55 +
+      Math.sin(x * Math.PI * 2 * freq * 2.01) * 0.25 +
+      Math.sin(x * Math.PI * 2 * freq * 0.5 + 0.7) * 0.20
+    );
+  }
+  return samples;
+}
+
+const waveforms = CH_DATA.map(ch => makeWaveform(ch.freq));
+
+// Build DOM
+function buildChannels() {
+  const strip = document.getElementById('chStrip');
+  strip.innerHTML = '';
+  CH_DATA.forEach((ch, i) => {
+    const div = document.createElement('div');
+    div.className = 'channel';
+    div.innerHTML = `
+      <div class="ch-label">${ch.label}</div>
+      <div class="scope-wrap"><canvas id="scope${i}" width="130" height="130"></canvas></div>
+      <div class="ch-meta">${ch.sample}</div>
+      <div class="ch-effect">${ch.effect}</div>
+    `;
+    strip.appendChild(div);
+  });
+}
+
+function drawRadial(ctx, w, h, wave, playheadPos, color) {
+  const cx = w / 2, cy = h / 2;
+  const baseR = Math.min(w, h) * 0.28;
+  const ampScale = Math.min(w, h) * 0.14;
+  const N = wave.length;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Background
+  ctx.fillStyle = '#0d0c0e';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle grid ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fill();
+
+  // Waveform ring
+  ctx.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const idx = i % N;
+    const angle = (i / N) * Math.PI * 2 - Math.PI / 2;
+    const r = baseR + wave[idx] * ampScale;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 4;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Fill inside waveform (very subtle)
+  ctx.fillStyle = color + '0d';
+  ctx.fill();
+
+  // Playhead line
+  const pAngle = playheadPos * Math.PI * 2 - Math.PI / 2;
+  const ph_amp = wave[Math.floor(playheadPos * N)] * ampScale;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + (baseR + ph_amp + 8) * Math.cos(pAngle), cy + (baseR + ph_amp + 8) * Math.sin(pAngle));
+  ctx.strokeStyle = 'rgba(255,255,255,0.70)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Playhead dot on waveform
+  ctx.beginPath();
+  ctx.arc(
+    cx + (baseR + ph_amp) * Math.cos(pAngle),
+    cy + (baseR + ph_amp) * Math.sin(pAngle),
+    2.5, 0, Math.PI * 2
+  );
+  ctx.fillStyle = '#fdfdfd';
+  ctx.fill();
+}
+
+// Rolling scope buffers — one per channel
+const scopeBuffers = CH_DATA.map(() => new Float32Array(128));
+const scopePhases = [0, 0, 0, 0];
+
+function tickScopeBuffer(i, wave) {
+  // Advance phase and push new samples into the rolling buffer
+  const N = wave.length;
+  const speed = CH_DATA[i].freq * 0.003;
+  scopePhases[i] = (scopePhases[i] + speed) % 1.0;
+  const buf = scopeBuffers[i];
+  // Shift left by 1
+  buf.copyWithin(0, 1);
+  // Sample from waveform at current phase
+  const idx = Math.floor(scopePhases[i] * N);
+  buf[buf.length - 1] = wave[idx];
+}
+
+function drawScope(ctx, w, h, buf, color) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0d0c0e';
+  ctx.fillRect(0, 0, w, h);
+
+  // Center line
+  ctx.beginPath();
+  ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // Rolling waveform trace
+  const N = buf.length;
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const x = (i / (N - 1)) * w;
+    const y = h/2 - buf[i] * (h/2 - 4);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 3;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+const NOTES = [
+  "Scope: rolling oscilloscope window showing the last ~128 samples of audio output. Continuous flow, no playhead — familiar waveform monitor.",
+  "Radial: waveform plotted around a circle — angle = sample position, radius = amplitude. Playhead as a radial line. Fits the square column naturally and shows loop structure at a glance."
+];
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnLinear').classList.toggle('active', m === 'linear');
+  document.getElementById('btnRadial').classList.toggle('active', m === 'radial');
+  document.getElementById('modeNote').textContent = NOTES[m === 'linear' ? 0 : 1];
+}
+
+// Playhead positions per channel (different speeds)
+const speeds = [0.0007, 0.0011, 0.0019, 0.0005];
+const positions = [0, 0.25, 0.5, 0.75];
+
+function animate() {
+  CH_DATA.forEach((ch, i) => {
+    positions[i] = (positions[i] + speeds[i]) % 1.0;
+    const canvas = document.getElementById(`scope${i}`);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const wave = waveforms[i];
+    if (mode === 'radial') {
+      drawRadial(ctx, canvas.width, canvas.height, wave, positions[i], ch.color);
+    } else {
+      tickScopeBuffer(i, wave);
+      drawScope(ctx, canvas.width, canvas.height, scopeBuffers[i], ch.color);
+    }
+  });
+  animId = requestAnimationFrame(animate);
+}
+
+buildChannels();
+animate();
+</script>
+</body>
+</html>

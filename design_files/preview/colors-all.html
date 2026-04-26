@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Sequence93 — Color Palette</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #111012;
+    font-family: -apple-system, sans-serif;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    color: #fdfdfd;
+  }
+
+  h1 {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #666166;
+    margin: 0 0 4px 0;
+    font-family: "SF Mono", monospace;
+  }
+
+  /* ── Section ─────────────────────────────────── */
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #323033;
+    border-bottom: 1px solid #1f1e1f;
+    padding-bottom: 4px;
+    font-family: -apple-system, sans-serif;
+  }
+
+  /* ── Groups inside a section ─────────────────── */
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ── Individual color group ──────────────────── */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .group-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5b565e;
+    font-family: -apple-system, sans-serif;
+  }
+
+  /* ── Swatch grid ─────────────────────────────── */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 52px);
+    gap: 6px 6px;
+    align-items: start;
+  }
+
+  .swatch {
+    display: grid;
+    grid-template-rows: 40px auto auto;
+    align-items: start;
+    gap: 4px;
+  }
+
+  .block {
+    width: 52px;
+    height: 40px;
+    border-radius: 3px;
+  }
+
+  .name {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #666166;
+    font-family: "SF Mono", monospace;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .hex {
+    font-size: 8px;
+    color: #5b565e;
+    font-family: "SF Mono", monospace;
+    line-height: 1.2;
+  }
+
+  /* neutrals row stays horizontal without wrapping */
+  .neutrals .swatches {
+    grid-template-columns: repeat(8, 52px);
+  }
+</style>
+</head><body>
+
+<h1>Sequence93 — Color Palette</h1>
+
+<!-- ── NEUTRALS ──────────────────────────────────────────── -->
+<div class="section neutrals">
+  <div class="section-label">Neutrals</div>
+  <div class="swatches">
+    <div class="swatch"><div class="block" style="background:#111012;border:1px solid #323033"></div><div class="name">ink</div><div class="hex">#111012</div></div>
+    <div class="swatch"><div class="block" style="background:#1f1e1f"></div><div class="name">charcoal</div><div class="hex">#1f1e1f</div></div>
+    <div class="swatch"><div class="block" style="background:#323033"></div><div class="name">graphite</div><div class="hex">#323033</div></div>
+    <div class="swatch"><div class="block" style="background:#5b565e"></div><div class="name">slate</div><div class="hex">#5b565e</div></div>
+    <div class="swatch"><div class="block" style="background:#666166"></div><div class="name">steel</div><div class="hex">#666166</div></div>
+    <div class="swatch"><div class="block" style="background:#989498"></div><div class="name">silver</div><div class="hex">#989498</div></div>
+    <div class="swatch"><div class="block" style="background:#e6e2e6"></div><div class="name">mist</div><div class="hex">#e6e2e6</div></div>
+    <div class="swatch"><div class="block" style="background:#fdfdfd"></div><div class="name">white</div><div class="hex">#fdfdfd</div></div>
+  </div>
+</div>
+
+<!-- ── WARMS ─────────────────────────────────────────────── -->
+<div class="section">
+  <div class="section-label">Warms</div>
+  <div class="groups">
+
+    <div class="group">
+      <div class="group-label">Reds &amp; Pinks</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#462510"></div><div class="name">dark brown</div><div class="hex">#462510</div></div>
+        <div class="swatch"><div class="block" style="background:#7d1c14"></div><div class="name">maroon</div><div class="hex">#7d1c14</div></div>
+        <div class="swatch"><div class="block" style="background:#aa3123"></div><div class="name">crimson</div><div class="hex">#aa3123</div></div>
+        <div class="swatch"><div class="block" style="background:#f35039"></div><div class="name">tomato</div><div class="hex">#f35039</div></div>
+        <div class="swatch"><div class="block" style="background:#fea26b"></div><div class="name">peach</div><div class="hex">#fea26b</div></div>
+        <div class="swatch"><div class="block" style="background:#77411d"></div><div class="name">brown</div><div class="hex">#77411d</div></div>
+        <div class="swatch"><div class="block" style="background:#be692f"></div><div class="name">caramel</div><div class="hex">#be692f</div></div>
+        <div class="swatch"><div class="block" style="background:#572033"></div><div class="name">dark rose</div><div class="hex">#572033</div></div>
+        <div class="swatch"><div class="block" style="background:#d75d92"></div><div class="name">pink</div><div class="hex">#d75d92</div></div>
+        <div class="swatch"><div class="block" style="background:#fcb9ea"></div><div class="name">pale pink</div><div class="hex">#fcb9ea</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Yellows</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#473609"></div><div class="name">dark olive</div><div class="hex">#473609</div></div>
+        <div class="swatch"><div class="block" style="background:#785e10"></div><div class="name">olive</div><div class="hex">#785e10</div></div>
+        <div class="swatch"><div class="block" style="background:#bf981a"></div><div class="name">dark gold</div><div class="hex">#bf981a</div></div>
+        <div class="swatch"><div class="block" style="background:#f9ca54"></div><div class="name">gold</div><div class="hex">#f9ca54</div></div>
+        <div class="swatch"><div class="block" style="background:#f9ed28"></div><div class="name">yellow</div><div class="hex">#f9ed28</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Greens</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#2b3e07"></div><div class="name">deep moss</div><div class="hex">#2b3e07</div></div>
+        <div class="swatch"><div class="block" style="background:#4c6b0d"></div><div class="name">moss</div><div class="hex">#4c6b0d</div></div>
+        <div class="swatch"><div class="block" style="background:#7cad15"></div><div class="name">lime</div><div class="hex">#7cad15</div></div>
+        <div class="swatch"><div class="block" style="background:#dcf41f"></div><div class="name">chartreuse</div><div class="hex">#dcf41f</div></div>
+        <div class="swatch"><div class="block" style="background:#1f4219"></div><div class="name">deep green</div><div class="hex">#1f4219</div></div>
+        <div class="swatch"><div class="block" style="background:#35712d"></div><div class="name">dark green</div><div class="hex">#35712d</div></div>
+        <div class="swatch"><div class="block" style="background:#57b549"></div><div class="name">green</div><div class="hex">#57b549</div></div>
+        <div class="swatch"><div class="block" style="background:#b0f793"></div><div class="name">light green</div><div class="hex">#b0f793</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── COOLS ─────────────────────────────────────────────── -->
+<div class="section">
+  <div class="section-label">Cools</div>
+  <div class="groups">
+
+    <div class="group">
+      <div class="group-label">Blues</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#1e3b85"></div><div class="name">navy</div><div class="hex">#1e3b85</div></div>
+        <div class="swatch"><div class="block" style="background:#3466b0"></div><div class="name">blue</div><div class="hex">#3466b0</div></div>
+        <div class="swatch"><div class="block" style="background:#55a5f6"></div><div class="name">sky blue</div><div class="hex">#55a5f6</div></div>
+        <div class="swatch"><div class="block" style="background:#acf2fe"></div><div class="name">pale blue</div><div class="hex">#acf2fe</div></div>
+        <div class="swatch"><div class="block" style="background:#2b2e7f"></div><div class="name">dark slate</div><div class="hex">#2b2e7f</div></div>
+        <div class="swatch"><div class="block" style="background:#4c50ab"></div><div class="name">slate blue</div><div class="hex">#4c50ab</div></div>
+        <div class="swatch"><div class="block" style="background:#7c83f4"></div><div class="name">periwinkle</div><div class="hex">#7c83f4</div></div>
+        <div class="swatch"><div class="block" style="background:#dce1fe"></div><div class="name">lavender</div><div class="hex">#dce1fe</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Cyans &amp; Teals</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#1c3b3b"></div><div class="name">deep cyan</div><div class="hex">#1c3b3b</div></div>
+        <div class="swatch"><div class="block" style="background:#326666"></div><div class="name">dark cyan</div><div class="hex">#326666</div></div>
+        <div class="swatch"><div class="block" style="background:#51a5a5"></div><div class="name">cyan</div><div class="hex">#51a5a5</div></div>
+        <div class="swatch"><div class="block" style="background:#a4f2f2"></div><div class="name">pale cyan</div><div class="hex">#a4f2f2</div></div>
+        <div class="swatch"><div class="block" style="background:#253631"></div><div class="name">deep teal</div><div class="hex">#253631</div></div>
+        <div class="swatch"><div class="block" style="background:#415e55"></div><div class="name">dark teal</div><div class="hex">#415e55</div></div>
+        <div class="swatch"><div class="block" style="background:#6a988a"></div><div class="name">teal</div><div class="hex">#6a988a</div></div>
+        <div class="swatch"><div class="block" style="background:#caede5"></div><div class="name">pale teal</div><div class="hex">#caede5</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Purples</div>
+      <div class="swatches">
+        <div class="swatch"><div class="block" style="background:#332f4c"></div><div class="name">deep purple</div><div class="hex">#332f4c</div></div>
+        <div class="swatch"><div class="block" style="background:#5a527d"></div><div class="name">dark purple</div><div class="hex">#5a527d</div></div>
+        <div class="swatch"><div class="block" style="background:#9386c7"></div><div class="name">purple</div><div class="hex">#9386c7</div></div>
+        <div class="swatch"><div class="block" style="background:#ebe4fa"></div><div class="name">lilac</div><div class="hex">#ebe4fa</div></div>
+        <div class="swatch"><div class="block" style="background:#3b244f"></div><div class="name">deep plum</div><div class="hex">#3b244f</div></div>
+        <div class="swatch"><div class="block" style="background:#663f82"></div><div class="name">plum</div><div class="hex">#663f82</div></div>
+        <div class="swatch"><div class="block" style="background:#a566cd"></div><div class="name">violet</div><div class="hex">#a566cd</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body></html>

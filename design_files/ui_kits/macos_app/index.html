@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sequence93 — macOS UI Kit</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      /* Simulate macOS 26 desktop behind the glass window */
+      background: radial-gradient(ellipse at 40% 50%, #1a2744 0%, #0d0c10 60%);
+      overflow: hidden;
+    }
+    body { display: flex; align-items: center; justify-content: center; font-family: -apple-system, sans-serif; }
+    #root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.20); }
+    button { font-family: -apple-system, sans-serif; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="AppData.jsx"></script>
+<script type="text/babel" src="macos-window.jsx"></script>
+<script type="text/babel" src="Toolbar.jsx"></script>
+<script type="text/babel" src="Sidebar.jsx"></script>
+<script type="text/babel" src="Inspector.jsx"></script>
+<script type="text/babel" src="PatternView.jsx"></script>
+<script type="text/babel" src="Visualization.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ── Traffic lights ── */
+function TrafficLights() {
+  const dot = (bg) => (
+    <div style={{ width:13, height:13, borderRadius:"50%", background:bg, border:"0.5px solid rgba(0,0,0,0.18)", flexShrink:0 }}/>
+  );
+  return (
+    <div style={{ display:"flex", gap:8, alignItems:"center", padding:"0 4px" }}>
+      {dot("#ff5f57")}{dot("#febc2e")}{dot("#28c840")}
+    </div>
+  );
+}
+
+/* ── Window titlebar ── */
+function Titlebar({ title }) {
+  return (
+    <div style={{
+      display:"flex", alignItems:"center", height:40, flexShrink:0,
+      background:"rgba(16,14,18,0.85)",
+      backdropFilter:"blur(40px) saturate(160%)",
+      WebkitBackdropFilter:"blur(40px) saturate(160%)",
+      borderBottom:"0.5px solid rgba(255,255,255,0.07)",
+      padding:"0 14px", gap:12, userSelect:"none",
+    }}>
+      <TrafficLights/>
+      <div style={{ flex:1, textAlign:"center", fontSize:12, fontWeight:600, color:"rgba(230,226,230,0.55)", letterSpacing:"0.01em" }}>
+        {title}
+      </div>
+    </div>
+  );
+}
+
+/* ── Full app ── */
+function App() {
+  const [currentId, setCurrentId] = useState(1);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [rowIndex, setRowIndex] = useState(0);
+  const [showInspector, setShowInspector] = useState(true);
+
+  const timerRef = useRef(null);
+  const rowTimerRef = useRef(null);
+  const track = SAMPLE_TRACKS.find(t => t.id === currentId) || null;
+
+  useEffect(() => {
+    if (isPlaying) {
+      timerRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
+      rowTimerRef.current = setInterval(() => setRowIndex(r => (r + 1) % 48), 180);
+    } else {
+      clearInterval(timerRef.current);
+      clearInterval(rowTimerRef.current);
+    }
+    return () => { clearInterval(timerRef.current); clearInterval(rowTimerRef.current); };
+  }, [isPlaying]);
+
+  function handlePlay()  { if (track) setIsPlaying(true); }
+  function handlePause() { setIsPlaying(false); }
+  function handleStop()  { setIsPlaying(false); setElapsed(0); setRowIndex(0); }
+  function handleSelect(id) { if (id !== currentId) { handleStop(); setCurrentId(id); } }
+
+  return (
+    /* Outer window shell — dark glass */
+    <div style={{
+      width:960, height:620, borderRadius:24, overflow:"hidden",
+      background:"rgba(10,9,11,0.92)",
+      backdropFilter:"blur(60px) saturate(180%)",
+      WebkitBackdropFilter:"blur(60px) saturate(180%)",
+      boxShadow:"0 0 0 0.5px rgba(255,255,255,0.10), 0 24px 64px rgba(0,0,0,0.65), 0 4px 16px rgba(0,0,0,0.40)",
+      display:"flex", flexDirection:"column",
+    }}>
+      <Titlebar title="Sequence93"/>
+      <Toolbar
+        track={track} isPlaying={isPlaying} elapsed={elapsed}
+        onPlay={handlePlay} onPause={handlePause} onStop={handleStop}
+        onToggleInspector={() => setShowInspector(v => !v)}
+        inspectorVisible={showInspector}
+      />
+      {/* Main content row */}
+      <div style={{ flex:1, display:"flex", overflow:"hidden", minHeight:0, gap:0 }}>
+        <Sidebar tracks={SAMPLE_TRACKS} currentId={currentId} onSelect={handleSelect}/>
+        {/* Centre column */}
+        <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"hidden", minWidth:0 }}>
+          <ChannelHeaders isPlaying={isPlaying}/>
+          <PatternView isPlaying={isPlaying} rowIndex={rowIndex}/>
+        </div>
+        <Inspector samples={SAMPLE_SAMPLES} isVisible={showInspector}/>
+      </div>
+      <VisualizationStrip isPlaying={isPlaying}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

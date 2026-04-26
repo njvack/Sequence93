@@ -4,7 +4,9 @@
       "Bash(xcodebuild -scheme Sequence93 -destination 'platform=macOS' build)",
       "mcp__xcode__XcodeRead",
       "mcp__xcode__XcodeWrite",
-      "mcp__xcode__BuildProject"
+      "mcp__xcode__BuildProject",
+      "mcp__xcode__XcodeRM",
+      "mcp__xcode__XcodeUpdate"
     ]
   }
 }
