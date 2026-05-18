@@ -6,7 +6,11 @@ Initially planned for macOS, with hopeful expansions to iOS, iPadOS, CarPlay, an
 
 ## Music Playing Library
 
-SwiftMod — a pure-Swift tracker module player library, currently in development alongside Seq93. Referenced as a local Swift package from the Xcode project during co-development.
+**libopenmpt** (vendored source, BSD-licensed). Playing tracker formats correctly across MOD / S3M / XM / IT and 30+ others requires years of quirk-fixing that libopenmpt has already done — bug-for-bug tracker compatibility, mixer quality, IT envelopes, FC4, OPL channels, the works. It is what Cog, VLC's module plugin, and most serious modern players use.
+
+**SwiftMod** — the pure-Swift hand-rolled player in this repo — remains as a learning / reference project. It is not used in Sequence93's audio pipeline.
+
+See `VENDORED_LIBOPENMPT_IDEAS.md` for the full rationale, C API reference, and patching plan for visualization hooks.
 
 ## Platform Targets
 
@@ -36,13 +40,12 @@ The MVP is a macOS-only, MOD-only player that feels like a real app rather than 
 
 ### Out (roadmap order)
 
-1. S3M support (next format after MOD)
-2. Per-file compatibility and mixer settings
-3. More / richer visualizations
-4. Named playlist management
-5. CloudKit sync
-6. iOS / iPadOS
-7. CarPlay
+1. More / richer visualizations
+1. Named playlist management
+1. CloudKit sync
+1. iOS / iPadOS
+1. CarPlay
+1. tvOS
 
 ### Layout Experimentation
 
@@ -54,19 +57,18 @@ The UI should be structured to make it easy to try different layouts. Prefer com
 
 - **SwiftUI** throughout, with `NSViewRepresentable` escape hatches for the pattern view and custom visualizations where needed.
 - **`@Observable`** classes for live playback state; **SwiftData** for persistence (queue, playlists, per-file settings).
-- SwiftMod referenced as a **local Swift package** from the Xcode project during co-development.
+- libOpenMPT vendored, with patches to allow visibility into inner renderer / mixer state
 
 ### Audio Threading
 
 The audio render block runs on a real-time CoreAudio thread. The rule: never block it, never let the UI touch it directly.
 
-- **Triple buffer** (`TripleBuffer.swift` in SwiftModEngine): lock-free, wait-free handoff of audio sample data from render thread to UI. Uses atomics from Swift's `Synchronization` module. Three pre-allocated slots, single atomic exchange — no locks, no allocation in the hot path.
-- **`VisualizationBuffers`** wraps multiple triple buffers: one per channel plus stereo L/R, fed by the render loop.
-- **Playback position** (order, row, tempo, speed) is read as plain Int/Bool properties on `AudioSession`. Word-sized reads are atomic on ARM64 — no extra machinery needed.
-- **UI polls** via `CADisplayLink` (available macOS 14+). Fires in sync with vsync, adapts to display refresh rate (including ProMotion 120Hz), and ensures visualization reads from the triple buffer happen exactly when the compositor is about to draw.
+- **`AVAudioEngine`** drives playback. libopenmpt renders PCM via `openmpt_module_read_float_stereo` directly into the `AVAudioSourceNode` callback buffer — the PCM goes straight to CoreAudio, no intermediate staging in Swift.
+- **Triple buffer** (for visualization only, not audio): lock-free, wait-free handoff of per-channel state snapshots and stereo waveform data from render thread to UI. Three pre-allocated slots, single atomic exchange — no locks, no allocation in the hot path.
+- **`VisualizationBuffers`**: wraps multiple triple buffers — one per channel (channel state from our patch) plus stereo L/R (from the raw PCM the render callback just wrote). Populated at the end of each render callback, before returning to CoreAudio.
+- **Playback position** (order, row, tempo, BPM): queried via libopenmpt getters (`get_current_order`, `get_current_row`, `get_current_tempo2`, etc.) after each render call and written atomically so the UI can read them without locks.
+- **UI polls** via `CADisplayLink` (macOS 14+). Fires in sync with vsync, reads from triple buffers and position atomics exactly when the compositor is about to draw. On macOS, obtain via `NSScreen.main?.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only.
 - `AudioSession` is `nonisolated final class: @unchecked Sendable` to prevent Swift 6 from inferring actor isolation on the render block (avoids the CoreAudio crash-on-audio-thread trap).
-
-This architecture is already prototyped and working in `MacSeq`.
 
 ### Data Model and Persistence
 
@@ -179,20 +181,21 @@ Requires `VisualizationBuffers` to expose per-channel sample position in additio
 Settings are per-file and persist across loads, syncing with the file's metadata. There is also a global default applied to newly-loaded files.
 
 **Compatibility**
-- Tracker type: ProTracker / NoiseTracker / FastTracker / Auto-detect. Controls effect timing rules (tick 0 vs. tick 1+ firing) and period clamping behavior — the main source of playback correctness differences between formats.
+- libopenmpt auto-detects the source tracker from file contents and applies the correct quirk set. There is no user-facing tracker-type override (libopenmpt intentionally doesn't expose one). Per-file overrides are not available; the heuristics are better than guessing anyway.
 
-**Mixer**
-- Interpolation: Sinc (default) / Linear / None (Paula-like zero-order hold). Biggest impact on sound character.
-- Paula low-pass filter emulation: off by default. Toggle for the authentic Amiga hardware sound.
-- Stereo separation: MOD hard-pans channels LRRL. Default ~70-80% (100% can be fatiguing); blends toward center.
-- PAL vs. NTSC clock: affects base pitch. Default PAL (most files assume it).
+**Mixer** (maps to libopenmpt render params and `ctl_set_*` keys)
+- Interpolation: Sinc windowed (default) / Cubic / Linear / Nearest. Biggest impact on sound character. (`INTERPOLATIONFILTER_LENGTH`)
+- Paula / Amiga filter emulation: off by default. When on, MOD files use a Paula chip filter model — genuinely changes the sound. (`render.resampler.emulate_amiga`, `emulate_amiga_type`: `a500` / `a1200` / `unfiltered` / `auto`)
+- Stereo separation: MOD hard-pans channels LRRL. Default ~70-80% (100% can be fatiguing); blends toward center. (`STEREOSEPARATION_PERCENT`, 0=mono, 200=extra wide, 100=original)
+- Volume ramping: controls anti-click smoothing. (`VOLUMERAMPING_STRENGTH`, -1=default)
+- Tempo / pitch factor: independent adjustment. (`play.tempo_factor`, `play.pitch_factor`)
 
 **Loop / playback**
 - Play once vs. loop the module.
 
 **UI**: a non-modal toolbar popover, accessible while playback continues. Settings changes take effect immediately so you can hear the difference in real time. Some basic settings may also appear in the inspector below the sample list, but the popover is the primary home.
 
-**Heuristics** *(post-MVP)*: auto-detect tracker type and mixer settings from file metadata — the format tag at offset 1080 (`M.K.`, `FLT4`, `8CHN`, etc.), `mod.something` period-prefixed naming (ProTracker convention), channel count, and embedded tracker names in the header or sample fields. Run a detection pass at load time and apply as the default, overridable per-file.
+**Heuristics** *(post-MVP)*: auto-suggest mixer settings based on file metadata surfaced by libopenmpt (`openmpt_module_get_metadata` keys: `tracker`, `type`, `originaltype`). For example, default to Paula emulation for files detected as ProTracker MODs, sinc for XM/IT. Apply as a default, overridable per-file.
 
 ### Bringing People Into the Scene
 
@@ -208,11 +211,11 @@ The Mod Archive (modarchive.org) has 250,000+ files and no obvious entry point �
 
 ## Format Support Roadmap
 
-Format support is sequenced by complexity and impact. Each format is implemented in SwiftMod first, then exposed in Seq93.
+libopenmpt already handles all of these; the roadmap is about UI, testing, and file-settings exposure — not reimplementing format parsers.
 
-1. **MOD** — MVP. 4-channel PCM sample playback. No OPL3.
-2. **S3M** (ScreamTracker 3) — next after MOD. PCM channels first; covers the vast majority of S3M files. OPL2/3 channels are optional in the format and rarely used — silence them initially with a UI note ("OPL channels not yet supported").
-3. **XM** (FastTracker II) — after S3M. Purely sample-based; no OPL complications.
-4. **IT** (Impulse Tracker) — after XM. OPL2 support exists in the format but is rarely used in practice; same deferred treatment as S3M.
+1. **MOD** — MVP. 4-channel PCM. libopenmpt auto-detects ProTracker / NoiseTracker / FastTracker variants and applies the correct quirk set.
+2. **S3M** (ScreamTracker 3) — PCM channels cover the vast majority of files. libopenmpt handles OPL channels too; expose them once the PCM path is solid.
+3. **XM** (FastTracker II) — purely sample-based; straightforward.
+4. **IT** (Impulse Tracker) — includes NNAs, envelopes, resonant filters, compressed samples. libopenmpt handles all of it.
 
-**OPL3 emulation** *(deferred, post-S3M PCM)*: integrate **nuked-opl3** (gold-standard OPL3 emulator, written in C, callable via Swift C-interop). This is a contained integration task — no need to build FM synthesis from scratch. Implement once the S3M PCM path is solid and the integration point is clear. Covers OPL channels in both S3M and IT.
+**OPL3 / Adlib channels**: libopenmpt includes OPL emulation internally (no need to vendor nuked-opl3 separately). OPL channels in S3M and IT work out of the box.

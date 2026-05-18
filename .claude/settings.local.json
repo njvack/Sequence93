@@ -6,7 +6,10 @@
       "mcp__xcode__XcodeWrite",
       "mcp__xcode__BuildProject",
       "mcp__xcode__XcodeRM",
-      "mcp__xcode__XcodeUpdate"
+      "mcp__xcode__XcodeUpdate",
+      "mcp__xcode__XcodeListWindows",
+      "mcp__xcode__XcodeMakeDir",
+      "mcp__xcode__XcodeMV"
     ]
   }
 }

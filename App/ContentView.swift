@@ -9,20 +9,23 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             Text("Playlist")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SemanticColors.textTertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(SemanticColors.surface)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
-                Text(player.currentModule?.title ?? "No file loaded")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                PositionView(
-                    order: player.orderIndex,
-                    pattern: player.patternIndex,
-                    row: player.rowIndex
-                )
-                .opacity(player.currentModule != nil ? 1 : 0)
+                if let module = player.currentModule {
+                    ChannelHeaderView(module: module)
+                        .frame(height: 72)
+                    PatternGridView(module: module)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Text("No file loaded")
+                        .foregroundStyle(SemanticColors.textTertiary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(SemanticColors.bg)
+                }
             }
         }
         .toolbar {
@@ -31,11 +34,13 @@ struct ContentView: View {
                     Label("Open", systemImage: "folder")
                 }
                 .keyboardShortcut("o", modifiers: .command)
+                .buttonStyle(.glass)
                 Divider()
                 Button(action: { player.stop() }) {
                     Label("Stop", systemImage: "stop.fill")
                 }
                 .disabled(!player.isPlaying)
+                .buttonStyle(.glass)
                 Button(action: togglePlayPause) {
                     Label(
                         player.isPlaying ? "Pause" : "Play",
@@ -43,6 +48,7 @@ struct ContentView: View {
                     )
                 }
                 .disabled(player.currentModule == nil)
+                .buttonStyle(.glass)
             }
         }
     }
@@ -79,17 +85,17 @@ struct PositionView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 16)
-        .background(.ultraThinMaterial)
+        .glassPill()
     }
 
     private func field(_ label: String, value: Int) -> some View {
         VStack(spacing: 2) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(SemanticColors.textTertiary)
             Text(String(format: "%02X", value))
                 .font(font)
-                .foregroundStyle(.primary)
+                .foregroundStyle(SemanticColors.textPrimary)
         }
     }
 }

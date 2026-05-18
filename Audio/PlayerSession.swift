@@ -12,6 +12,15 @@ final class PlayerSession {
     private(set) var orderIndex: Int = 0
     private(set) var rowIndex: Int = 0
     private(set) var patternIndex: Int = 0
+    private(set) var lastInstrumentPerChannel: [Int?] = []
+
+    var currentNotes: [Note]? {
+        guard let module = currentModule,
+              patternIndex < module.patterns.count,
+              rowIndex < module.patterns[patternIndex].rowCount
+        else { return nil }
+        return module.patterns[patternIndex].rows[rowIndex]
+    }
 
     @ObservationIgnored private var renderer: ModuleRenderer?
     @ObservationIgnored private let audioEngine = AudioEngine()
@@ -25,7 +34,17 @@ final class PlayerSession {
                 guard let self else { return }
                 self.orderIndex = order
                 self.rowIndex = row
-                self.patternIndex = self.renderer?.module.patternOrder[order] ?? 0
+                let patIdx = self.renderer?.module.patternOrder[order] ?? 0
+                self.patternIndex = patIdx
+                if let module = self.currentModule,
+                   patIdx < module.patterns.count,
+                   row < module.patterns[patIdx].rowCount {
+                    for (ch, note) in module.patterns[patIdx].rows[row].enumerated() {
+                        if ch < self.lastInstrumentPerChannel.count, let inst = note.instrument {
+                            self.lastInstrumentPerChannel[ch] = inst
+                        }
+                    }
+                }
             }
         }
         isPlaying = false
@@ -35,6 +54,15 @@ final class PlayerSession {
         orderIndex = 0
         rowIndex = 0
         patternIndex = 0
+        lastInstrumentPerChannel = Array(repeating: nil, count: module.channelCount)
+        let firstPatIdx = module.patternOrder.first ?? 0
+        if firstPatIdx < module.patterns.count, !module.patterns[firstPatIdx].rows.isEmpty {
+            for (ch, note) in module.patterns[firstPatIdx].rows[0].enumerated() {
+                if let inst = note.instrument {
+                    lastInstrumentPerChannel[ch] = inst
+                }
+            }
+        }
     }
 
     func play() {

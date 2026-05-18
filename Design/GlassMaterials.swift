@@ -38,14 +38,6 @@ enum GlassMaterials {
     static let accentBase     = SemanticColors.accent.opacity(0.12)
     static let accentBorder     = SemanticColors.accent.opacity(0.25)
 
-    // MARK: — Glass button (toolbar controls)
-    static let buttonBase     = Color.white.opacity(0.07)
-    static let buttonBorder     = Color.white.opacity(0.13)
-    static let buttonRadius:    CGFloat = 8
-
-    // MARK: — Active / pressed button
-    static let buttonActiveBase   = SemanticColors.accent.opacity(0.18)
-    static let buttonActiveBorder = SemanticColors.accent.opacity(0.30)
 }
 
 // MARK: — Convenience ViewModifiers
@@ -79,30 +71,11 @@ struct GlassPillModifier: ViewModifier {
     }
 }
 
-struct GlassButtonModifier: ViewModifier {
-    var isActive: Bool = false
-    func body(content: Content) -> some View {
-        content
-            .background(isActive ? GlassMaterials.buttonActiveBase : GlassMaterials.buttonBase)
-            .overlay(
-                RoundedRectangle(cornerRadius: GlassMaterials.buttonRadius, style: .continuous)
-                    .strokeBorder(
-                        isActive ? GlassMaterials.buttonActiveBorder : GlassMaterials.buttonBorder,
-                        lineWidth: 0.5
-                    )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: GlassMaterials.buttonRadius, style: .continuous))
-    }
-}
-
 extension View {
     func glassPanel() -> some View {
         modifier(GlassPanelModifier())
     }
     func glassPill() -> some View {
         modifier(GlassPillModifier())
-    }
-    func glassButton(isActive: Bool = false) -> some View {
-        modifier(GlassButtonModifier(isActive: isActive))
     }
 }

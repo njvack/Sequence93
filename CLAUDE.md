@@ -1,10 +1,6 @@
 # Sequence93
 
-A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document.
-
-## What This Project Is
-
-An Xcode project targeting macOS 15.0 minimum. SwiftMod (the playback library) lives at `../SwiftMod/` and is referenced as a local Swift package during co-development.
+A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document. Xcode project targets macOS 26.0 minimum -- if there's a good reason to go for a point release, that's also okay.
 
 ## Project Layout
 
@@ -17,7 +13,7 @@ src/Sequence93/           Xcode project root
 
 ## MVP Scope
 
-macOS-only, MOD-only player. Key features:
+macOS-only. Key features:
 - Drag-and-drop / file picker to load files
 - Play, pause, stop, order navigation
 - Pattern view with scrolling playhead
@@ -25,9 +21,31 @@ macOS-only, MOD-only player. Key features:
 - Single persistent unnamed queue
 - Persistent last-played state
 
-Out of MVP scope: S3M/XM/IT, named playlists, CloudKit sync, iOS.
+Out of MVP scope: Named playlists, CloudKit sync, other operating systems (iOS, tvOS)
 
 ## Architecture
+
+### Module Decoding and Rendering
+
+**libopenmpt** (vendored source) is the playback engine. SwiftMod (the pure-Swift hand-rolled player in this repo) remains as a learning project and reference; it is not used in Sequence93's audio pipeline.
+
+libopenmpt is BSD-licensed, actively maintained, and plays essentially everything — MOD, S3M, XM, IT, MTM, FC and ~30 more formats — with decades of quirk-fixing against a huge corpus. See `VENDORED_LIBOPENMPT_IDEAS.md` for the full rationale and API reference.
+
+**Vendoring strategy**: vendor the amalgamated source distribution (not a pre-built xcframework). Structure:
+
+```
+Sequence93.xcodeproj/
+  Clibopenmpt/          vendored C++ source + module.modulemap
+    include/libopenmpt/libopenmpt.h
+    src/*.cpp            (amalgamated source)
+  OpenMPTSwift/         Swift wrapper, imports Clibopenmpt
+```
+
+`Clibopenmpt` is a target with `cxxSettings`, `linkerSettings: [.linkedLibrary("c++")]`, C++17. Version-stamp the vendor drop in `module.modulemap` or a `VENDOR.md`.
+
+**Swift wrapper** (`OpenMPTSwift`): thin, idiomatic Swift over the C API. `Sendable` types, `let`-heavy structs, `async/await` for loading. Matches SwiftMod idioms so the two layers feel consistent.
+
+**Patching for visualization**: libopenmpt's C API intentionally exposes no per-channel synthesis state (period, sample position, volume, envelope, etc.). We carry a local patch that adds a snapshot API — one call after each `read()` fills an `openmpt_channel_state` array. Three small files change (`libopenmpt_impl.hpp`, `libopenmpt_impl.cpp`, `libopenmpt_c.cpp`). The patch lives in `patches/expose-channel-state.patch`; re-apply on version bumps. See `VENDORED_LIBOPENMPT_IDEAS.md` for the full sketch.
 
 ### UI
 - **SwiftUI** throughout; `NSViewRepresentable` escape hatches for `Canvas`-based pattern view and visualizations
@@ -136,7 +154,3 @@ Use `NSOpenPanel` and security-scoped bookmarks from day one to keep Mac App Sto
 
 - macOS: direct download (notarized), not Mac App Store initially — but keep the door open via security-scoped bookmarks
 - iOS/iPadOS: App Store (phase 2)
-
-## Format Support Order
-
-MOD → S3M → XM → IT. Each implemented in SwiftMod first, then exposed here.
