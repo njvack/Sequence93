@@ -24,6 +24,7 @@
 		4C6030942F9D968C00ACD248 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030912F9D968C00ACD248 /* Typography.swift */; };
 		4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */; };
 		4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030972F9DC58A00ACD248 /* PatternGridView.swift */; };
+		4CB1E9162FBBE482007D7E9B /* Clibopenmpt in Frameworks */ = {isa = PBXBuildFile; productRef = 4CB1E9152FBBE482007D7E9B /* Clibopenmpt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -61,6 +62,7 @@
 		4C6030912F9D968C00ACD248 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelHeaderView.swift; sourceTree = "<group>"; };
 		4C6030972F9DC58A00ACD248 /* PatternGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternGridView.swift; sourceTree = "<group>"; };
+		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -86,6 +88,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4CB1E9162FBBE482007D7E9B /* Clibopenmpt in Frameworks */,
 				4C2FAF682F889CCB00F20342 /* SwiftModCore in Frameworks */,
 				4C2FAF6A2F889CCB00F20342 /* SwiftModEngine in Frameworks */,
 				4C2FAF6C2F889CCB00F20342 /* SwiftModFormats in Frameworks */,
@@ -121,6 +124,7 @@
 				4C60309B2F9DD02300ACD248 /* PatternView */,
 				4C60309C2F9DD02300ACD248 /* Persistence */,
 				4C60309D2F9DD02300ACD248 /* Design */,
+				4CB1E9132FBBE3BA007D7E9B /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -183,6 +187,14 @@
 			path = Design;
 			sourceTree = "<group>";
 		};
+		4CB1E9132FBBE3BA007D7E9B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -206,6 +218,7 @@
 				4C2FAF672F889CCB00F20342 /* SwiftModCore */,
 				4C2FAF692F889CCB00F20342 /* SwiftModEngine */,
 				4C2FAF6B2F889CCB00F20342 /* SwiftModFormats */,
+				4CB1E9152FBBE482007D7E9B /* Clibopenmpt */,
 			);
 			productName = Sequence93;
 			productReference = 4C2FAEF72F8882BD00F20342 /* Sequence93.app */;
@@ -698,6 +711,10 @@
 		4C2FAF6B2F889CCB00F20342 /* SwiftModFormats */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SwiftModFormats;
+		};
+		4CB1E9152FBBE482007D7E9B /* Clibopenmpt */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Clibopenmpt;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
