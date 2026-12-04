@@ -15,9 +15,11 @@ import Synchronization
 /// - Playback position flows back through `packedPosition`, a single lock-free atomic,
 ///   so the UI can poll it every frame without touching the lock.
 ///
+/// `nonisolated` because the target defaults to MainActor isolation, and the render
+/// block must not inherit it — it runs on the real-time audio thread.
 /// `@unchecked Sendable` because `AVAudioEngine` isn't `Sendable`; it's only touched
 /// during init.
-final class AudioEngine: @unchecked Sendable {
+nonisolated final class AudioEngine: @unchecked Sendable {
     static let sampleRate: Double = 44100
 
     struct Position: Equatable {
@@ -79,9 +81,9 @@ final class AudioEngine: @unchecked Sendable {
             return noErr
         }
         avEngine.attach(node)
-        avEngine.connect(node, to: avEngine.mainMixerNode, format: format)
         sourceNode = node
         do {
+            try avEngine.connectNode(node, to: avEngine.mainMixerNode, format: format)
             try avEngine.start()
         } catch {
             print("AudioEngine: failed to start: \(error)")
