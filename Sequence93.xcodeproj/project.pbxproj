@@ -7,9 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4C2FAF682F889CCB00F20342 /* SwiftModCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4C2FAF672F889CCB00F20342 /* SwiftModCore */; };
-		4C2FAF6A2F889CCB00F20342 /* SwiftModEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4C2FAF692F889CCB00F20342 /* SwiftModEngine */; };
-		4C2FAF6C2F889CCB00F20342 /* SwiftModFormats in Frameworks */ = {isa = PBXBuildFile; productRef = 4C2FAF6B2F889CCB00F20342 /* SwiftModFormats */; };
 		4C6030782F95BD6400ACD248 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030732F95BD6400ACD248 /* ContentView.swift */; };
 		4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030752F95BD6400ACD248 /* Sequence93App.swift */; };
 		4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030812F98194300ACD248 /* AudioEngine.swift */; };
@@ -24,7 +21,7 @@
 		4C6030942F9D968C00ACD248 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030912F9D968C00ACD248 /* Typography.swift */; };
 		4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */; };
 		4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030972F9DC58A00ACD248 /* PatternGridView.swift */; };
-		4CB1E9162FBBE482007D7E9B /* Clibopenmpt in Frameworks */ = {isa = PBXBuildFile; productRef = 4CB1E9152FBBE482007D7E9B /* Clibopenmpt */; };
+		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +60,8 @@
 		4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelHeaderView.swift; sourceTree = "<group>"; };
 		4C6030972F9DC58A00ACD248 /* PatternGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternGridView.swift; sourceTree = "<group>"; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
+		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
+		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -88,10 +87,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4CB1E9162FBBE482007D7E9B /* Clibopenmpt in Frameworks */,
-				4C2FAF682F889CCB00F20342 /* SwiftModCore in Frameworks */,
-				4C2FAF6A2F889CCB00F20342 /* SwiftModEngine in Frameworks */,
-				4C2FAF6C2F889CCB00F20342 /* SwiftModFormats in Frameworks */,
+				4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -190,6 +186,8 @@
 		4CB1E9132FBBE3BA007D7E9B /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				4CB1E9182FBC1219007D7E9B /* OpenMPTKit */,
+				4CB1E9172FBC11F0007D7E9B /* Package.swift */,
 				4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */,
 			);
 			name = Frameworks;
@@ -215,10 +213,7 @@
 			);
 			name = Sequence93;
 			packageProductDependencies = (
-				4C2FAF672F889CCB00F20342 /* SwiftModCore */,
-				4C2FAF692F889CCB00F20342 /* SwiftModEngine */,
-				4C2FAF6B2F889CCB00F20342 /* SwiftModFormats */,
-				4CB1E9152FBBE482007D7E9B /* Clibopenmpt */,
+				4CAFB7D52FC16609007C73E6 /* OpenMPTKit */,
 			);
 			productName = Sequence93;
 			productReference = 4C2FAEF72F8882BD00F20342 /* Sequence93.app */;
@@ -303,7 +298,7 @@
 			mainGroup = 4C2FAEEE2F8882BD00F20342;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				4C2FAF662F889CCB00F20342 /* XCLocalSwiftPackageReference "../SwiftMod" */,
+				4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4C2FAEF82F8882BD00F20342 /* Products */;
@@ -693,28 +688,17 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		4C2FAF662F889CCB00F20342 /* XCLocalSwiftPackageReference "../SwiftMod" */ = {
+		4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../SwiftMod;
+			relativePath = ../OpenMPTKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		4C2FAF672F889CCB00F20342 /* SwiftModCore */ = {
+		4CAFB7D52FC16609007C73E6 /* OpenMPTKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = SwiftModCore;
-		};
-		4C2FAF692F889CCB00F20342 /* SwiftModEngine */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SwiftModEngine;
-		};
-		4C2FAF6B2F889CCB00F20342 /* SwiftModFormats */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SwiftModFormats;
-		};
-		4CB1E9152FBBE482007D7E9B /* Clibopenmpt */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Clibopenmpt;
+			package = 4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */;
+			productName = OpenMPTKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

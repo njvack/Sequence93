@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
-import SwiftModCore
+import OpenMPTKit
 
 struct ContentView: View {
     @Environment(PlayerSession.self) private var player
@@ -55,7 +55,15 @@ struct ContentView: View {
 
     private func openFile() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "mod")!]
+        // All formats libopenmpt can play. UTType(filenameExtension:) returns nil for
+        // extensions the system doesn't know, so we compactMap rather than force-unwrap.
+        let extensions = [
+            "mod", "s3m", "xm", "it", "mptm", "mo3", "mtm", "umx",
+            "669", "amf", "ams", "dbm", "dmf", "dsm", "far", "gdm",
+            "imf", "j2b", "mdl", "med", "okta", "psm", "ptm", "stm",
+            "ult", "wow", "sfx", "sfx2", "fc", "fc13", "fc14",
+        ]
+        panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? player.load(url)

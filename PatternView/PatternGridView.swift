@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SwiftModCore
+import OpenMPTKit
 import QuartzCore
 
 struct PatternGridView: NSViewRepresentable {
@@ -54,6 +54,7 @@ final class PatternGridNSView: NSView {
     }
 
     @objc private func tick() {
+        player.updatePlaybackState()
         needsDisplay = true
     }
 
@@ -69,19 +70,18 @@ final class PatternGridNSView: NSView {
         ctx.fill(bounds)
 
         let patIdx = player.patternIndex
-        guard patIdx < module.patterns.count else { return }
-        let pattern = module.patterns[patIdx]
-        let currentRow = player.rowIndex
+        let totalRowsInPattern = module.rowsInPattern(patIdx)
+        guard totalRowsInPattern > 0 else { return }
 
+        let currentRow = player.rowIndex
         let rowHeight = Self.rowHeight
         let rowsAbove = Self.rowsAbove
         let totalRows = Int(ceil(bounds.height / rowHeight)) + 1
-        let channelCount = module.channelCount
+        let channelCount = module.numChannels
 
         let charWidth = ("M" as NSString).size(withAttributes: [.font: font]).width
         let noteWidth = 3 * charWidth
         let sampleWidth = 2 * charWidth
-        let effectWidth = 3 * charWidth
         let gap = Self.cellGap
 
         let contentWidth = bounds.width - Self.rowNumWidth
@@ -98,21 +98,17 @@ final class PatternGridNSView: NSView {
 
             let textY = y + (rowHeight - font.pointSize) / 2 - 1
 
+            guard row >= 0, row < totalRowsInPattern else { continue }
+
             // Row number
-            if row >= 0, row < pattern.rowCount {
-                let rowNumStr = String(format: "%02X", row)
-                let rowNumColor = row == currentRow
-                    ? NSColor(SemanticColors.accent)
-                    : NSColor(SemanticColors.textTertiary)
-                let rowNumAttrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: rowNumColor]
-                NSAttributedString(string: rowNumStr, attributes: rowNumAttrs)
-                    .draw(at: NSPoint(x: 4, y: textY))
-            }
+            let rowNumStr = String(format: "%02X", row)
+            let rowNumColor = row == currentRow
+                ? NSColor(SemanticColors.accent)
+                : NSColor(SemanticColors.textTertiary)
+            NSAttributedString(string: rowNumStr, attributes: [.font: font, .foregroundColor: rowNumColor])
+                .draw(at: NSPoint(x: 4, y: textY))
 
-            guard row >= 0, row < pattern.rowCount else { continue }
-            let notes = pattern.rows[row]
-
-            for (ch, note) in notes.enumerated() {
+            for ch in 0..<channelCount {
                 let cellX = Self.rowNumWidth + CGFloat(ch) * channelWidth + Self.cellPadding
 
                 // Channel separator
@@ -120,66 +116,48 @@ final class PatternGridNSView: NSView {
                     ctx.setFillColor(NSColor(SemanticColors.divider).cgColor)
                     ctx.fill(CGRect(
                         x: Self.rowNumWidth + CGFloat(ch) * channelWidth,
-                        y: y,
-                        width: 0.5,
-                        height: rowHeight
+                        y: y, width: 0.5, height: rowHeight
                     ))
                 }
 
                 // Note
-                let noteStr = noteString(note.noteValue)
-                let noteEmpty = note.noteValue == nil
+                let noteStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .note)
+                    .trimmingCharacters(in: .whitespaces)
+                let noteEmpty = noteStr.isEmpty || noteStr == "..."
                 let noteColor = noteEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellNote)
                 NSAttributedString(
-                    string: noteStr,
+                    string: noteEmpty ? "---" : noteStr,
                     attributes: [.font: font, .foregroundColor: noteColor]
                 ).draw(at: NSPoint(x: cellX, y: textY))
 
-                // Sample
-                let sampleStr = note.instrument.map { String(format: "%02X", $0) } ?? "--"
-                let sampleEmpty = note.instrument == nil
+                // Sample/instrument number
+                let sampleStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .instrument)
+                    .trimmingCharacters(in: .whitespaces)
+                let sampleEmpty = sampleStr.isEmpty || sampleStr == ".."
                 let sampleColor = sampleEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellSample)
                 NSAttributedString(
-                    string: sampleStr,
+                    string: sampleEmpty ? "--" : sampleStr,
                     attributes: [.font: font, .foregroundColor: sampleColor]
                 ).draw(at: NSPoint(x: cellX + noteWidth + gap, y: textY))
 
-                // Effect
-                let effectStr: String
-                let effectEmpty: Bool
-                if let raw = note.rawEffect, let param = note.rawEffectParam, (raw != 0 || param != 0) {
-                    effectStr = String(format: "%X%02X", raw, param)
-                    effectEmpty = false
-                } else {
-                    effectStr = "---"
-                    effectEmpty = true
-                }
+                // Effect + parameter
+                let effectStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .effect)
+                    .trimmingCharacters(in: .whitespaces)
+                let paramStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .parameter)
+                    .trimmingCharacters(in: .whitespaces)
+                let effectEmpty = effectStr.isEmpty || effectStr == "."
+                let effectDisplay = effectEmpty ? "---" : "\(effectStr)\(paramStr)"
                 let effectColor = effectEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellEffect)
                 NSAttributedString(
-                    string: effectStr,
+                    string: effectDisplay,
                     attributes: [.font: font, .foregroundColor: effectColor]
                 ).draw(at: NSPoint(x: cellX + noteWidth + gap + sampleWidth + gap, y: textY))
             }
         }
 
-        // Playhead line (top edge of current row highlight)
+        // Playhead line at top of current row highlight
         let playheadY = CGFloat(rowsAbove) * rowHeight
         ctx.setFillColor(NSColor(SemanticColors.accent).withAlphaComponent(0.5).cgColor)
         ctx.fill(CGRect(x: 0, y: playheadY, width: bounds.width, height: 1))
-    }
-
-    private let noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-
-    private func noteString(_ nv: NoteValue?) -> String {
-        switch nv {
-        case .none:          return "---"
-        case .noteOff:       return "OFF"
-        case .noteCut:       return "CUT"
-        case .noteFade:      return "FAD"
-        case .note(let n):
-            let name = noteNames[n % 12]
-            let octave = n / 12
-            return name.count == 1 ? "\(name)-\(octave)" : "\(name)\(octave)"
-        }
     }
 }
