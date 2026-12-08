@@ -1,6 +1,6 @@
 # Sequence93
 
-A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document. Xcode project targets macOS 26.0 minimum -- if there's a good reason to go for a point release, that's also okay.
+A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document. Targets macOS 27 (and iOS 27 later) minimum, Swift 6 language mode with strict concurrency. No back-compat for older OS versions.
 
 ## Project Layout
 
