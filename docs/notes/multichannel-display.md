@@ -1,9 +1,6 @@
----
-name: project-multichannel-display
-description: Design challenge — how to display many-channel modules (XM: 32ch, IT: 64ch) in the pattern grid
-metadata:
-  type: project
----
+# Multi-channel pattern display
+
+Status: open design question, not implemented.
 
 The pattern grid currently divides available width equally by channel count, which looks terrible for anything above ~8 channels. Needs a real solution.
 
@@ -20,4 +17,4 @@ Open questions before implementing:
 2. **Band separator**: thin divider + vertical padding to signal "same moment in time"
 3. **Channels per band**: fixed 16, or adaptive (fill window width at a min cell width, wrap the rest)?
 
-**How to apply:** When implementing PatternGridNSView layout, replace the current equal-width division with the multi-band approach. Single NSView, compute `numBands = ceil(numChannels / bandsPerRow)`, row height = `numBands * singleRowHeight + bandGap * (numBands - 1)`.
+**Implementation sketch:** When implementing PatternGridNSView layout, replace the current equal-width division with the multi-band approach. Single NSView, compute `numBands = ceil(numChannels / bandsPerRow)`, row height = `numBands * singleRowHeight + bandGap * (numBands - 1)`.

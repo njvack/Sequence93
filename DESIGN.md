@@ -8,14 +8,15 @@ Initially planned for macOS, with hopeful expansions to iOS, iPadOS, CarPlay, an
 
 **libopenmpt** (vendored source, BSD-licensed). Playing tracker formats correctly across MOD / S3M / XM / IT and 30+ others requires years of quirk-fixing that libopenmpt has already done — bug-for-bug tracker compatibility, mixer quality, IT envelopes, FC4, OPL channels, the works. It is what Cog, VLC's module plugin, and most serious modern players use.
 
-**SwiftMod** — the pure-Swift hand-rolled player in this repo — remains as a learning / reference project. It is not used in Sequence93's audio pipeline.
+libopenmpt is wrapped by **OpenMPTKit** (github.com/njvack/OpenMPTKit), a separate Swift package that vendors the libopenmpt source, carries a small patch exposing per-voice mixer state for visualizations, and provides a Swift 6 API (`Player`, `ModuleInfo`, `Module`). See OpenMPTKit's `README.md` and `docs/design.md` for the API, the patches and the rationale.
 
-See `VENDORED_LIBOPENMPT_IDEAS.md` for the full rationale, C API reference, and patching plan for visualization hooks.
+(An earlier plan was a from-scratch pure-Swift engine, SwiftMod. That's abandoned for Sequence93; it lives on in its own repo as a learning project.)
 
 ## Platform Targets
 
-- **macOS**: 26 minimum. SwiftUI, SwiftData, CloudKit, and AVAudioEngine are all sufficiently mature here. We'll make something that looks nice with Liquid Glass.
-- **iOS / iPadOS**: Whatever's current (26, maybe) when this work begins
+- **macOS**: 27 minimum. SwiftUI, SwiftData, CloudKit, and AVAudioEngine are all sufficiently mature here. We'll make something that looks nice with Liquid Glass.
+- **iOS / iPadOS**: 27 minimum.
+- **Language**: Swift 6 language mode, strict concurrency, warnings as errors. No back-compat for older OS versions.
 
 ## Distribution
 
@@ -57,18 +58,19 @@ The UI should be structured to make it easy to try different layouts. Prefer com
 
 - **SwiftUI** throughout, with `NSViewRepresentable` escape hatches for the pattern view and custom visualizations where needed.
 - **`@Observable`** classes for live playback state; **SwiftData** for persistence (queue, playlists, per-file settings).
-- libOpenMPT vendored, with patches to allow visibility into inner renderer / mixer state
+- Playback via OpenMPTKit (vendored, patched libopenmpt) — see Music Playing Library above
 
 ### Audio Threading
 
-The audio render block runs on a real-time CoreAudio thread. The rule: never block it, never let the UI touch it directly.
+The audio render block runs on a real-time CoreAudio thread. The rule: never block it, never allocate on it, never let the UI touch it directly.
 
-- **`AVAudioEngine`** drives playback. libopenmpt renders PCM via `openmpt_module_read_float_stereo` directly into the `AVAudioSourceNode` callback buffer — the PCM goes straight to CoreAudio, no intermediate staging in Swift.
-- **Triple buffer** (for visualization only, not audio): lock-free, wait-free handoff of per-channel state snapshots and stereo waveform data from render thread to UI. Three pre-allocated slots, single atomic exchange — no locks, no allocation in the hot path.
-- **`VisualizationBuffers`**: wraps multiple triple buffers — one per channel (channel state from our patch) plus stereo L/R (from the raw PCM the render callback just wrote). Populated at the end of each render callback, before returning to CoreAudio.
-- **Playback position** (order, row, tempo, BPM): queried via libopenmpt getters (`get_current_order`, `get_current_row`, `get_current_tempo2`, etc.) after each render call and written atomically so the UI can read them without locks.
-- **UI polls** via `CADisplayLink` (macOS 14+). Fires in sync with vsync, reads from triple buffers and position atomics exactly when the compositor is about to draw. On macOS, obtain via `NSScreen.main?.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only.
-- `AudioSession` is `nonisolated final class: @unchecked Sendable` to prevent Swift 6 from inferring actor isolation on the render block (avoids the CoreAudio crash-on-audio-thread trap).
+- **`AVAudioEngine`** drives playback. libopenmpt renders float PCM straight into an `AVAudioSourceNode` callback buffer — no intermediate staging in Swift.
+- **OpenMPTKit's `Player`** owns that source node. Control calls (play, pause, seek, settings) are queued and drained by the render callback with a try-lock, so the audio thread never blocks.
+- **State for the UI**: the render callback stores one snapshot per libopenmpt tick (order, row, tick, tempo, per-channel VU, per-voice state). `player.state` returns the snapshot that is *audible now*, compensating for output latency and extrapolating the playhead within the tick. The UI just polls it once per frame.
+- **Events for app logic**: `player.events` is an `AsyncStream<PlaybackEvent>` (row changes, seeks, pause/resume, end of song), delivered in order when audible, never dropped.
+- **UI polls** via `CADisplayLink`, in sync with vsync. On macOS, obtain it via `NSScreen.displayLink(target:selector:)` or `NSView.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only.
+- Types that own a render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer actor isolation on the render closure (avoids the crash-on-audio-thread trap).
+- **Stereo waveform** for the bottom-strip scope isn't part of `PlaybackState` yet; it needs a lock-free handoff (e.g. a triple buffer) from the render callback.
 
 ### Data Model and Persistence
 
@@ -128,11 +130,11 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 
 **Channel headers** get meaningful real estate (~60-80px): a scope or level meter, abbreviated current sample name, and current effect as readable text rather than hex (e.g. "slide ↑" rather than `1F3`). Effects that persist across rows should remain visible. This strip is the most visually lively part of the player.
 
-**Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). For future formats (S3M/IT with up to 32 channels), horizontal scrolling of the channel headers + pattern columns together is the plan. Not an MVP concern.
+**Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). S3M/XM/IT can have 32–64 channels. Horizontal scrolling is the tracker convention but a poor fit for a player; the leading candidate is wrapping channels into stacked bands, like staves in sheet music. See `docs/notes/multichannel-display.md`.
 
 ### Pattern View
 
-Implemented as a SwiftUI `Canvas` (drawn directly, not composed from SwiftUI subviews). `Canvas` is the right tool here: the view redraws on every CADisplayLink tick and needs precise control over layout and color. Start with direct text drawing every frame; pre-rendering rows to images is a known optimization path if profiling shows it's needed.
+Drawn directly, not composed from SwiftUI subviews: the view redraws on every CADisplayLink tick and needs precise control over layout and color. Currently an `NSView` (`PatternGridNSView`) wrapped in `NSViewRepresentable`; a SwiftUI `Canvas` is the alternative if it proves fast enough. Start with direct text drawing every frame; pre-rendering rows to images is a known optimization path if profiling shows it's needed.
 
 **Cell format**: classic MOD notation — `C-3 01 1F3` (note, sample number, effect+parameter) in a monospace font. Empty cells dimmed rather than shown at full brightness. Note name, sample number, and effect each drawn in a distinct color for readability.
 
@@ -146,13 +148,13 @@ Implemented as a SwiftUI `Canvas` (drawn directly, not composed from SwiftUI sub
 
 ### Visualizations
 
-All visualizations drawn in `Canvas`, fed by `VisualizationBuffers` (per-channel and stereo L/R), updated via `CADisplayLink`.
+All visualizations are drawn per frame (via `CADisplayLink`) from `Player.state` — per-channel VU and per-voice state — plus the stereo output.
 
 **Channel headers** (per-channel, square-ish column): MVP is a small oscilloscope showing the channel's audio output. The more interesting later option is a **per-sample waveform with playhead** — draw the full PCM waveform of whichever sample is currently playing on that channel, with a marker showing the current read position. Playhead moves as the sample plays, jumps on loop, snaps to start on a new note trigger. Two rendering options:
 - *Linear*: left-to-right waveform with a vertical playhead line
 - *Radial*: waveform plotted around a circle (amplitude as radius deviation, angle as position in the sample), playhead as a radial line. Fits a square column well and is visually distinctive. Radial is just polar coordinate conversion on top of linear.
 
-Requires `VisualizationBuffers` to expose per-channel sample position in addition to audio output.
+Sample position, loop points and increment per voice are already available in `PlaybackState.voices`. Sample *data* (the waveform itself) isn't exposed by OpenMPTKit yet.
 
 **Bottom strip** (full-width stereo mix): MVP is a stereo oscilloscope (L and R waveforms). Later options: spectrum analyzer (needs FFT), spectrogram (scrolling waterfall), lissajous/vectorscope (L vs R on X/Y axes — shows stereo width beautifully).
 

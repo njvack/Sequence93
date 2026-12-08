@@ -1,15 +1,31 @@
 # Sequence93
 
-A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document. Xcode project targets macOS 26.0 minimum -- if there's a good reason to go for a point release, that's also okay.
+A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, XM, IT) from the demoscene era. See `DESIGN.md` for the full design document. Targets macOS 27 (and iOS 27 later) minimum, Swift 6 language mode with strict concurrency. No back-compat for older OS versions.
 
 ## Project Layout
 
 ```
-src/Sequence93/           Xcode project root
-  Sequence93/             Main app target
-  Sequence93Tests/
-  Sequence93UITests/
+Sequence93.xcodeproj/     Xcode project (repo root is the project root)
+App/                      App entry point, ContentView
+Audio/                    AudioEngine (render thread), PlayerSession (@Observable UI state)
+PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
+Persistence/              SwiftData models, VersionedSchema, two-store config
+Design/                   Palette, colors, typography, glass materials
+Sequence93/               Asset catalog
+Sequence93Tests/          Swift Testing unit tests
+Sequence93UITests/        Not used yet
+design_files/             Design-system exploration (CSS, previews, UI kits)
+DESIGN.md                 Product and architecture design document
+docs/notes/               Design notes on open problems
 ```
+
+The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
+
+## Docs
+
+- `DESIGN.md` — product and architecture design document. Read it before changing UI structure, persistence or the audio pipeline.
+- `docs/notes/` — smaller design notes on open problems (e.g. `multichannel-display.md`). Add a note here when a design question is worked through but not yet implemented.
+- OpenMPTKit's `README.md` and `docs/` cover the playback engine, the libopenmpt patches, and tracker concepts (`docs/tracker-primer.md`).
 
 ## MVP Scope
 
@@ -25,68 +41,58 @@ Out of MVP scope: Named playlists, CloudKit sync, other operating systems (iOS, 
 
 ## Architecture
 
-### Module Decoding and Rendering
+### Playback Engine
 
-**libopenmpt** (vendored source) is the playback engine. SwiftMod (the pure-Swift hand-rolled player in this repo) remains as a learning project and reference; it is not used in Sequence93's audio pipeline.
+All playback goes through **OpenMPTKit** (github.com/njvack/OpenMPTKit), a Swift package wrapping a vendored, lightly patched libopenmpt. libopenmpt plays MOD, S3M, XM, IT, MTM, FC and ~30 more formats with decades of quirk-fixing behind it. Don't reimplement format parsing or mixing in the app.
 
-libopenmpt is BSD-licensed, actively maintained, and plays essentially everything — MOD, S3M, XM, IT, MTM, FC and ~30 more formats — with decades of quirk-fixing against a huge corpus. See `VENDORED_LIBOPENMPT_IDEAS.md` for the full rationale and API reference.
+OpenMPTKit gives three layers:
+- `Player` (`Sendable`): real-time playback via an `AVAudioSourceNode`. Control calls are queued; `player.state` returns latency-compensated `PlaybackState` (order, row, tick, VU, per-voice state) for the UI to poll; `player.events` is an `AsyncStream<PlaybackEvent>` for app logic.
+- `ModuleInfo` (`Sendable`): metadata, order list and pattern data.
+- `Module` / `Renderer` (not `Sendable`): single-owner, low level.
 
-**Vendoring strategy**: vendor the amalgamated source distribution (not a pre-built xcframework). Structure:
+Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes from OpenMPTKit's `02-voice-state.patch` to libopenmpt, exposed as `PlaybackState.voices`. That's the data source for channel scopes and sample-playhead visualizations.
 
-```
-Sequence93.xcodeproj/
-  Clibopenmpt/          vendored C++ source + module.modulemap
-    include/libopenmpt/libopenmpt.h
-    src/*.cpp            (amalgamated source)
-  OpenMPTSwift/         Swift wrapper, imports Clibopenmpt
-```
-
-`Clibopenmpt` is a target with `cxxSettings`, `linkerSettings: [.linkedLibrary("c++")]`, C++17. Version-stamp the vendor drop in `module.modulemap` or a `VENDOR.md`.
-
-**Swift wrapper** (`OpenMPTSwift`): thin, idiomatic Swift over the C API. `Sendable` types, `let`-heavy structs, `async/await` for loading. Matches SwiftMod idioms so the two layers feel consistent.
-
-**Patching for visualization**: libopenmpt's C API intentionally exposes no per-channel synthesis state (period, sample position, volume, envelope, etc.). We carry a local patch that adds a snapshot API — one call after each `read()` fills an `openmpt_channel_state` array. Three small files change (`libopenmpt_impl.hpp`, `libopenmpt_impl.cpp`, `libopenmpt_c.cpp`). The patch lives in `patches/expose-channel-state.patch`; re-apply on version bumps. See `VENDORED_LIBOPENMPT_IDEAS.md` for the full sketch.
+Current state of the app: `Audio/AudioEngine.swift` drives a `Module` directly from its own render block, with a `Mutex` around control state, and `PlayerSession` holds a second `Module` for display. OpenMPTKit's `Player` now covers this (plus latency compensation and voice state), so moving the app onto `Player` + `ModuleInfo` is the expected next step.
 
 ### UI
-- **SwiftUI** throughout; `NSViewRepresentable` escape hatches for `Canvas`-based pattern view and visualizations
+- **SwiftUI** throughout; `NSViewRepresentable` escape hatches where precise per-frame drawing is needed (pattern grid is currently an `NSView`)
 - **`@Observable`** for live playback state
 - **SwiftData** for persistence (queue, playlists, per-file settings)
 - `NavigationSplitView`: left sidebar (playlist), main content (pattern view), right inspector (sample list)
 - Bottom strip: stereo visualization
 
 ### Audio Threading
-- Audio render block runs on a real-time CoreAudio thread — never block it, never touch it from UI
-- **Triple buffer** (`TripleBuffer.swift` in SwiftMod): lock-free handoff of audio samples from render thread to UI
-- **`VisualizationBuffers`**: wraps multiple triple buffers — one per channel plus stereo L/R
-- **`CADisplayLink`** (macOS 14+): UI polls visualizations in sync with vsync. On macOS, obtain via `NSScreen.main?.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only and unavailable on macOS.
-- `AudioSession` is `nonisolated final class: @unchecked Sendable` to avoid Swift 6 actor isolation on the render block
+- Audio render block runs on a real-time CoreAudio thread — never block it, never allocate on it, never touch it from UI
+- UI polls once per frame via `CADisplayLink`. On macOS, obtain it via `NSScreen.displayLink(target:selector:)` (or `NSView.displayLink(target:selector:)`) — the `CADisplayLink(target:selector:)` initializer is iOS-only.
+- Types that own the render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer main-actor isolation for the render closure
 
 ### Data Model and Persistence
-- **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `bookmark` (security-scoped, device-local), `displayName`, `lastPlayedState`
-- **`Playlist`**: ordered list of `TrackerFile` references; MVP = single unnamed instance
-- **Two-store split**: separate `ModelConfiguration` for synced data (metadata, playlists) and local-only data (bookmarks, device state) — establish from day one
-- **`VersionedSchema` + `SchemaMigrationPlan`** from day one, even before the first migration is needed
-- CloudKit sync readiness: all synced properties optional or with defaults; explicit `position: Int` on join models for ordering
+- **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle` — synced store
+- **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played order/row — local store
+- **`Playlist`** / **`PlaylistEntry`**: ordered via explicit `position: Int`; MVP = single unnamed instance
+- **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
+- **`VersionedSchema` + `SchemaMigrationPlan`** from day one
+- CloudKit sync readiness: all synced properties optional or with defaults
 
 ### Pattern View
-- Implemented as SwiftUI `Canvas` — redraws every `CADisplayLink` tick, needs precise layout control
 - Cell format: `C-3 01 1F3` (note / sample / effect) in monospace; note, sample, effect in distinct colors
-- Playhead fixed at top; rows scroll upward (future rows come from below)
+- Playhead fixed near the top; rows scroll upward (future rows come from below)
 - Order boundaries: thin divider row (visual only, no temporal space)
-- Pre-calculate full order list + total play time at load time by running sequencer without audio
+- Many-channel modules (XM/IT, 32–64 channels): see `docs/notes/multichannel-display.md`
 
 ### Visualizations
-- All drawn in `Canvas`, fed by `VisualizationBuffers`, updated via `CADisplayLink`
+- Drawn per frame from `PlaybackState` (VU, voice state) and the stereo output
 - **MVP**: small oscilloscope per channel (in channel headers) + stereo oscilloscope in bottom strip
 - **Later**: per-sample waveform with playhead, spectrum analyzer, lissajous/vectorscope
 
 ## Testing
 
-- Use **Swift Testing** (`import Testing`, `@Test`, `#expect`) — not XCTest. The scaffold already uses it.
-- Run tests with `Cmd+U` in Xcode.
+- Use **Swift Testing** (`import Testing`, `@Test`, `#expect`) — not XCTest.
+- Run tests with `Cmd+U` in Xcode, or `xcodebuild -project Sequence93.xcodeproj -scheme Sequence93 -destination 'platform=macOS' test`.
 - Use `@testable import Sequence93` to access internal types from tests.
-- **What to test**: pure logic — SwiftData model behavior, file-loading integration, any sequencer/playback coordination code in the app layer.
-- **What not to test**: SwiftUI views (too coupled to the rendering pipeline to be worth unit testing); audio rendering (covered by SwiftMod's own tests).
+- **What to test**: pure logic — SwiftData model behavior, file-loading integration, playback coordination code in the app layer.
+- **What not to test**: SwiftUI views; audio rendering and format parsing (libopenmpt's job, and OpenMPTKit tests its own binding).
+- **Test files**: don't commit third-party module files — most scene MODs have no license and this repo is public. Generate fixtures in code (see OpenMPTKit's `Tests/OpenMPTKitTests/Fixtures.swift`) or use the BSD-licensed modules vendored with libopenmpt.
 - `Sequence93UITests` exists but is low priority — skip it until the UI is stable.
 - Force-unwrapping (`!`) is acceptable in test code where a crash is a valid failure signal.
 
@@ -99,12 +105,11 @@ Sequence93.xcodeproj/
 - `Sendable` on all types crossing thread boundaries
 - No force-unwrapping except in tests
 - No premature abstraction — two concrete uses before extracting a helper
-- Use Swift 6 strict concurrency
+- Swift 6 language mode, strict concurrency, warnings as errors
 - Prefer `@Observable` over `ObservableObject`
 - Use `async/await` for all async operations
 - Follow Apple's Swift API Design Guidelines
 - Use `guard` for early exits
-- Prefer value types (structs) over reference types (classes)
 
 ### SwiftUI Patterns
 
@@ -116,27 +121,21 @@ Sequence93.xcodeproj/
 
 ### Error Handling
 
+Use typed errors conforming to `LocalizedError`:
+
 ```swift
-// Always use typed errors
 enum AppError: LocalizedError {
-    case networkError(underlying: Error)
+    case loadFailed(url: URL, underlying: Error)
     case validationError(message: String)
-    
+
     var errorDescription: String? {
         switch self {
-        case .networkError(let error): return error.localizedDescription
+        case .loadFailed(let url, let error): return "\(url.lastPathComponent): \(error.localizedDescription)"
         case .validationError(let msg): return msg
         }
     }
 }
 ```
-
-## Testing Requirements
-
-- Unit tests for all ViewModels
-- UI tests for critical user flows
-- Use Swift Testing framework (`@Test`, `#expect`)
-- Minimum 80% code coverage for business logic
 
 ## DO NOT
 
@@ -145,6 +144,7 @@ enum AppError: LocalizedError {
 - Create massive monolithic views
 - Use force unwrapping (`!`) without justification
 - Ignore Swift 6 concurrency warnings
+- Commit module files you don't have the rights to redistribute
 
 ## File Access
 
