@@ -10,12 +10,13 @@ The CLAUDE.md files hold the specific rules (targets, layout, test commands, con
 
 In order:
 
-1. No data loss. The queue, play history and file bookmarks are the user's; never drop or corrupt them.
-2. No crashes.
-3. No audio glitches. A dropout is a bug the user hears; treat the render thread as sacred.
-4. No other bugs.
-5. Fast performance. Pattern view and scopes run every frame.
-6. Developer productivity. Anyone should be able to make progress on something in fifteen minutes.
+1. Do not lose data. The queue, play history and file bookmarks are important! Never drop or corrupt them.
+2. Don't crash.
+3. Audio should not glitch. A dropout is a bug the user hears; treat the render thread as sacred.
+4. Be a good platform resident. On the Mac, be a Mac-asses Mac app. On iOS, we should feel at home rather than 
+5. Be fast and frugal with resources. This might run on an M6 Pro. It might run on an old Apple Watch. It should run well in either place.
+6. As much as possible, don't have bugs.
+7. Make it easy for developers -- and LLMs -- to be productive.
 
 These pull in the same direction. Simple code is faster to write, easier to make correct, and easier to make fast.
 
@@ -23,7 +24,7 @@ These pull in the same direction. Simple code is faster to write, easier to make
 
 Solve the problem: not less than the problem, and not more. Don't generalize for a second case that doesn't exist yet (two concrete uses before extracting a helper).
 
-Work at the highest level possible, but not higher. Use `AVAudioEngine`, not Core Audio units; use SwiftUI controls, not hand-drawn buttons; drop to `NSView` or C only when the higher level can't do the job.
+Work at the highest level possible, but not higher. Use `AVAudioEngine`, not Core Audio units; use SwiftUI controls, not hand-drawn buttons. (Unless hand-drawn button are more appropriate in a given instance!) Drop to `NSView` or C only when the higher level can't do the job.
 
 Don't show off. If the code reads like kindergarten code, good.
 
@@ -45,7 +46,8 @@ Don't show off. If the code reads like kindergarten code, good.
 
 - No force-unwrapping outside tests. Use `precondition` for programmer errors that must stop a release build (a misused API) and `assert` for checks that only debug builds should pay for. Give both a message.
 - Extensions are fine, but don't extend Foundation, AppKit or SwiftUI types so much that we end up with our own dialect of them. An extension on a system type earns its place by being used in several places.
-- `import AppKit`, not `import Cocoa`. Import only what the file uses.
+- `import AppKit`, not `import Cocoa`.
+- Import only what the file uses.
 - Four-space indentation (see "Where we differ").
 
 ## Organizing code
