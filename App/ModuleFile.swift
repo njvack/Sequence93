@@ -1,26 +1,17 @@
 import AppKit
+import OpenMPTKit
 import UniformTypeIdentifiers
 
 /// Which files the app offers to open, and the panel that opens them.
 nonisolated enum ModuleFile {
-    /// File extensions libopenmpt can play, lowercase.
-    ///
-    /// Hard-coded until OpenMPTKit exposes libopenmpt's own list
-    /// (njvack/OpenMPTKit#12).
-    static let extensions: Set<String> = [
-        "mod", "s3m", "xm", "it", "mptm", "mo3", "mtm", "umx",
-        "669", "amf", "ams", "dbm", "dmf", "dsm", "far", "gdm",
-        "imf", "j2b", "mdl", "med", "okta", "psm", "ptm", "stm",
-        "ult", "wow", "sfx", "sfx2", "fc", "fc13", "fc14",
-    ]
+    /// Content types for libopenmpt's supported extensions, for the open
+    /// panel. `UTType(filenameExtension:)` can return nil, so unknown ones are
+    /// dropped rather than force-unwrapped.
+    static let contentTypes: [UTType] = Module.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
 
-    /// Content types for `extensions`. `UTType(filenameExtension:)` can return
-    /// nil, so unknown ones are dropped rather than force-unwrapped.
-    static let contentTypes: [UTType] = extensions.sorted().compactMap { UTType(filenameExtension: $0) }
-
-    /// Whether `url`'s extension is one libopenmpt plays (case-insensitive).
+    /// Whether libopenmpt plays files with `url`'s extension (case-insensitive).
     static func isSupported(_ url: URL) -> Bool {
-        extensions.contains(url.pathExtension.lowercased())
+        Module.isExtensionSupported(url.pathExtension)
     }
 
     /// Runs a modal open panel for one module file. Returns nil if cancelled.
