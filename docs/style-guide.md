@@ -2,7 +2,7 @@
 
 How we write code for Sequence93 and OpenMPTKit. It's adapted from [NetNewsWire](https://github.com/Ranchero-Software/NetNewsWire)'s [coding guidelines](https://github.com/Ranchero-Software/NetNewsWire/blob/main/Technotes/CodingGuidelines.md) and Brent Simmons' writing on its architecture (notably [How NetNewsWire Handles Threading](https://inessential.com/2021/03/20/how_netnewswire_handles_threading)). NetNewsWire is a very different app, a three-pane reader rather than a real-time audio player, so where we differ on purpose it says so, under "Where we differ from NetNewsWire".
 
-This file is identical in both repos. Change both in the same pass.
+OpenMPTKit has its own style guide built on the same base, tailored to a UI-less real-time library. The two are expected to diverge; keep the shared parts (values, Swift style, composition) in step when you change them.
 
 The CLAUDE.md files hold the specific rules (targets, layout, test commands, concurrency invariants). This file is the sensibility behind them. Where the two disagree, CLAUDE.md wins and this file should be fixed.
 
