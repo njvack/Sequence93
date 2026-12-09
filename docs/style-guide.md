@@ -1,6 +1,6 @@
 # Style guide
 
-How we write code for Sequence93 and OpenMPTKit. It's adapted from [NetNewsWire](https://github.com/Ranchero-Software/NetNewsWire)'s [coding guidelines](https://github.com/Ranchero-Software/NetNewsWire/blob/main/Technotes/CodingGuidelines.md) and Brent Simmons' writing on its architecture (notably [How NetNewsWire Handles Threading](https://inessential.com/2021/03/20/how_netnewswire_handles_threading)). NetNewsWire is a very different app, a three-pane reader rather than a real-time audio player, so where we differ on purpose it says so, under "Where we differ from NetNewsWire".
+How we write code for Sequence93. Many of the ideas come from [NetNewsWire](https://github.com/Ranchero-Software/NetNewsWire)'s [coding guidelines](https://github.com/Ranchero-Software/NetNewsWire/blob/main/Technotes/CodingGuidelines.md) and Brent Simmons' writing on its architecture.
 
 OpenMPTKit has its own style guide built on the same base, tailored to a UI-less real-time library. The two are expected to diverge; keep the shared parts (values, Swift style, composition) in step when you change them.
 
@@ -48,7 +48,7 @@ Don't show off. If the code reads like kindergarten code, good.
 - Extensions are fine, but don't extend Foundation, AppKit or SwiftUI types so much that we end up with our own dialect of them. An extension on a system type earns its place by being used in several places.
 - `import AppKit`, not `import Cocoa`.
 - Import only what the file uses.
-- Four-space indentation (see "Where we differ").
+- Four-space indentation.
 
 ## Organizing code
 
@@ -74,7 +74,7 @@ If a delegate protocol lives in the same file as the type that calls it, declare
 
 ### Across files
 
-Group by feature, not by kind. `PatternView/` holds the pattern grid's views, layout and drawing; don't make `Views/`, `Models/` and `Extensions/` folders. When iOS arrives, split platform code the way NetNewsWire does: shared logic in a shared folder, AppKit-only and UIKit-only code beside it.
+Group by feature, not by kind. `PatternView/` holds the pattern grid's views, layout and drawing; don't make `Views/`, `Models/` and `Extensions/` folders. When iOS arrives, put shared logic in a shared folder, with AppKit-only and UIKit-only code beside it.
 
 ### Layers
 
@@ -97,7 +97,7 @@ Make a new local package only when a piece of the app has its own reason for bei
 ## Models
 
 - Plain value types. Immutable structs are worth a small amount of effort to get, but not a lot.
-- SwiftData `@Model` classes are the exception (see "Where we differ"). Keep them thin: stored properties and relationships, no behavior beyond what persistence needs. Logic goes in plain types that read them.
+- SwiftData `@Model` classes are the exception, because they give us CloudKit sync later with little code. Keep them thin: stored properties and relationships, no behavior beyond what persistence needs. Logic goes in plain types that read them.
 
 ## Threading
 
@@ -123,7 +123,7 @@ The one place this doesn't hold is the real-time audio path in OpenMPTKit, which
 
 Stick to stock elements: system controls, toolbars, menus, `NavigationSplitView`, inspectors, standard sheets and alerts. Custom work should be the minimum needed, because stock controls pick up accessibility, keyboard support and new OS looks for free. We're in this for the long haul.
 
-- SwiftUI for app structure and ordinary UI. `NSView` (later `UIView`) where per-frame drawing or scrolling performance matters: the pattern grid, scopes. This mirrors NetNewsWire's rule that the timeline doesn't use SwiftUI.
+- SwiftUI for app structure and ordinary UI. `NSView` (later `UIView`) where per-frame drawing or scrolling performance matters: the pattern grid, scopes.
 - In hot drawing paths, lay out by hand: no Auto Layout, stack views or per-frame SwiftUI diffing. Build fonts, attributes and measurements once, not on every `draw(_:)`.
 - No storyboards or xibs. Layout is in code.
 - Sizes, colors and type come from `Design/` (`SemanticColors`, `Typography`, `GlassMaterials`), not literals scattered through views.
@@ -152,16 +152,4 @@ Start every commit subject with an imperative verb: "Add", "Fix", "Move", not "A
 
 ## Docs
 
-Write down decisions that took thought. Product and architecture decisions go in `DESIGN.md` (Sequence93) or `docs/design.md` (OpenMPTKit); smaller worked-through problems go in `docs/notes/`. That's our version of NetNewsWire's Technotes.
-
-## Where we differ from NetNewsWire
-
-| NetNewsWire | Us | Why |
-| --- | --- | --- |
-| Mac UI in AppKit and xibs; avoid SwiftUI | SwiftUI by default, `NSView` for per-frame drawing | A new app on macOS 27 with iOS planned; SwiftUI on OS 27 is mature enough, and the hot paths are already custom-drawn. |
-| No Core Data, plain model objects | SwiftData `@Model` classes, kept thin | We want CloudKit sync later with little code. Thin models keep logic in plain types. |
-| No locks, background work on serial queues | Main actor by default, Swift concurrency for background work; locks and atomics only in OpenMPTKit's real-time path | A render callback can't hop queues or wait. Swift 6 checks what NetNewsWire enforced by convention. |
-| `NotificationCenter` and `didSet` instead of bindings | `@Observable` for UI state | Compiler-checked and isolation-aware; it doesn't have KVO's crash risk. |
-| Force-unwrapping allowed sparingly | No force-unwrapping outside tests; `precondition` instead | Explicit messages, and one rule is easier to follow than "sparingly". |
-| Tabs | Four spaces | Both repos already use spaces; switching would touch every line for no gain. |
-| Values end at "fast performance" | "No audio glitches" between crashes and other bugs | Real-time audio is our core job. |
+Write down decisions that took thought. Product and architecture decisions go in `DESIGN.md` (Sequence93) or `docs/design.md` (OpenMPTKit); smaller worked-through problems go in `docs/notes/`.
