@@ -20,4 +20,5 @@ open Sequence93/Sequence93.xcodeproj
 
 - [`DESIGN.md`](DESIGN.md) — product and architecture design
 - [`docs/notes/`](docs/notes/) — design notes on open problems
+- [`docs/style-guide.md`](docs/style-guide.md) — how we write code
 - [`CLAUDE.md`](CLAUDE.md) — conventions for contributors (human or otherwise)
