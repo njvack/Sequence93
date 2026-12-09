@@ -50,7 +50,7 @@ final class AudioEngine {
         // Queued before the node exists, so it applies before the first
         // render and nothing plays until the user presses Play.
         newPlayer.stop()
-        sourceNode = newPlayer.attach(to: engine)
+        sourceNode = try newPlayer.attach(to: engine)
         if !engine.isRunning {
             try engine.start()
         }
