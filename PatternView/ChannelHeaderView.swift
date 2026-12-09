@@ -2,19 +2,19 @@ import SwiftUI
 import OpenMPTKit
 
 struct ChannelHeaderView: View {
-    let module: Module
+    let info: ModuleInfo
     @Environment(PlayerSession.self) private var player
 
     var body: some View {
         HStack(spacing: 1) {
-            ForEach(0..<module.numChannels, id: \.self) { ch in
+            ForEach(0..<info.numChannels, id: \.self) { ch in
                 ChannelCell(
                     index: ch,
                     effectLabel: effectLabel(for: ch),
                     lastInstrument: player.lastInstrumentPerChannel.indices.contains(ch)
                         ? player.lastInstrumentPerChannel[ch]
                         : nil,
-                    module: module
+                    info: info
                 )
             }
         }
@@ -29,13 +29,13 @@ struct ChannelHeaderView: View {
     // TODO: replace with EffectFormatter once that type exists — will be format-aware
     // (MOD, S3M, XM, IT each have different effect sets).
     private func effectLabel(for channel: Int) -> String {
-        let effect = module.cellFormatted(
+        let effect = info.cellFormatted(
             pattern: player.patternIndex,
             row: player.rowIndex,
             channel: channel,
             field: .effect
         ).trimmingCharacters(in: .whitespaces)
-        let param = module.cellFormatted(
+        let param = info.cellFormatted(
             pattern: player.patternIndex,
             row: player.rowIndex,
             channel: channel,
@@ -50,7 +50,7 @@ private struct ChannelCell: View {
     let index: Int
     let effectLabel: String
     let lastInstrument: Int?
-    let module: Module
+    let info: ModuleInfo
 
     var body: some View {
         let color = SemanticColors.channel(index)
@@ -81,7 +81,7 @@ private struct ChannelCell: View {
 
     private var sampleName: String {
         guard let idx = lastInstrument, idx > 0 else { return "·" }
-        let names = module.numInstruments > 0 ? module.instrumentNames : module.sampleNames
+        let names = info.instrumentNames.isEmpty ? info.sampleNames : info.instrumentNames
         let i = idx - 1
         guard i < names.count else { return "·" }
         let name = names[i].trimmingCharacters(in: .whitespaces)

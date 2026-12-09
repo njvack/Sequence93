@@ -7,7 +7,7 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 ```
 Sequence93.xcodeproj/     Xcode project (repo root is the project root)
 App/                      App entry point, ContentView
-Audio/                    AudioEngine (render thread), PlayerSession (@Observable UI state)
+Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
 Persistence/              SwiftData models, VersionedSchema, two-store config
 Design/                   Palette, colors, typography, glass materials
@@ -52,7 +52,7 @@ OpenMPTKit gives three layers:
 
 Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes from OpenMPTKit's `02-voice-state.patch` to libopenmpt, exposed as `PlaybackState.voices`. That's the data source for channel scopes and sample-playhead visualizations.
 
-Current state of the app: `Audio/AudioEngine.swift` drives a `Module` directly from its own render block, with a `Mutex` around control state, and `PlayerSession` holds a second `Module` for display. OpenMPTKit's `Player` now covers this (plus latency compensation and voice state), so moving the app onto `Player` + `ModuleInfo` is the expected next step.
+In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
 
 ### UI
 - **SwiftUI** throughout; `NSViewRepresentable` escape hatches where precise per-frame drawing is needed (pattern grid is currently an `NSView`)

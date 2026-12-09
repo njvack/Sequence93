@@ -4,15 +4,15 @@ import OpenMPTKit
 import QuartzCore
 
 struct PatternGridView: NSViewRepresentable {
-    let module: Module
+    let info: ModuleInfo
     @Environment(PlayerSession.self) private var player
 
     func makeNSView(context: Context) -> PatternGridNSView {
-        PatternGridNSView(module: module, player: player)
+        PatternGridNSView(info: info, player: player)
     }
 
     func updateNSView(_ nsView: PatternGridNSView, context: Context) {
-        nsView.module = module
+        nsView.info = info
     }
 
     static func dismantleNSView(_ nsView: PatternGridNSView, coordinator: ()) {
@@ -21,7 +21,7 @@ struct PatternGridView: NSViewRepresentable {
 }
 
 final class PatternGridNSView: NSView {
-    var module: Module
+    var info: ModuleInfo
     var player: PlayerSession
     private var displayLink: CADisplayLink?
 
@@ -32,8 +32,8 @@ final class PatternGridNSView: NSView {
     private static let cellPadding: CGFloat = 10
     private static let cellGap: CGFloat = 6
 
-    init(module: Module, player: PlayerSession) {
-        self.module = module
+    init(info: ModuleInfo, player: PlayerSession) {
+        self.info = info
         self.player = player
         super.init(frame: .zero)
         setupDisplayLink()
@@ -70,14 +70,14 @@ final class PatternGridNSView: NSView {
         ctx.fill(bounds)
 
         let patIdx = player.patternIndex
-        let totalRowsInPattern = module.rowsInPattern(patIdx)
+        let totalRowsInPattern = info.rowsInPattern(patIdx)
         guard totalRowsInPattern > 0 else { return }
 
         let currentRow = player.rowIndex
         let rowHeight = Self.rowHeight
         let rowsAbove = Self.rowsAbove
         let totalRows = Int(ceil(bounds.height / rowHeight)) + 1
-        let channelCount = module.numChannels
+        let channelCount = info.numChannels
 
         let charWidth = ("M" as NSString).size(withAttributes: [.font: font]).width
         let noteWidth = 3 * charWidth
@@ -121,7 +121,7 @@ final class PatternGridNSView: NSView {
                 }
 
                 // Note
-                let noteStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .note)
+                let noteStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .note)
                     .trimmingCharacters(in: .whitespaces)
                 let noteEmpty = noteStr.isEmpty || noteStr == "..."
                 let noteColor = noteEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellNote)
@@ -131,7 +131,7 @@ final class PatternGridNSView: NSView {
                 ).draw(at: NSPoint(x: cellX, y: textY))
 
                 // Sample/instrument number
-                let sampleStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .instrument)
+                let sampleStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .instrument)
                     .trimmingCharacters(in: .whitespaces)
                 let sampleEmpty = sampleStr.isEmpty || sampleStr == ".."
                 let sampleColor = sampleEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellSample)
@@ -141,9 +141,9 @@ final class PatternGridNSView: NSView {
                 ).draw(at: NSPoint(x: cellX + noteWidth + gap, y: textY))
 
                 // Effect + parameter
-                let effectStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .effect)
+                let effectStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .effect)
                     .trimmingCharacters(in: .whitespaces)
-                let paramStr = module.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .parameter)
+                let paramStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .parameter)
                     .trimmingCharacters(in: .whitespaces)
                 let effectEmpty = effectStr.isEmpty || effectStr == "."
                 let effectDisplay = effectEmpty ? "---" : "\(effectStr)\(paramStr)"

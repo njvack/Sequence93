@@ -15,10 +15,10 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
-                if let module = player.currentModule {
-                    ChannelHeaderView(module: module)
+                if let info = player.info {
+                    ChannelHeaderView(info: info)
                         .frame(height: 72)
-                    PatternGridView(module: module)
+                    PatternGridView(info: info)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     Text("No file loaded")
@@ -47,7 +47,7 @@ struct ContentView: View {
                         systemImage: player.isPlaying ? "pause.fill" : "play.fill"
                     )
                 }
-                .disabled(player.currentModule == nil)
+                .disabled(player.info == nil)
                 .buttonStyle(.glass)
             }
         }
