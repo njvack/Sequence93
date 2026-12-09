@@ -24,6 +24,7 @@ The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTK
 ## Docs
 
 - `DESIGN.md` — product and architecture design document. Read it before changing UI structure, persistence or the audio pipeline.
+- `docs/style-guide.md` — how we write code: values, file organization, composition, threading, UI conventions, and where we deliberately differ from NetNewsWire, which it's adapted from. Read it before writing code; follow it for new code without refactoring old code just to match.
 - `docs/notes/` — smaller design notes on open problems (e.g. `multichannel-display.md`). Add a note here when a design question is worked through but not yet implemented.
 - OpenMPTKit's `README.md` and `docs/` cover the playback engine, the libopenmpt patches, and tracker concepts (`docs/tracker-primer.md`).
 
