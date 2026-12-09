@@ -23,7 +23,7 @@ struct PatternGridView: NSViewRepresentable {
 final class PatternGridNSView: NSView {
     var info: ModuleInfo
     var player: PlayerSession
-    private var displayLink: CADisplayLink?
+    private var frameLink: CADisplayLink?
 
     private static let rowHeight: CGFloat = 18
     private static let rowsAbove = 3
@@ -36,21 +36,25 @@ final class PatternGridNSView: NSView {
         self.info = info
         self.player = player
         super.init(frame: .zero)
-        setupDisplayLink()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    private func setupDisplayLink() {
-        guard let screen = NSScreen.main else { return }
-        displayLink = screen.displayLink(target: self, selector: #selector(tick))
-        displayLink?.add(to: .main, forMode: .common)
+    // A view's display link follows whichever screen the window is on, so the
+    // grid redraws at that display's refresh rate after a window move.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        tearDown()
+        guard window != nil else { return }
+        let link = displayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        frameLink = link
     }
 
     func tearDown() {
-        displayLink?.invalidate()
-        displayLink = nil
+        frameLink?.invalidate()
+        frameLink = nil
     }
 
     @objc private func tick() {
