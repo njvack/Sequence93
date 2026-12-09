@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4C6030782F95BD6400ACD248 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030732F95BD6400ACD248 /* ContentView.swift */; };
+		4C60A0022FD0000100ACD248 /* ModuleFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60A0012FD0000100ACD248 /* ModuleFile.swift */; };
 		4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030752F95BD6400ACD248 /* Sequence93App.swift */; };
 		4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030812F98194300ACD248 /* AudioEngine.swift */; };
 		4C6030842F98194700ACD248 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030832F98194700ACD248 /* PlayerSession.swift */; };
@@ -46,6 +47,7 @@
 		4C2FAF062F8882BE00F20342 /* Sequence93Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C6030732F95BD6400ACD248 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		4C60A0012FD0000100ACD248 /* ModuleFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleFile.swift; sourceTree = "<group>"; };
 		4C6030752F95BD6400ACD248 /* Sequence93App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequence93App.swift; sourceTree = "<group>"; };
 		4C6030812F98194300ACD248 /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
 		4C6030832F98194700ACD248 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
@@ -139,6 +141,7 @@
 			children = (
 				4C6030752F95BD6400ACD248 /* Sequence93App.swift */,
 				4C6030732F95BD6400ACD248 /* ContentView.swift */,
+				4C60A0012FD0000100ACD248 /* ModuleFile.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -349,6 +352,7 @@
 				4C6030932F9D968C00ACD248 /* SemanticColors.swift in Sources */,
 				4C6030942F9D968C00ACD248 /* Typography.swift in Sources */,
 				4C6030782F95BD6400ACD248 /* ContentView.swift in Sources */,
+				4C60A0022FD0000100ACD248 /* ModuleFile.swift in Sources */,
 				4C6030882F98194900ACD248 /* Playlist.swift in Sources */,
 				4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */,
 				4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */,
