@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      # The Xcode project references OpenMPTKit at ../OpenMPTKit, so check
+      # both repos out side by side inside the workspace.
+      - uses: actions/checkout@v4
+        with:
+          path: Sequence93
+
+      # Use the OpenMPTKit branch with the same name as this one if it exists
+      # (for changes that span both repos), otherwise main.
+      - name: Pick OpenMPTKit ref
+        id: openmptkit
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/njvack/OpenMPTKit.git "$BRANCH" >/dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: njvack/OpenMPTKit
+          ref: ${{ steps.openmptkit.outputs.ref }}
+          path: OpenMPTKit
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          echo "OpenMPTKit: ${{ steps.openmptkit.outputs.ref }} @ $(git -C OpenMPTKit rev-parse --short HEAD)"
+
+      # Warnings are already errors in the project's build settings.
+      - name: Build and test
+        working-directory: Sequence93
+        run: |
+          xcodebuild test \
+            -project Sequence93.xcodeproj \
+            -scheme Sequence93 \
+            -destination 'platform=macOS' \
+            -derivedDataPath ../DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=""
