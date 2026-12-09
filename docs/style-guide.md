@@ -13,7 +13,7 @@ In order:
 1. Do not lose data. The queue, play history and file bookmarks are important! Never drop or corrupt them.
 2. Don't crash.
 3. Audio should not glitch. A dropout is a bug the user hears; treat the render thread as sacred.
-4. Be a good platform resident. On the Mac, be a Mac-asses Mac app. On iOS, we should feel at home rather than like a Mac app shoehorned onto iOS.
+4. Be a good platform resident. On the Mac, be a Mac-assed Mac app. On iOS, we should feel at home rather than like a Mac app shoehorned onto iOS.
 5. Be fast and frugal with resources. This might run on an M6 Pro. It might run on an old Apple Watch. It should run well in either place.
 6. As much as possible, don't have bugs.
 7. Make it easy for developers -- and LLMs -- to be productive.
