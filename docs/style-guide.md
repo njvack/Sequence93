@@ -94,9 +94,18 @@ Make a new local package only when a piece of the app has its own reason for bei
 - Prefer several small objects to one large one, but split only along a real seam. A big object that does one thing is better than three that make no sense alone.
 - A little repetition beats a clever abstraction. A lot of repetition is a sign the design needs another small object.
 
+## Values and copying
+
+- Snapshots and anything that crosses threads are structs with all-`let` fields. This is where immutability pays most.
+- Small domain values (a note, a pattern cell, an effect) are structs with `let` fields.
+- Things with identity and a lifetime (the session, the audio engine, the queue) are classes. Don't fake mutation by copying them.
+- Building a value up in a local `var` and then returning or sending it is fine. Immutability matters once a value is shared.
+- To change a value you own, change it in place (`mutating` methods, `inout`) rather than copying, changing the copy and assigning it back.
+- Copies are cheap: a struct copies its fields, and `Array`, `String`, `Dictionary` and `Data` are copy-on-write, so the contents are shared until one copy changes. Don't contort code to avoid copies without Instruments showing a cost.
+- Copying does matter in per-frame drawing over big collections: read them in place rather than building new arrays every frame.
+
 ## Models
 
-- Plain value types. Immutable structs are worth a small amount of effort to get, but not a lot.
 - SwiftData `@Model` classes are the exception, because they give us CloudKit sync later with little code. Keep them thin: stored properties and relationships, no behavior beyond what persistence needs. Logic goes in plain types that read them.
 
 ## Threading
