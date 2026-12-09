@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UniformTypeIdentifiers
 
 @main
 struct Sequence93App: App {
@@ -23,11 +22,8 @@ struct Sequence93App: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") {
-                    let panel = NSOpenPanel()
-                    panel.allowedContentTypes = [UTType(filenameExtension: "mod")!]
-                    panel.allowsMultipleSelection = false
-                    guard panel.runModal() == .OK, let url = panel.url else { return }
-                    try? playerSession.load(url)
+                    guard let url = ModuleFile.chooseWithOpenPanel() else { return }
+                    playerSession.open(url)
                 }
                 .keyboardShortcut("o", modifiers: .command)
             }

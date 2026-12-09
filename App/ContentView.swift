@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UniformTypeIdentifiers
 import OpenMPTKit
 
 struct ContentView: View {
@@ -30,10 +29,10 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItemGroup {
+                // ⌘O lives on the File > Open menu command.
                 Button(action: openFile) {
                     Label("Open", systemImage: "folder")
                 }
-                .keyboardShortcut("o", modifiers: .command)
                 .buttonStyle(.glass)
                 Divider()
                 Button(action: { player.stop() }) {
@@ -51,22 +50,30 @@ struct ContentView: View {
                 .buttonStyle(.glass)
             }
         }
+        .dropDestination(for: URL.self) { urls, _ in
+            player.open(dropped: urls)
+        }
+        .alert(
+            "Can’t open “\(player.loadError?.url.lastPathComponent ?? "")”",
+            isPresented: loadErrorIsPresented,
+            presenting: player.loadError
+        ) { _ in
+            Button("OK") {}
+        } message: { error in
+            Text(error.failureReason ?? "")
+        }
+    }
+
+    private var loadErrorIsPresented: Binding<Bool> {
+        Binding(
+            get: { player.loadError != nil },
+            set: { if !$0 { player.loadError = nil } }
+        )
     }
 
     private func openFile() {
-        let panel = NSOpenPanel()
-        // All formats libopenmpt can play. UTType(filenameExtension:) returns nil for
-        // extensions the system doesn't know, so we compactMap rather than force-unwrap.
-        let extensions = [
-            "mod", "s3m", "xm", "it", "mptm", "mo3", "mtm", "umx",
-            "669", "amf", "ams", "dbm", "dmf", "dsm", "far", "gdm",
-            "imf", "j2b", "mdl", "med", "okta", "psm", "ptm", "stm",
-            "ult", "wow", "sfx", "sfx2", "fc", "fc13", "fc14",
-        ]
-        panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? player.load(url)
+        guard let url = ModuleFile.chooseWithOpenPanel() else { return }
+        player.open(url)
     }
 
     private func togglePlayPause() {

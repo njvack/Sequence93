@@ -23,6 +23,10 @@ final class PlayerSession {
     /// channel, 1-based. Sticky: keeps the previous value after the voice stops.
     private(set) var lastInstrumentPerChannel: [Int?] = []
 
+    /// The most recent failure from `open(_:)` or `open(dropped:)`, for the UI
+    /// to show. Set it to nil to dismiss.
+    var loadError: AppError?
+
     /// Full state from the last `updatePlaybackState()`, including tick
     /// progress, VU and voice state. Not observed: per-frame consumers
     /// (pattern grid, scopes) read it on their own display-link tick.
@@ -40,6 +44,27 @@ final class PlayerSession {
         playbackState = nil
         setPosition(order: 0, pattern: newPlayer.info.orders.first ?? 0, row: 0)
         lastInstrumentPerChannel = Array(repeating: nil, count: newPlayer.info.numChannels)
+    }
+
+    /// Loads `url`, recording any failure in `loadError` instead of throwing.
+    func open(_ url: URL) {
+        do {
+            try load(url)
+        } catch {
+            loadError = .loadFailed(url: url, underlying: error)
+        }
+    }
+
+    /// Opens the first supported file among dropped `urls`. If none is
+    /// supported, records `.unsupportedFile` for the first one.
+    func open(dropped urls: [URL]) {
+        guard let url = urls.first(where: ModuleFile.isSupported) else {
+            if let first = urls.first {
+                loadError = .unsupportedFile(url: first)
+            }
+            return
+        }
+        open(url)
     }
 
     func play() {
