@@ -19,8 +19,13 @@ protocol PlayerSessionDelegate: AnyObject {
 final class PlayerSession {
     /// Metadata and pattern data for the loaded module.
     private(set) var info: ModuleInfo?
+    /// The pieces of music in the loaded module. Most have one.
+    private(set) var subsongs: [Subsong] = []
+    /// Index of the subsong that's playing. The "song" everywhere else here.
+    private(set) var subsongIndex = 0
     /// Every row of the song in the order it plays, and where it loops.
     private(set) var timeline: SongTimeline?
+    private var orderNavigation = OrderNavigation(rows: [])
     private(set) var isPlaying = false
 
     /// Coarse position. Only reassigned when it changes, so SwiftUI views that
@@ -69,7 +74,7 @@ final class PlayerSession {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let audioEngine = AudioEngine()
     @ObservationIgnored private var eventTask: Task<Void, Never>?
-    /// Seeks sent to the player that haven't taken effect yet.
+    /// Seeks and changes of subsong sent to the player that haven't taken effect yet.
     @ObservationIgnored private var pendingSeeks = 0
     private var player: Player? { audioEngine.player }
 
@@ -107,15 +112,26 @@ final class PlayerSession {
         applyLooping()
 
         info = newPlayer.info
-        timeline = newPlayer.info.timeline()
+        subsongs = newPlayer.info.subsongNames.enumerated().map { index, name in
+            Subsong(
+                index: index,
+                name: name,
+                durationSeconds: newPlayer.info.timeline(subsong: index)?.durationSeconds
+            )
+        }
         isPlaying = false
-        playbackState = nil
-        setPosition(order: 0, pattern: newPlayer.info.orders.first ?? 0, row: 0)
-        elapsedSeconds = 0
+        showStart(ofSubsong: 0, in: newPlayer.info)
         tempo = Int(newPlayer.state.tempo.rounded())
-        lastInstrumentPerChannel = Array(repeating: nil, count: newPlayer.info.numChannels)
-        activeSamples = []
-        activeInstruments = []
+    }
+
+    /// Goes to the start of a subsong, and keeps playing if it was playing.
+    func selectSubsong(_ index: Int) {
+        guard let player, let info, subsongs.indices.contains(index) else {
+            return
+        }
+        prepareToSeek()
+        player.selectSubsong(index)
+        showStart(ofSubsong: index, in: info)
     }
 
     /// Plays from the current position. Throws if audio output can't start.
@@ -142,7 +158,7 @@ final class PlayerSession {
         // case the user moved the playhead since.
         seek(toSeconds: 0)
         isPlaying = false
-        setPosition(order: 0, pattern: info?.orders.first ?? 0, row: 0)
+        showFirstRow()
     }
 
     /// Length of the song with its repeats and fade. If it loops forever, the
@@ -163,33 +179,41 @@ final class PlayerSession {
         elapsedSeconds = Int(seconds)
     }
 
-    func seek(order: Int, row: Int = 0) {
-        guard let player, let info, info.orders.indices.contains(order) else {
+    /// Does nothing if the song never plays that row.
+    func seek(order: Int, row: Int) {
+        guard let player, let target = timeline?.rows.first(where: { $0.order == order && $0.row == row }) else {
             return
         }
         prepareToSeek()
         player.seek(order: order, row: row)
-        setPosition(order: order, pattern: info.orders[order], row: row)
+        setPosition(order: order, pattern: target.pattern, row: row)
     }
 
+    /// The last order the song plays.
+    var lastOrder: Int { orderNavigation.starts.last?.order ?? 0 }
+
     func goToNextOrder() {
-        guard let order = orderNavigation?.next(after: orderIndex) else {
+        guard let start = orderNavigation.next(after: orderIndex) else {
             return
         }
-        seek(order: order)
+        seek(order: start.order, row: start.row)
     }
 
     func goToPreviousOrder() {
-        guard let order = orderNavigation?.previous(from: orderIndex, row: rowIndex) else {
+        guard let start = orderNavigation.previous(from: orderIndex, row: rowIndex) else {
             return
         }
-        seek(order: order)
+        seek(order: start.order, row: start.row)
     }
 
     /// Call once per display frame to sync observable state with what is audible.
     func updatePlaybackState() {
         guard let player, let info else { return }
         let state = player.state
+        // Just after a change of subsong, the old one is still audible.
+        guard state.subsong == subsongIndex else {
+            return
+        }
         playbackState = state
 
         setPosition(order: state.order, pattern: state.pattern, row: state.row)
@@ -223,8 +247,21 @@ final class PlayerSession {
 // MARK: - Private
 
 private extension PlayerSession {
-    var orderNavigation: OrderNavigation? {
-        info.map { OrderNavigation(orders: $0.orders, patternCount: $0.numPatterns) }
+    func showStart(ofSubsong index: Int, in info: ModuleInfo) {
+        subsongIndex = index
+        timeline = info.timeline(subsong: index)
+        orderNavigation = OrderNavigation(rows: timeline?.rows ?? [])
+        playbackState = nil
+        showFirstRow()
+        elapsedSeconds = 0
+        lastInstrumentPerChannel = Array(repeating: nil, count: info.numChannels)
+        activeSamples = []
+        activeInstruments = []
+    }
+
+    func showFirstRow() {
+        let first = timeline?.rows.first
+        setPosition(order: first?.order ?? 0, pattern: first?.pattern ?? 0, row: first?.row ?? 0)
     }
 
     func setPosition(order: Int, pattern: Int, row: Int) {
@@ -241,12 +278,16 @@ private extension PlayerSession {
             pendingSeeks -= 1
             delegate?.playerSessionDidSeek(self, toSeconds: songSeconds(seconds))
             stopEngineIfIdle()
+        case .subsongChanged:
+            pendingSeeks -= 1
+            delegate?.playerSessionDidSeek(self, toSeconds: 0)
+            stopEngineIfIdle()
         case .ended:
             // The user may have paused while the last samples were playing.
             if isPlaying {
                 delegate?.playerSessionDidFinishSong(self)
             }
-        case .started, .resumed, .row, .subsongChanged:
+        case .started, .resumed, .row:
             break
         }
     }

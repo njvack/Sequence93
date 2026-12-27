@@ -13,20 +13,7 @@ struct MigrationTests {
         let localURL = folder.appending(path: "local.store")
         try writeVersionOne(synced: syncedURL, local: localURL)
 
-        let container = try ModelContainer.appContainer(
-            synced: ModelConfiguration(
-                "synced",
-                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
-                url: syncedURL,
-                cloudKitDatabase: .none
-            ),
-            local: ModelConfiguration(
-                "local",
-                schema: Schema([TrackerFileLocal.self]),
-                url: localURL,
-                cloudKitDatabase: .none
-            )
-        )
+        let container = try openCurrent(synced: syncedURL, local: localURL)
         let context = container.mainContext
 
         let playlist = try #require(try context.fetch(FetchDescriptor<Playlist>()).first)
@@ -42,16 +29,87 @@ struct MigrationTests {
         #expect(file.loopSettings?.repeats == 2)
     }
 
+    /// A library written before subsongs could be chosen has to keep its loop
+    /// settings, bookmarks and place in the song.
+    @Test func versionTwoLibrariesStillOpen() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let localURL = folder.appending(path: "local.store")
+        try writeVersionTwo(synced: syncedURL, local: localURL)
+
+        let container = try openCurrent(synced: syncedURL, local: localURL)
+        let context = container.mainContext
+
+        let entry = try #require(try context.fetch(FetchDescriptor<PlaylistEntry>()).first)
+        #expect(entry.trackerFile?.loopSettings?.repeats == 5)
+        let local = try #require(try context.fetch(FetchDescriptor<TrackerFileLocal>()).first)
+        #expect(local.bookmarkData == Data([1, 2, 3]))
+        #expect(local.lastPlayedOrder == 7)
+        #expect(local.lastPlayedSubsong == 0)
+
+        local.lastPlayedSubsong = 2
+        try context.save()
+        #expect(local.lastPlayedSubsong == 2)
+    }
+
+    private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
+        try ModelContainer.appContainer(
+            synced: ModelConfiguration(
+                "synced",
+                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+                url: syncedURL,
+                cloudKitDatabase: .none
+            ),
+            local: ModelConfiguration(
+                "local",
+                schema: Schema([TrackerFileLocal.self]),
+                url: localURL,
+                cloudKitDatabase: .none
+            )
+        )
+    }
+
+    private func writeVersionTwo(synced: URL, local: URL) throws {
+        let container = try ModelContainer(
+            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, SchemaV1.TrackerFileLocal.self,
+            configurations: ModelConfiguration(
+                "synced",
+                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+                url: synced,
+                cloudKitDatabase: .none
+            ),
+            ModelConfiguration(
+                "local",
+                schema: Schema([SchemaV1.TrackerFileLocal.self]),
+                url: local,
+                cloudKitDatabase: .none
+            )
+        )
+        let context = container.mainContext
+        let playlist = Playlist()
+        context.insert(playlist)
+        let file = TrackerFile(contentHash: "a.mod", displayName: "a.mod")
+        file.loopSettings = LoopSettings(repeats: 5)
+        context.insert(file)
+        let entry = PlaylistEntry(position: 0, trackerFile: file)
+        context.insert(entry)
+        entry.playlist = playlist
+        let localFile = SchemaV1.TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3]))
+        localFile.lastPlayedOrder = 7
+        context.insert(localFile)
+        try context.save()
+    }
+
     private func writeVersionOne(synced: URL, local: URL) throws {
         let container = try ModelContainer(
-            for: SchemaV1.TrackerFile.self, SchemaV1.Playlist.self, SchemaV1.PlaylistEntry.self, TrackerFileLocal.self,
+            for: SchemaV1.TrackerFile.self, SchemaV1.Playlist.self, SchemaV1.PlaylistEntry.self, SchemaV1.TrackerFileLocal.self,
             configurations: ModelConfiguration(
                 "synced",
                 schema: Schema([SchemaV1.TrackerFile.self, SchemaV1.Playlist.self, SchemaV1.PlaylistEntry.self]),
                 url: synced,
                 cloudKitDatabase: .none
             ),
-            ModelConfiguration("local", schema: Schema([TrackerFileLocal.self]), url: local, cloudKitDatabase: .none)
+            ModelConfiguration("local", schema: Schema([SchemaV1.TrackerFileLocal.self]), url: local, cloudKitDatabase: .none)
         )
         let context = container.mainContext
         let playlist = SchemaV1.Playlist()
@@ -63,7 +121,7 @@ struct MigrationTests {
             context.insert(entry)
             entry.playlist = playlist
         }
-        context.insert(TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3])))
+        context.insert(SchemaV1.TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3])))
         try context.save()
     }
 }

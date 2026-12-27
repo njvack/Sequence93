@@ -1,27 +1,40 @@
-/// Finds the order to jump to. Order lists can contain separators and
-/// end-of-song markers, whose pattern is negative or out of range; those are
-/// skipped.
+import OpenMPTKit
+
+/// Finds the order to jump to, among those the song plays. That leaves out
+/// separators, end-of-song markers and the orders of other subsongs.
 nonisolated struct OrderNavigation {
-    let orders: [Int]
-    let patternCount: Int
-
-    /// Going back from later than this row restarts the order, like a CD
-    /// player's back button.
-    private static let restartRow = 2
-
-    func next(after order: Int) -> Int? {
-        orders.indices.first { $0 > order && isPlayable($0) }
+    /// Where the song first enters an order. Usually row 0, but a pattern
+    /// break can lead into the middle of a pattern.
+    struct Start: Equatable {
+        let order: Int
+        let row: Int
     }
 
-    /// The order to start from when going back from `row` of `order`.
-    func previous(from order: Int, row: Int) -> Int {
-        if row > Self.restartRow {
-            return order
+    /// Sorted by order.
+    let starts: [Start]
+
+    /// Going back from later than this many rows into an order restarts it,
+    /// like a CD player's back button.
+    private static let restartRows = 2
+
+    init(rows: [SongTimeline.Row]) {
+        var firstRows: [Int: Int] = [:]
+        for row in rows where firstRows[row.order] == nil {
+            firstRows[row.order] = row.row
         }
-        return orders.indices.last { $0 < order && isPlayable($0) } ?? order
+        starts = firstRows.map { Start(order: $0.key, row: $0.value) }.sorted { $0.order < $1.order }
     }
 
-    private func isPlayable(_ order: Int) -> Bool {
-        (0..<patternCount).contains(orders[order])
+    func next(after order: Int) -> Start? {
+        starts.first { $0.order > order }
+    }
+
+    /// Where to start from when going back from `row` of `order`.
+    func previous(from order: Int, row: Int) -> Start? {
+        let current = starts.first { $0.order == order }
+        if let current, row > current.row + Self.restartRows {
+            return current
+        }
+        return starts.last { $0.order < order } ?? current
     }
 }

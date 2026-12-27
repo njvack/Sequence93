@@ -11,6 +11,7 @@ final class TrackLibrary {
     }
 
     struct Position {
+        let subsong: Int
         let order: Int
         let row: Int
     }
@@ -71,13 +72,14 @@ final class TrackLibrary {
         guard let local = try? local(for: file.contentHash) else {
             return nil
         }
-        return Position(order: local.lastPlayedOrder, row: local.lastPlayedRow)
+        return Position(subsong: local.lastPlayedSubsong, order: local.lastPlayedOrder, row: local.lastPlayedRow)
     }
 
     func setLastPosition(_ position: Position, in file: TrackerFile) {
         guard let local = try? local(for: file.contentHash) else {
             return
         }
+        local.lastPlayedSubsong = position.subsong
         local.lastPlayedOrder = position.order
         local.lastPlayedRow = position.row
         save()

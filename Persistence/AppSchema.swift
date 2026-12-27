@@ -1,3 +1,4 @@
+import Foundation
 import SwiftData
 
 /// The first schema. Its models are copies of how they were, so that stores
@@ -42,20 +43,45 @@ enum SchemaV1: VersionedSchema {
             self.trackerFile = trackerFile
         }
     }
+
+    @Model
+    final class TrackerFileLocal {
+        var contentHash: String = ""
+        var bookmarkData: Data?
+        var lastPlayedOrder: Int = 0
+        var lastPlayedRow: Int = 0
+
+        init(contentHash: String, bookmarkData: Data? = nil) {
+            self.contentHash = contentHash
+            self.bookmarkData = bookmarkData
+        }
+    }
 }
 
-/// Adds loop settings to `TrackerFile`.
+/// Adds loop settings to `TrackerFile`. `TrackerFileLocal` is as it was in
+/// version 1.
 enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [TrackerFile.self, Playlist.self, PlaylistEntry.self, SchemaV1.TrackerFileLocal.self]
+    }
+}
+
+/// Adds the last-played subsong to `TrackerFileLocal`.
+enum SchemaV3: VersionedSchema {
+    static let versionIdentifier = Schema.Version(3, 0, 0)
     static var models: [any PersistentModel.Type] {
         [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self]
     }
 }
 
 enum AppMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+        [
+            .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+            .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+        ]
     }
 }
 

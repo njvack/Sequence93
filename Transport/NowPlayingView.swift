@@ -14,6 +14,11 @@ struct NowPlayingView: View {
                             .font(Typography.songTitle)
                             .lineLimit(1)
                         Spacer(minLength: 8)
+                        if player.session.subsongs.count > 1 {
+                            SubsongMenu(player: player)
+                                .font(.caption)
+                                .fixedSize()
+                        }
                         SongDetails(session: player.session, info: info)
                     }
                     Scrubber(player: player, duration: player.session.durationSeconds)
@@ -38,7 +43,7 @@ private struct SongDetails: View {
         HStack(spacing: 8) {
             Text(info.type.uppercased())
             Text("\(session.tempo) BPM")
-            Text("Order \(session.orderIndex + 1)/\(info.orders.count)")
+            Text("Order \(session.orderIndex + 1)/\(session.lastOrder + 1)")
         }
         .font(.caption)
         .monospacedDigit()

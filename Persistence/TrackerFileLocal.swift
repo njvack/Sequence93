@@ -6,6 +6,7 @@ import SwiftData
 final class TrackerFileLocal {
     var contentHash: String = ""
     var bookmarkData: Data?
+    var lastPlayedSubsong: Int = 0
     var lastPlayedOrder: Int = 0
     var lastPlayedRow: Int = 0
 
