@@ -1,20 +1,13 @@
 # Multi-channel pattern display
 
-Status: open design question, not implemented.
+Status: decided; the timeline layout is implemented (see DESIGN.md, "Timeline layout").
 
-The pattern grid currently divides available width equally by channel count, which looks terrible for anything above ~8 channels. Needs a real solution.
+The vertical pattern grid divides its width by the channel count, which looks terrible above about 8 channels.
 
-**Why:** Sequence93 is a *player*, not a tracker — horizontal scrolling (the standard tracker UI) isn't a good fit. The user shouldn't need to navigate left/right to watch playback.
+**Rejected: tracker-style horizontal scrolling of channels.** Sequence93 is a player, not a tracker; the user shouldn't have to navigate left and right to watch playback.
 
-**Leading design candidate: multi-band / multi-staff wrapping**
+**Considered: multi-band wrapping.** Like staves in sheet music: up to 16 channels per band, extra channels wrapping into bands below, all scrolling together. It keeps the vertical layout but makes each row tall and splits a moment in time across bands.
 
-Like sheet music. A fixed max channels per band (16 is a good starting point). Extra channels wrap to a new band below. All bands scroll together as a single vertical stream — one `draw()` pass in `PatternGridNSView`, no sync complexity.
+**Chosen: a horizontal timeline beside the tracker grid.** Time runs left to right, one lane per channel, and the music scrolls itself past a fixed playhead, so no channel navigation is needed. This is different from tracker horizontal scrolling: the time axis moves, not the channel axis. Wide, high-resolution screens make it practical. The tracker grid stays for few-channel modules, where the classic vertical view is part of the charm; the Automatic layout switches above 8 channels.
 
-Example: 32-channel XM → 2 bands of 16. 64-channel IT → 4 bands of 16.
-
-Open questions before implementing:
-1. **Channel headers**: one header row per band (stacked), or a single wrapping header?
-2. **Band separator**: thin divider + vertical padding to signal "same moment in time"
-3. **Channels per band**: fixed 16, or adaptive (fill window width at a min cell width, wrap the rest)?
-
-**Implementation sketch:** When implementing PatternGridNSView layout, replace the current equal-width division with the multi-band approach. Single NSView, compute `numBands = ceil(numChannels / bandsPerRow)`, row height = `numBands * singleRowHeight + bandGap * (numBands - 1)`.
+Mockups compared a piano-roll rendering with real tracker cells; Nate preferred cells.

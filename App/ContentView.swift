@@ -15,10 +15,7 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let info = player.info {
-                    ChannelHeaderView(info: info)
-                        .frame(height: 72)
-                    PatternGridView(info: info)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    PatternArea(info: info)
                 } else {
                     Text("No file loaded")
                         .foregroundStyle(SemanticColors.textTertiary)
@@ -28,6 +25,7 @@ struct ContentView: View {
             }
         }
         .toolbar {
+            PatternLayoutToolbar(channelCount: player.info?.numChannels)
             ToolbarItemGroup {
                 // ⌘O lives on the File > Open menu command.
                 Button(action: openFile) {

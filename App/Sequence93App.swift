@@ -27,6 +27,7 @@ struct Sequence93App: App {
                 }
                 .keyboardShortcut("o", modifiers: .command)
             }
+            PatternViewCommands()
         }
     }
 }

@@ -79,7 +79,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - Cell format: `C-3 01 1F3` (note / sample / effect) in monospace; note, sample, effect in distinct colors
 - Playhead fixed near the top; rows scroll upward (future rows come from below)
 - Order boundaries: thin divider row (visual only, no temporal space)
-- Many-channel modules (XM/IT, 32–64 channels): see `docs/notes/multichannel-display.md`
+- Many-channel modules (XM/IT, 32–64 channels): the horizontal timeline layout (`PatternView/TimelinePatternView.swift`, DESIGN.md "Timeline layout")
 
 ### Visualizations
 - Drawn per frame from `PlaybackState` (VU, voice state) and the stereo output
