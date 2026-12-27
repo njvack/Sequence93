@@ -1,5 +1,6 @@
 import AVFoundation
 import OpenMPTKit
+import OSLog
 
 /// Owns the `AVAudioEngine` and hosts one OpenMPTKit `Player` at a time.
 ///
@@ -11,7 +12,11 @@ import OpenMPTKit
 /// Main-actor isolated (the target default). No closure here runs on the
 /// render thread; `Player.makeSourceNode()` builds that closure itself.
 final class AudioEngine {
+    private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "audio")
     private let engine = AVAudioEngine()
+    /// Whether audio should be running. The engine's own flag goes false when
+    /// the output device changes.
+    private var isStarted = false
     private var sourceNode: AVAudioSourceNode?
     private(set) var player: Player?
     private var configObserver: (any NSObjectProtocol)?
@@ -34,40 +39,59 @@ final class AudioEngine {
         }
     }
 
-    /// Replaces the current player with `newPlayer`, which starts stopped
-    /// (silent, at the beginning) until `resume()` is called on it.
-    func setPlayer(_ newPlayer: Player?) throws {
-        if let sourceNode {
-            engine.detach(sourceNode)
-        }
-        sourceNode = nil
-        player = newPlayer
+    /// Output gain, 0...1.
+    var volume: Float {
+        get { engine.mainMixerNode.outputVolume }
+        set { engine.mainMixerNode.outputVolume = newValue }
+    }
 
-        guard let newPlayer else {
-            engine.stop()
-            return
-        }
+    /// Replaces the current player with `newPlayer`, which starts stopped
+    /// (silent, at the beginning) until `resume()` is called on it. The engine
+    /// stays paused until `start()`.
+    func setPlayer(_ newPlayer: Player) throws {
+        pause()
         // Queued before the node exists, so it applies before the first
         // render and nothing plays until the user presses Play.
         newPlayer.stop()
-        sourceNode = try newPlayer.attach(to: engine)
-        if !engine.isRunning {
-            try engine.start()
+        let newNode = try newPlayer.attach(to: engine)
+        if let sourceNode {
+            engine.detach(sourceNode)
         }
-        newPlayer.updatePresentationLatency(from: engine)
+        sourceNode = newNode
+        player = newPlayer
     }
 
+    /// Starts pulling audio from the player, if it isn't already.
+    func start() throws {
+        guard let player, !engine.isRunning else {
+            return
+        }
+        try engine.start()
+        isStarted = true
+        player.updatePresentationLatency(from: engine)
+    }
+
+    /// Stops pulling audio, which lets the output hardware idle.
+    func pause() {
+        isStarted = false
+        engine.pause()
+    }
+}
+
+// MARK: - Private
+
+private extension AudioEngine {
     /// The output device or format changed. AVAudioEngine stops itself on a
-    /// configuration change; restart it and re-read the output latency.
-    private func handleConfigurationChange() {
-        guard let player else { return }
+    /// configuration change; restart it if it was running, and re-read the
+    /// output latency. If it was paused, the next `start()` does that.
+    func handleConfigurationChange() {
+        guard isStarted else {
+            return
+        }
         do {
-            if !engine.isRunning {
-                try engine.start()
-            }
-            player.updatePresentationLatency(from: engine)
+            try start()
         } catch {
-            print("AudioEngine: failed to restart after configuration change: \(error)")
+            Self.logger.error("Couldn't restart after a configuration change: \(error)")
         }
     }
 }
