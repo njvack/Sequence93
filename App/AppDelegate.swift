@@ -5,6 +5,7 @@ import SwiftData
 /// from Finder, the Dock menu, and playing on with the window closed.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let player: QueuePlayer
+    private let spaceBarMonitor = SpaceBarMonitor()
 
     override init() {
         do {
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         player.activate()
+        spaceBarMonitor.start(action: player.togglePlayPause)
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
