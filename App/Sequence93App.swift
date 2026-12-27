@@ -1,32 +1,24 @@
 import SwiftUI
-import SwiftData
 
 @main
 struct Sequence93App: App {
-    var sharedModelContainer: ModelContainer = {
-        do {
-            return try ModelContainer.appContainer()
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    static let mainWindowID = "main"
 
-    @State private var playerSession = PlayerSession()
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .environment(playerSession)
+        // One player, so one window.
+        Window("Sequence93", id: Self.mainWindowID) {
+            ContentView(player: appDelegate.player)
+                .environment(appDelegate.player.session)
         }
-        .modelContainer(sharedModelContainer)
+        .defaultSize(width: 1200, height: 760)
         .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("Open…") {
-                    guard let url = ModuleFile.chooseWithOpenPanel() else { return }
-                    playerSession.open(url)
-                }
-                .keyboardShortcut("o", modifiers: .command)
-            }
+            FileCommands(player: appDelegate.player)
+            PlaybackCommands(player: appDelegate.player)
+            SidebarCommands()
+            InspectorCommands()
+            ToolbarCommands()
             PatternViewCommands()
         }
     }

@@ -1,6 +1,14 @@
 import Foundation
 import Observation
 import OpenMPTKit
+import OSLog
+
+/// Told about things that happen in the audio rather than in the UI. These
+/// arrive even when no window is open.
+protocol PlayerSessionDelegate: AnyObject {
+    func playerSessionDidFinishSong(_ session: PlayerSession)
+    func playerSessionDidSeek(_ session: PlayerSession, toSeconds seconds: Double)
+}
 
 /// The UI's view of playback. Main-actor isolated (the target default).
 ///
@@ -18,60 +26,101 @@ final class PlayerSession {
     private(set) var orderIndex: Int = 0
     private(set) var rowIndex: Int = 0
     private(set) var patternIndex: Int = 0
+    /// Whole seconds into the song.
+    private(set) var elapsedSeconds: Int = 0
+    /// The song's tempo setting, which trackers call BPM.
+    private(set) var tempo: Int = 0
 
     /// Last sample (or instrument, for instrument-mode modules) heard on each
     /// channel, 1-based. Sticky: keeps the previous value after the voice stops.
     private(set) var lastInstrumentPerChannel: [Int?] = []
+    /// 1-based samples and instruments sounding now.
+    private(set) var activeSamples: Set<Int> = []
+    private(set) var activeInstruments: Set<Int> = []
 
-    /// The most recent failure from `open(_:)` or `open(dropped:)`, for the UI
-    /// to show. Set it to nil to dismiss.
-    var loadError: AppError?
+    /// Whether the song repeats forever from its loop point.
+    var isLooping = false {
+        didSet { applyLooping() }
+    }
+
+    /// 0...1.
+    var volume: Double {
+        didSet {
+            defaults.set(volume, forKey: Self.volumeKey)
+            applyVolume()
+        }
+    }
+
+    var isMuted = false {
+        didSet { applyVolume() }
+    }
 
     /// Full state from the last `updatePlaybackState()`, including tick
     /// progress, VU and voice state. Not observed: per-frame consumers
     /// (pattern grid, scopes) read it on their own display-link tick.
     @ObservationIgnored private(set) var playbackState: PlaybackState?
 
+    @ObservationIgnored weak var delegate: (any PlayerSessionDelegate)?
+
+    private static let volumeKey = "volume"
+    private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "session")
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let audioEngine = AudioEngine()
+    @ObservationIgnored private var eventTask: Task<Void, Never>?
+    /// Seeks sent to the player that haven't taken effect yet.
+    @ObservationIgnored private var pendingSeeks = 0
     private var player: Player? { audioEngine.player }
 
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        volume = defaults.object(forKey: Self.volumeKey) as? Double ?? 1
+        applyVolume()
+    }
+
+    isolated deinit {
+        eventTask?.cancel()
+    }
+
+    /// Loads a module, stopped at the beginning. If it fails, whatever was
+    /// loaded before is still there.
     func load(_ url: URL) throws {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if isScoped {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
         let newPlayer = try Player(url: url)
-        newPlayer.setRepeatCount(0)
         try audioEngine.setPlayer(newPlayer)
+        pendingSeeks = 0
+        eventTask?.cancel()
+        eventTask = Task { [weak self, events = newPlayer.events] in
+            for await event in events {
+                guard !Task.isCancelled else {
+                    return
+                }
+                self?.handle(event)
+            }
+        }
+        applyLooping()
+
         info = newPlayer.info
         isPlaying = false
         playbackState = nil
         setPosition(order: 0, pattern: newPlayer.info.orders.first ?? 0, row: 0)
+        elapsedSeconds = 0
+        tempo = Int(newPlayer.state.tempo.rounded())
         lastInstrumentPerChannel = Array(repeating: nil, count: newPlayer.info.numChannels)
+        activeSamples = []
+        activeInstruments = []
     }
 
-    /// Loads `url`, recording any failure in `loadError` instead of throwing.
-    func open(_ url: URL) {
-        do {
-            try load(url)
-        } catch {
-            loadError = .loadFailed(url: url, underlying: error)
-        }
-    }
-
-    /// Opens the first supported file among dropped `urls`. If none is
-    /// supported, records `.unsupportedFile` for the first one.
-    func open(dropped urls: [URL]) {
-        guard let url = urls.first(where: ModuleFile.isSupported) else {
-            if let first = urls.first {
-                loadError = .unsupportedFile(url: first)
-            }
+    /// Plays from the current position. Throws if audio output can't start.
+    func play() throws {
+        guard let player else {
             return
         }
-        open(url)
-    }
-
-    func play() {
-        guard let player else { return }
-        if playbackState?.hasEnded == true {
-            player.seek(toSeconds: 0)
-        }
+        try audioEngine.start()
         player.resume()
         isPlaying = true
     }
@@ -82,9 +131,50 @@ final class PlayerSession {
     }
 
     func stop() {
-        player?.stop()
+        guard let player else {
+            return
+        }
+        player.stop()
+        // `Player.stop()` does nothing if it's already stopped, so rewind in
+        // case the user moved the playhead since.
+        seek(toSeconds: 0)
         isPlaying = false
         setPosition(order: 0, pattern: info?.orders.first ?? 0, row: 0)
+    }
+
+    /// The audible position, exactly.
+    var currentSeconds: Double { player?.state.positionSeconds ?? 0 }
+
+    func seek(toSeconds seconds: Double) {
+        guard let player else {
+            return
+        }
+        prepareToSeek()
+        player.seek(toSeconds: seconds)
+        elapsedSeconds = Int(seconds)
+    }
+
+    func seek(order: Int, row: Int = 0) {
+        guard let player, let info, info.orders.indices.contains(order) else {
+            return
+        }
+        prepareToSeek()
+        player.seek(order: order, row: row)
+        setPosition(order: order, pattern: info.orders[order], row: row)
+    }
+
+    func goToNextOrder() {
+        guard let order = orderNavigation?.next(after: orderIndex) else {
+            return
+        }
+        seek(order: order)
+    }
+
+    func goToPreviousOrder() {
+        guard let order = orderNavigation?.previous(from: orderIndex, row: rowIndex) else {
+            return
+        }
+        seek(order: order)
     }
 
     /// Call once per display frame to sync observable state with what is audible.
@@ -94,14 +184,21 @@ final class PlayerSession {
         playbackState = state
 
         setPosition(order: state.order, pattern: state.pattern, row: state.row)
-        if state.hasEnded, isPlaying {
-            isPlaying = false
-        }
+        let seconds = Int(state.positionSeconds)
+        if elapsedSeconds != seconds { elapsedSeconds = seconds }
+        let newTempo = Int(state.tempo.rounded())
+        if tempo != newTempo { tempo = newTempo }
 
         let useInstruments = !info.instrumentNames.isEmpty
         var instruments = lastInstrumentPerChannel
-        for voice in state.voices {
-            guard voice.isActive, let ch = voice.channel, instruments.indices.contains(ch) else { continue }
+        var samplesNow: Set<Int> = []
+        var instrumentsNow: Set<Int> = []
+        for voice in state.voices where voice.isActive {
+            if isPlaying {
+                if let sample = voice.sample { samplesNow.insert(sample) }
+                if let instrument = voice.instrument { instrumentsNow.insert(instrument) }
+            }
+            guard let ch = voice.channel, instruments.indices.contains(ch) else { continue }
             if let index = useInstruments ? voice.instrument : voice.sample {
                 instruments[ch] = index
             }
@@ -109,11 +206,68 @@ final class PlayerSession {
         if instruments != lastInstrumentPerChannel {
             lastInstrumentPerChannel = instruments
         }
+        if activeSamples != samplesNow { activeSamples = samplesNow }
+        if activeInstruments != instrumentsNow { activeInstruments = instrumentsNow }
+    }
+}
+
+// MARK: - Private
+
+private extension PlayerSession {
+    var orderNavigation: OrderNavigation? {
+        info.map { OrderNavigation(orders: $0.orders, patternCount: $0.numPatterns) }
     }
 
-    private func setPosition(order: Int, pattern: Int, row: Int) {
+    func setPosition(order: Int, pattern: Int, row: Int) {
         if orderIndex != order { orderIndex = order }
         if patternIndex != pattern { patternIndex = pattern }
         if rowIndex != row { rowIndex = row }
+    }
+
+    func handle(_ event: PlaybackEvent) {
+        switch event {
+        case .paused, .stopped:
+            stopEngineIfIdle()
+        case .seeked(_, _, let seconds):
+            pendingSeeks -= 1
+            delegate?.playerSessionDidSeek(self, toSeconds: seconds)
+            stopEngineIfIdle()
+        case .ended:
+            // The user may have paused while the last samples were playing.
+            if isPlaying {
+                delegate?.playerSessionDidFinishSong(self)
+            }
+        case .started, .resumed, .row, .subsongChanged:
+            break
+        }
+    }
+
+    /// Player commands only take effect while audio is being pulled, so a
+    /// seek while paused needs the engine for a moment. `stopEngineIfIdle()`
+    /// stops it again once the seek has happened.
+    func prepareToSeek() {
+        pendingSeeks += 1
+        do {
+            try audioEngine.start()
+        } catch {
+            Self.logger.error("Couldn't start audio to seek: \(error)")
+        }
+    }
+
+    /// A running engine keeps the audio hardware on and the Mac awake.
+    func stopEngineIfIdle() {
+        if !isPlaying, pendingSeeks <= 0 {
+            audioEngine.pause()
+        }
+    }
+
+    func applyLooping() {
+        player?.setRepeatCount(isLooping ? -1 : 0)
+    }
+
+    func applyVolume() {
+        // Squared, because loudness isn't linear in amplitude: this spreads
+        // the audible change over the whole slider.
+        audioEngine.volume = isMuted ? 0 : Float(volume * volume)
     }
 }

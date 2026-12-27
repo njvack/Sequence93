@@ -174,6 +174,14 @@ Sample position, loop points and increment per voice are already available in `P
 
 **MVP**: a single persistent unnamed queue. Files added by drag-and-drop from Finder or via file picker.
 
+- Opening files (File > Open, Finder, the Dock icon, a drop on the window) appends them to the queue. If nothing is playing, the first one plays; otherwise the current song carries on. A drop on the queue itself inserts where it lands. Folders add every module inside them.
+- There is no library view.
+- When a song ends, the next one plays. Files that can't be found are skipped and dimmed in the queue.
+- Repeat one uses libopenmpt's own looping, so it follows the song's loop point.
+- Removing the playing song from the queue doesn't stop it.
+- On launch, the last song is loaded, paused, where it was.
+- For now undo covers the current session only.
+
 **Named playlists** (phase 2): multiple named playlists. **BBEdit-style persistence**: changes (reorders, additions, deletions) persist locally across app launches without an explicit save — closing the app is always safe. "Save" commits changes and syncs them if sync is enabled. "Save As…" duplicates the playlist under a new name. Export as `.m3u`.
 
 **Playback order**: ordered or shuffled. Repeat-the-list toggle. After playing all tracks, stop unless repeat is on.

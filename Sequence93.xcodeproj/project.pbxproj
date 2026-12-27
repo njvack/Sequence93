@@ -31,6 +31,11 @@
 		4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */; };
 		4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
+		4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1002FE0000100ACD248 /* AppDelegate.swift */; };
+		4C60B2012FE0000100ACD248 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1012FE0000100ACD248 /* AppError.swift */; };
+		4C60B2022FE0000100ACD248 /* FileCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1022FE0000100ACD248 /* FileCommands.swift */; };
+		4C60B2032FE0000100ACD248 /* ModuleFileContents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */; };
+		4C60B2042FE0000100ACD248 /* TrackLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1042FE0000100ACD248 /* TrackLibrary.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,9 +85,29 @@
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
 		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
+		4C60B1002FE0000100ACD248 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		4C60B1012FE0000100ACD248 /* AppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppError.swift; sourceTree = "<group>"; };
+		4C60B1022FE0000100ACD248 /* FileCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCommands.swift; sourceTree = "<group>"; };
+		4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleFileContents.swift; sourceTree = "<group>"; };
+		4C60B1042FE0000100ACD248 /* TrackLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackLibrary.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4C60B0012FE0000100ACD248 /* Queue */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Queue;
+			sourceTree = "<group>";
+		};
+		4C60B0022FE0000100ACD248 /* Transport */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Transport;
+			sourceTree = "<group>";
+		};
+		4C60B0032FE0000100ACD248 /* Inspector */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Inspector;
+			sourceTree = "<group>";
+		};
 		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sequence93;
@@ -135,6 +160,9 @@
 				4C2FAEF82F8882BD00F20342 /* Products */,
 				4C6030992F9DD02300ACD248 /* App */,
 				4C60309A2F9DD02300ACD248 /* Audio */,
+				4C60B0012FE0000100ACD248 /* Queue */,
+				4C60B0022FE0000100ACD248 /* Transport */,
+				4C60B0032FE0000100ACD248 /* Inspector */,
 				4C60309B2F9DD02300ACD248 /* PatternView */,
 				4C60309C2F9DD02300ACD248 /* Persistence */,
 				4C60309D2F9DD02300ACD248 /* Design */,
@@ -155,6 +183,9 @@
 		4C6030992F9DD02300ACD248 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				4C60B1022FE0000100ACD248 /* FileCommands.swift */,
+				4C60B1012FE0000100ACD248 /* AppError.swift */,
+				4C60B1002FE0000100ACD248 /* AppDelegate.swift */,
 				4C6030752F95BD6400ACD248 /* Sequence93App.swift */,
 				4C6030732F95BD6400ACD248 /* ContentView.swift */,
 				4C60A0012FD0000100ACD248 /* ModuleFile.swift */,
@@ -191,6 +222,8 @@
 		4C60309C2F9DD02300ACD248 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				4C60B1042FE0000100ACD248 /* TrackLibrary.swift */,
+				4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */,
 				4C60308B2F98194E00ACD248 /* AppSchema.swift */,
 				4C6030852F98194800ACD248 /* TrackerFile.swift */,
 				4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */,
@@ -237,6 +270,9 @@
 			);
 			fileSystemSynchronizedGroups = (
 				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
+				4C60B0012FE0000100ACD248 /* Queue */,
+				4C60B0022FE0000100ACD248 /* Transport */,
+				4C60B0032FE0000100ACD248 /* Inspector */,
 			);
 			name = Sequence93;
 			packageProductDependencies = (
@@ -369,6 +405,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				4C60308C2F98194E00ACD248 /* AppSchema.swift in Sources */,
+				4C60B2042FE0000100ACD248 /* TrackLibrary.swift in Sources */,
+				4C60B2032FE0000100ACD248 /* ModuleFileContents.swift in Sources */,
+				4C60B2022FE0000100ACD248 /* FileCommands.swift in Sources */,
+				4C60B2012FE0000100ACD248 /* AppError.swift in Sources */,
+				4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */,
 				4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */,
 				4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */,
 				4C60308E2F9C6BF000ACD248 /* Palette.swift in Sources */,
@@ -548,6 +589,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Sequence93.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -556,6 +598,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -582,6 +626,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Sequence93.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -590,6 +635,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
