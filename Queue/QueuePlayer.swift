@@ -19,18 +19,30 @@ final class QueuePlayer {
     private(set) var missingFiles: Set<String> = []
     private(set) var recentURLs: [URL] = []
 
+    /// How songs that loop play, unless they have their own settings.
+    var defaultLoopSettings: LoopSettings {
+        didSet {
+            saveDefaultLoopSettings()
+            applyLooping()
+        }
+    }
+    /// Whether the toolbar's loop settings are open.
+    var isShowingLoopSettings = false
+
     /// The most recent failure, for the UI to show. Set it to nil to dismiss.
     var error: AppError?
 
     /// Going back within this many seconds of the start goes to the previous
     /// song; later than that, it restarts this one.
     private static let restartThreshold = 3
+    private static let defaultLoopSettingsKey = "defaultLoopSettings"
 
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
     /// Held because a `ModelContext` doesn't keep its container alive.
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let library: TrackLibrary
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let nowPlaying = NowPlayingCenter()
 
     init(container: ModelContainer, defaults: UserDefaults = .standard) throws {
@@ -39,8 +51,11 @@ final class QueuePlayer {
         session = PlayerSession(defaults: defaults)
         queue = try PlayQueue(context: context, defaults: defaults)
         library = TrackLibrary(context: context)
+        self.defaults = defaults
+        defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
+            .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
         session.delegate = self
-        applyRepeatMode()
+        applyLooping()
     }
 
     /// Connects to the rest of the system (media keys, recent files) and loads
@@ -180,7 +195,31 @@ final class QueuePlayer {
 
     func setRepeatMode(_ mode: RepeatMode) {
         queue.repeatMode = mode
-        applyRepeatMode()
+        applyLooping()
+    }
+
+    // MARK: - Looping
+
+    /// The loaded song's own loop settings, or nil if it uses the default.
+    var songLoopSettings: LoopSettings? {
+        get { currentFile?.loopSettings }
+        set {
+            guard let currentFile else {
+                return
+            }
+            library.setLoopSettings(newValue, in: currentFile)
+            applyLooping()
+        }
+    }
+
+    /// How the loaded song plays with `settings`, or with the default if nil.
+    /// The default is for songs that were written to loop; the rest have an
+    /// ending, so they play once.
+    func looping(for settings: LoopSettings?) -> Looping {
+        if let settings {
+            return settings.looping
+        }
+        return session.timeline?.isWrittenToLoop == true ? defaultLoopSettings.looping : .once
     }
 
     /// Remembers where this song is, to pick up from there next launch.
@@ -267,7 +306,7 @@ private extension QueuePlayer {
         missingFiles.remove(file.contentHash)
         currentFile = file
         queue.setCurrent(entry, isGoingBack: isGoingBack)
-        updateNowPlaying()
+        applyLooping()
         return nil
     }
 
@@ -305,10 +344,19 @@ private extension QueuePlayer {
         }
     }
 
-    /// Repeating one song is libopenmpt's own loop, so it's seamless and
-    /// follows the song's loop point.
-    func applyRepeatMode() {
-        session.isLooping = queue.repeatMode == .one
+    /// Repeating one song goes around from its loop point, so it's seamless.
+    /// It wins over the loop settings.
+    func applyLooping() {
+        session.looping = queue.repeatMode == .one ? .forever : looping(for: songLoopSettings)
+        updateNowPlaying()
+    }
+
+    func saveDefaultLoopSettings() {
+        do {
+            defaults.set(try JSONEncoder().encode(defaultLoopSettings), forKey: Self.defaultLoopSettingsKey)
+        } catch {
+            Self.logger.error("Couldn't save the default loop settings: \(error)")
+        }
     }
 
     func perform(_ command: NowPlayingCenter.Command) {
@@ -329,7 +377,7 @@ private extension QueuePlayer {
         nowPlaying.update(
             title: songTitle,
             artist: info.artist,
-            duration: info.durationSeconds,
+            duration: session.durationSeconds,
             elapsed: elapsed ?? session.currentSeconds,
             isPlaying: session.isPlaying
         )

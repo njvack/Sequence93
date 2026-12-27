@@ -177,7 +177,7 @@ Sample position, loop points and increment per voice are already available in `P
 - Opening files (File > Open, Finder, the Dock icon, a drop on the window) appends them to the queue. If nothing is playing, the first one plays; otherwise the current song carries on. A drop on the queue itself inserts where it lands. Folders add every module inside them.
 - There is no library view.
 - When a song ends, the next one plays. Files that can't be found are skipped and dimmed in the queue.
-- Repeat one uses libopenmpt's own looping, so it follows the song's loop point.
+- Repeat one goes around forever from the song's loop point, whatever its loop settings say.
 - Removing the playing song from the queue doesn't stop it.
 - On launch, the last song is loaded, paused, where it was.
 - For now undo covers the current session only.
@@ -211,7 +211,10 @@ Settings are per-file and persist across loads, syncing with the file's metadata
 - Tempo / pitch factor: independent adjustment. (`play.tempo_factor`, `play.pitch_factor`)
 
 **Loop / playback**
-- Play once vs. loop the module.
+- A song has one loop point. The settings say what happens there: play the looping section N more times and then fade out over X seconds (0 stops dead), or loop forever.
+- The default is one repeat and an 8-second fade. It's edited in the Settings window and applies to songs that were written to loop, meaning they jump back or restart after an intro. Songs that run off the end of their order list play once.
+- Any song can have its own settings (toolbar popover, Playback > Loop Settings…), stored on `TrackerFile`. Those apply even to songs that end.
+- Editing either shows the resulting length of the loaded song. The toolbar's total time and scrubber include the repeats and the fade; for a song that loops forever they cover one time through.
 
 **UI**: a non-modal toolbar popover, accessible while playback continues. Settings changes take effect immediately so you can hear the difference in real time. Some basic settings may also appear in the inspector below the sample list, but the popover is the primary home.
 

@@ -21,5 +21,8 @@ struct Sequence93App: App {
             ToolbarCommands()
             PatternViewCommands()
         }
+        Settings {
+            DefaultLoopSettingsView(player: appDelegate.player)
+        }
     }
 }
