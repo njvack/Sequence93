@@ -1,0 +1,92 @@
+import OpenMPTKit
+import SwiftUI
+
+/// Song title and details above a scrubber, in the middle of the toolbar.
+struct NowPlayingView: View {
+    let player: QueuePlayer
+
+    var body: some View {
+        Group {
+            if let info = player.session.info {
+                VStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        Text(player.songTitle ?? "")
+                            .font(Typography.songTitle)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        SongDetails(session: player.session, info: info)
+                    }
+                    Scrubber(player: player, duration: info.durationSeconds)
+                }
+            } else {
+                Text("Sequence93")
+                    .font(Typography.songTitle)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(minWidth: 260, idealWidth: 420, maxWidth: 520)
+        .padding(.horizontal, 12)
+    }
+}
+
+/// Format, tempo and place in the order list.
+private struct SongDetails: View {
+    let session: PlayerSession
+    let info: ModuleInfo
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(info.type.uppercased())
+            Text("\(session.tempo) BPM")
+            Text("Order \(session.orderIndex + 1)/\(info.orders.count)")
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .fixedSize()
+    }
+}
+
+private struct Scrubber: View {
+    let player: QueuePlayer
+    let duration: Double
+
+    /// Where the thumb is while it's being dragged. The song only moves when
+    /// it's let go.
+    @State private var dragged: Double?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(time(position))
+            Slider(value: value, in: 0...max(duration, 1)) {
+                Text("Position")
+            } onEditingChanged: { isEditing in
+                if isEditing {
+                    dragged = position
+                } else if let target = dragged {
+                    dragged = nil
+                    player.seek(toSeconds: target)
+                }
+            }
+            .labelsHidden()
+            .controlSize(.mini)
+            .accessibilityValue(Text("\(time(position)) of \(time(duration))"))
+            Text(time(duration))
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+    }
+
+    private var position: Double {
+        dragged ?? min(Double(player.session.elapsedSeconds), duration)
+    }
+
+    private var value: Binding<Double> {
+        Binding(get: { position }, set: { dragged = $0 })
+    }
+
+    private func time(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: .minuteSecond))
+    }
+}

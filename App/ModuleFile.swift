@@ -2,7 +2,7 @@ import AppKit
 import OpenMPTKit
 import UniformTypeIdentifiers
 
-/// Which files the app offers to open, and the panel that opens them.
+/// Which files the app opens, how it finds them, and the panel that picks them.
 nonisolated enum ModuleFile {
     /// Content types for libopenmpt's supported extensions, for the open
     /// panel. `UTType(filenameExtension:)` can return nil, so unknown ones are
@@ -14,37 +14,41 @@ nonisolated enum ModuleFile {
         Module.isExtensionSupported(url.pathExtension)
     }
 
-    /// Runs a modal open panel for one module file. Returns nil if cancelled.
+    /// The modules among `urls`, looking inside folders. Files the app can't
+    /// play are left out. Keeps the given order, with each folder's contents
+    /// sorted the way Finder sorts names.
+    static func modules(in urls: [URL]) -> [URL] {
+        urls.flatMap { url in
+            url.hasDirectoryPath ? modules(inFolder: url) : [url].filter(isSupported)
+        }
+    }
+
+    private static func modules(inFolder folder: URL) -> [URL] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: folder,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else {
+            return []
+        }
+        return enumerator
+            .compactMap { $0 as? URL }
+            .filter(isSupported)
+            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// Runs a modal open panel for module files and folders of them. Returns
+    /// an empty array if cancelled.
     @MainActor
-    static func chooseWithOpenPanel() -> URL? {
+    static func chooseWithOpenPanel() -> [URL] {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = contentTypes
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK else { return nil }
-        return panel.url
-    }
-}
-
-/// Errors shown to the user.
-nonisolated enum AppError: LocalizedError {
-    case loadFailed(url: URL, underlying: any Error)
-    case unsupportedFile(url: URL)
-
-    /// The file the error is about.
-    var url: URL {
-        switch self {
-        case .loadFailed(let url, _), .unsupportedFile(let url): url
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.message = String(localized: "Choose modules, or folders of modules, to add to the queue.")
+        guard panel.runModal() == .OK else {
+            return []
         }
-    }
-
-    var errorDescription: String? {
-        "\(url.lastPathComponent): \(failureReason ?? "")"
-    }
-
-    var failureReason: String? {
-        switch self {
-        case .loadFailed(_, let error): error.localizedDescription
-        case .unsupportedFile: "This isn’t a file type Sequence93 can play."
-        }
+        return panel.urls
     }
 }

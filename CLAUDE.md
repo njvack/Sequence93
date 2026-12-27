@@ -6,10 +6,13 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 
 ```
 Sequence93.xcodeproj/     Xcode project (repo root is the project root)
-App/                      App entry point, ContentView
+App/                      App entry point, AppDelegate (Finder opens, Dock menu), ContentView, file commands, errors
 Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state)
+Queue/                    PlayQueue (contents and order), QueuePlayer (plays it; every control goes through here), sidebar
+Transport/                Toolbar, scrubber, Playback and Queue menus, media keys, order navigation
+Inspector/                Song inspector (samples, instruments, message)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
-Persistence/              SwiftData models, VersionedSchema, two-store config
+Persistence/              SwiftData models, VersionedSchema, two-store config, TrackLibrary (import, bookmarks, last position)
 Design/                   Palette, colors, typography, glass materials
 Sequence93/               Asset catalog
 Sequence93Tests/          Swift Testing unit tests
@@ -18,6 +21,8 @@ design_files/             Design-system exploration (CSS, previews, UI kits)
 DESIGN.md                 Product and architecture design document
 docs/notes/               Design notes on open problems
 ```
+
+`Queue/`, `Transport/`, `Inspector/`, `Sequence93/` and the test folders are Xcode synchronized folders, so new files there join the target without editing the project file. The other folders list their files one by one.
 
 The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
 
@@ -54,6 +59,8 @@ OpenMPTKit gives three layers:
 Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes from OpenMPTKit's `02-voice-state.patch` to libopenmpt, exposed as `PlaybackState.voices`. That's the data source for channel scopes and sample-playhead visualizations.
 
 In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
+
+`Queue/QueuePlayer.swift` sits above that: it owns the session and the `PlayQueue`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
 
 ### UI
 - **SwiftUI** throughout; `NSViewRepresentable` escape hatches where precise per-frame drawing is needed (pattern grid is currently an `NSView`)
