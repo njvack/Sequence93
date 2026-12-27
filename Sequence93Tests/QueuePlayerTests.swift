@@ -7,14 +7,14 @@ import Testing
 /// because CI machines may not have an output device.
 @MainActor
 struct QueuePlayerTests {
-    private let context: ModelContext
+    private let container: ModelContainer
     private let defaults = Fixtures.defaults()
     private let player: QueuePlayer
     private let folder: URL
 
     init() throws {
-        context = try Fixtures.context()
-        player = try QueuePlayer(context: context, defaults: defaults)
+        container = try Fixtures.container()
+        player = try QueuePlayer(container: container, defaults: defaults)
         player.session.volume = 0
         folder = try Fixtures.folder()
     }
@@ -48,8 +48,8 @@ struct QueuePlayerTests {
         await player.open([url])
 
         #expect(titles == ["one", "one"])
-        #expect(try context.fetchCount(FetchDescriptor<TrackerFile>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<TrackerFileLocal>()) == 1)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<TrackerFile>()) == 1)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<TrackerFileLocal>()) == 1)
     }
 
     @Test func untitledModulesUseTheFileName() async throws {

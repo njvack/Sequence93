@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// One song in the queue: whether it's playing or has been played, its title

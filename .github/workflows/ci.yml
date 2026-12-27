@@ -57,3 +57,23 @@ jobs:
             -derivedDataPath ../DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY=""
+
+      # xcodebuild only says that the app crashed, not where.
+      - name: Show crash reports
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          for path in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/Sequence93*.ips"))[:3]:
+              report = json.loads(open(path).read().split("\n", 1)[1])
+              print("==", os.path.basename(path), report.get("exception"), report.get("termination"))
+              print(json.dumps(report.get("asi"), indent=1))
+              images = report["usedImages"]
+              stacks = [("exception", report.get("lastExceptionBacktrace", []))]
+              stacks += [("crashed thread", t["frames"]) for t in report["threads"] if t.get("triggered")]
+              for name, frames in stacks:
+                  print("--", name)
+                  for f in frames[:45]:
+                      where = f"{f['sourceFile']}:{f.get('sourceLine')}" if "sourceFile" in f else ""
+                      print(images[f["imageIndex"]].get("name"), f.get("symbol", hex(f["imageOffset"])), where)
+          PY

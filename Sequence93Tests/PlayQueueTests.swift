@@ -5,19 +5,19 @@ import Testing
 
 @MainActor
 struct PlayQueueTests {
-    private let context: ModelContext
+    private let container: ModelContainer
     private let defaults = Fixtures.defaults()
     private let queue: PlayQueue
 
     init() throws {
-        context = try Fixtures.context()
-        queue = try PlayQueue(context: context, defaults: defaults)
+        container = try Fixtures.container()
+        queue = try PlayQueue(context: container.mainContext, defaults: defaults)
     }
 
     private func files(_ names: String...) -> [TrackerFile] {
         names.map { name in
             let file = TrackerFile(contentHash: name, displayName: name)
-            context.insert(file)
+            container.mainContext.insert(file)
             return file
         }
     }
@@ -38,7 +38,7 @@ struct PlayQueueTests {
         queue.setCurrent(entries[1])
         queue.move(fromOffsets: [2], toOffset: 0)
 
-        let reopened = try PlayQueue(context: ModelContext(context.container), defaults: defaults)
+        let reopened = try PlayQueue(context: ModelContext(container), defaults: defaults)
 
         #expect(names(reopened) == ["c", "a", "b"])
         #expect(reopened.current?.trackerFile?.displayName == "b")
