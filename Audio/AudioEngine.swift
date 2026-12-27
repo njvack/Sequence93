@@ -39,10 +39,14 @@ final class AudioEngine {
         }
     }
 
-    /// Output gain, 0...1.
-    var volume: Float {
-        get { engine.mainMixerNode.outputVolume }
-        set { engine.mainMixerNode.outputVolume = newValue }
+    /// Output gain, 0...1. Kept here until there's a player, because touching
+    /// the mixer sets up the output hardware.
+    var volume: Float = 1 {
+        didSet {
+            if player != nil {
+                engine.mainMixerNode.outputVolume = volume
+            }
+        }
     }
 
     /// Replaces the current player with `newPlayer`, which starts stopped
@@ -57,6 +61,7 @@ final class AudioEngine {
         if let sourceNode {
             engine.detach(sourceNode)
         }
+        engine.mainMixerNode.outputVolume = volume
         sourceNode = newNode
         player = newPlayer
     }
