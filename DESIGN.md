@@ -125,7 +125,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 - **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data.
 - **Left sidebar**: active playlist. `NavigationSplitView`.
 - **Main content**: pattern view with channel header strip above pattern rows.
-- **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback.
+- **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips".
 - **Bottom strip**: visualization.
 
 **Channel headers** get meaningful real estate (~60-80px): a scope or level meter, abbreviated current sample name, and current effect as readable text rather than hex (e.g. "slide ↑" rather than `1F3`). Effects that persist across rows should remain visible. This strip is the most visually lively part of the player.
@@ -164,7 +164,14 @@ All visualizations are drawn per frame (via `CADisplayLink`) from `Player.state`
 - *Linear*: left-to-right waveform with a vertical playhead line
 - *Radial*: waveform plotted around a circle (amplitude as radius deviation, angle as position in the sample), playhead as a radial line. Fits a square column well and is visually distinctive. Radial is just polar coordinate conversion on top of linear.
 
-Sample position, loop points and increment per voice are already available in `PlaybackState.voices`. Sample *data* (the waveform itself) isn't exposed by OpenMPTKit yet.
+Sample position, loop points and increment per voice are already available in `PlaybackState.voices`. The waveform itself is `ModuleInfo.sampleData(_:)`.
+
+**Sample strips** (inspector, `Inspector/SampleStrip.swift`): under each sample's name, a spectrogram of the whole sample, with a vertical line in the channel's color wherever a channel is playing it. Lines fade with the note's volume, and background (NNA) voices are fainter.
+- Spectrograms are computed once per song, off the main actor. They're drawn in one neutral color so the lines stand out.
+- Samples too short for a spectrogram, often a single cycle of a wave, show a waveform.
+- A loop shorter than 1/15 second goes around too fast to follow, so once a voice is in one, the whole loop lights up instead of a line.
+- With Reduce Motion, the whole strip lights up instead of a moving line.
+- Channel colors repeat after 8 channels.
 
 **Bottom strip** (full-width stereo mix): MVP is a stereo oscilloscope (L and R waveforms). Later options: spectrum analyzer (needs FFT), spectrogram (scrolling waterfall), lissajous/vectorscope (L vs R on X/Y axes — shows stereo width beautifully).
 
