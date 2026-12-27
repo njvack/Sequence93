@@ -3,16 +3,20 @@ import SwiftData
 @testable import Sequence93
 
 /// Small, valid ProTracker MODs built in memory: four channels, one empty
-/// pattern and no sample data.
+/// pattern (7.68 seconds) and no sample data.
 enum Fixtures {
-    static func mod(title: String) -> Data {
+    /// With `jumpsBack`, the last row jumps to the start, so the song loops.
+    static func mod(title: String, jumpsBack: Bool = false) -> Data {
         func ascii(_ string: String, _ count: Int) -> [UInt8] {
             let bytes = Array(string.utf8.prefix(count))
             return bytes + [UInt8](repeating: 0, count: count - bytes.count)
         }
         let emptySample = ascii("", 22) + [0, 0, 0, 0, 0, 0, 0, 1]
         let orders = [UInt8](repeating: 0, count: 128)
-        let pattern = [UInt8](repeating: 0, count: 64 * 4 * 4)
+        var pattern = [UInt8](repeating: 0, count: 64 * 4 * 4)
+        if jumpsBack {
+            pattern[63 * 4 * 4 + 2] = 0x0B  // position jump to order 0
+        }
 
         var data = Data(ascii(title, 20))
         for _ in 0..<31 {

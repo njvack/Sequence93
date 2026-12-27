@@ -53,6 +53,8 @@ private struct PlaybackMenu: View {
             Text("All").tag(RepeatMode.all)
             Text("One").tag(RepeatMode.one)
         }
+        Button("Loop Settings…") { player.isShowingLoopSettings = true }
+            .disabled(session.info == nil)
         Divider()
         Button("Increase Volume") { session.volume = min(1, session.volume + Self.volumeStep) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])

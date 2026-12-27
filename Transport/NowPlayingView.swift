@@ -16,7 +16,7 @@ struct NowPlayingView: View {
                         Spacer(minLength: 8)
                         SongDetails(session: player.session, info: info)
                     }
-                    Scrubber(player: player, duration: info.durationSeconds)
+                    Scrubber(player: player, duration: player.session.durationSeconds)
                 }
             } else {
                 Text("Sequence93")

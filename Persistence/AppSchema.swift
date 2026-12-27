@@ -1,15 +1,62 @@
 import SwiftData
 
+/// The first schema. Its models are copies of how they were, so that stores
+/// written with them can still be recognized and migrated. Don't change them.
 enum SchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self]
+    }
+
+    @Model
+    final class TrackerFile {
+        var contentHash: String = ""
+        var displayName: String = ""
+        var moduleTitle: String?
+
+        init(contentHash: String, displayName: String, moduleTitle: String? = nil) {
+            self.contentHash = contentHash
+            self.displayName = displayName
+            self.moduleTitle = moduleTitle
+        }
+    }
+
+    @Model
+    final class Playlist {
+        var name: String?
+        @Relationship(deleteRule: .cascade) var entries: [PlaylistEntry] = []
+
+        init(name: String? = nil) {
+            self.name = name
+        }
+    }
+
+    @Model
+    final class PlaylistEntry {
+        var position: Int = 0
+        var trackerFile: TrackerFile?
+        var playlist: Playlist?
+
+        init(position: Int, trackerFile: TrackerFile? = nil) {
+            self.position = position
+            self.trackerFile = trackerFile
+        }
+    }
+}
+
+/// Adds loop settings to `TrackerFile`.
+enum SchemaV2: VersionedSchema {
+    static let versionIdentifier = Schema.Version(2, 0, 0)
     static var models: [any PersistentModel.Type] {
         [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self]
     }
 }
 
 enum AppMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
 }
 
 extension ModelContainer {
@@ -24,10 +71,15 @@ extension ModelContainer {
             schema: Schema([TrackerFileLocal.self]),
             cloudKitDatabase: .none
         )
-        return try ModelContainer(
+        return try appContainer(synced: syncedConfig, local: localConfig)
+    }
+
+    /// Opens the two stores, migrating them if they're from an older version.
+    static func appContainer(synced: ModelConfiguration, local: ModelConfiguration) throws -> ModelContainer {
+        try ModelContainer(
             for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self,
             migrationPlan: AppMigrationPlan.self,
-            configurations: syncedConfig, localConfig
+            configurations: synced, local
         )
     }
 }

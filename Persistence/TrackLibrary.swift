@@ -82,6 +82,12 @@ final class TrackLibrary {
         local.lastPlayedRow = position.row
         save()
     }
+
+    /// Nil goes back to the default.
+    func setLoopSettings(_ settings: LoopSettings?, in file: TrackerFile) {
+        file.loopSettings = settings
+        save()
+    }
 }
 
 // MARK: - Private

@@ -19,6 +19,8 @@ protocol PlayerSessionDelegate: AnyObject {
 final class PlayerSession {
     /// Metadata and pattern data for the loaded module.
     private(set) var info: ModuleInfo?
+    /// Every row of the song in the order it plays, and where it loops.
+    private(set) var timeline: SongTimeline?
     private(set) var isPlaying = false
 
     /// Coarse position. Only reassigned when it changes, so SwiftUI views that
@@ -26,7 +28,7 @@ final class PlayerSession {
     private(set) var orderIndex: Int = 0
     private(set) var rowIndex: Int = 0
     private(set) var patternIndex: Int = 0
-    /// Whole seconds into the song.
+    /// Whole seconds into the song, counting repeats unless it loops forever.
     private(set) var elapsedSeconds: Int = 0
     /// The song's tempo setting, which trackers call BPM.
     private(set) var tempo: Int = 0
@@ -38,8 +40,8 @@ final class PlayerSession {
     private(set) var activeSamples: Set<Int> = []
     private(set) var activeInstruments: Set<Int> = []
 
-    /// Whether the song repeats forever from its loop point.
-    var isLooping = false {
+    /// What happens at the song's loop point.
+    var looping = Looping.once {
         didSet { applyLooping() }
     }
 
@@ -105,6 +107,7 @@ final class PlayerSession {
         applyLooping()
 
         info = newPlayer.info
+        timeline = newPlayer.info.timeline()
         isPlaying = false
         playbackState = nil
         setPosition(order: 0, pattern: newPlayer.info.orders.first ?? 0, row: 0)
@@ -142,8 +145,14 @@ final class PlayerSession {
         setPosition(order: 0, pattern: info?.orders.first ?? 0, row: 0)
     }
 
-    /// The audible position, exactly.
-    var currentSeconds: Double { player?.state.positionSeconds ?? 0 }
+    /// Length of the song with its repeats and fade. If it loops forever, the
+    /// length of one time through.
+    var durationSeconds: Double {
+        timeline?.durationSeconds(looping: looping) ?? info?.durationSeconds ?? 0
+    }
+
+    /// The audible position, exactly, on the same scale as `durationSeconds`.
+    var currentSeconds: Double { songSeconds(player?.state.positionSeconds ?? 0) }
 
     func seek(toSeconds seconds: Double) {
         guard let player else {
@@ -184,7 +193,7 @@ final class PlayerSession {
         playbackState = state
 
         setPosition(order: state.order, pattern: state.pattern, row: state.row)
-        let seconds = Int(state.positionSeconds)
+        let seconds = Int(songSeconds(state.positionSeconds))
         if elapsedSeconds != seconds { elapsedSeconds = seconds }
         let newTempo = Int(state.tempo.rounded())
         if tempo != newTempo { tempo = newTempo }
@@ -230,7 +239,7 @@ private extension PlayerSession {
             stopEngineIfIdle()
         case .seeked(_, _, let seconds):
             pendingSeeks -= 1
-            delegate?.playerSessionDidSeek(self, toSeconds: seconds)
+            delegate?.playerSessionDidSeek(self, toSeconds: songSeconds(seconds))
             stopEngineIfIdle()
         case .ended:
             // The user may have paused while the last samples were playing.
@@ -262,7 +271,16 @@ private extension PlayerSession {
     }
 
     func applyLooping() {
-        player?.setRepeatCount(isLooping ? -1 : 0)
+        player?.setLooping(looping)
+    }
+
+    /// The player counts up for as long as a song plays. One that loops
+    /// forever has no total to count towards, so go around with it instead.
+    func songSeconds(_ playedSeconds: Double) -> Double {
+        guard looping == .forever, let timeline else {
+            return playedSeconds
+        }
+        return timeline.secondsInFirstPass(at: playedSeconds)
     }
 
     func applyVolume() {

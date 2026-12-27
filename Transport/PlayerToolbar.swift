@@ -45,6 +45,7 @@ private struct PlaybackOptions: View {
     let player: QueuePlayer
 
     var body: some View {
+        @Bindable var player = player
         @Bindable var queue = player.queue
         Toggle("Shuffle", systemImage: "shuffle", isOn: $queue.isShuffled)
             .help("Shuffle the queue")
@@ -53,6 +54,14 @@ private struct PlaybackOptions: View {
         }
         .help(repeatHelp)
         .accessibilityValue(repeatHelp)
+        Button("Looping", systemImage: "infinity") {
+            player.isShowingLoopSettings.toggle()
+        }
+        .disabled(player.session.info == nil)
+        .help("Choose how this song loops")
+        .popover(isPresented: $player.isShowingLoopSettings, arrowEdge: .bottom) {
+            SongLoopSettingsView(player: player)
+        }
         VolumeControl(session: player.session)
     }
 
