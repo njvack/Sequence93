@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         do {
-            player = try QueuePlayer(context: ModelContainer.appContainer().mainContext)
+            player = try QueuePlayer(container: .appContainer())
         } catch {
             fatalError("Could not open the library: \(error)")
         }

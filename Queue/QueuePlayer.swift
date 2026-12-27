@@ -28,10 +28,14 @@ final class QueuePlayer {
 
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
+    /// Held because a `ModelContext` doesn't keep its container alive.
+    @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let library: TrackLibrary
     @ObservationIgnored private let nowPlaying = NowPlayingCenter()
 
-    init(context: ModelContext, defaults: UserDefaults = .standard) throws {
+    init(container: ModelContainer, defaults: UserDefaults = .standard) throws {
+        self.container = container
+        let context = container.mainContext
         session = PlayerSession(defaults: defaults)
         queue = try PlayQueue(context: context, defaults: defaults)
         library = TrackLibrary(context: context)

@@ -31,14 +31,13 @@ enum Fixtures {
         return url
     }
 
-    @MainActor
-    static func context() throws -> ModelContext {
+    /// An empty in-memory store. Keep it for as long as its context is used.
+    static func container() throws -> ModelContainer {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(
+        return try ModelContainer(
             for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self,
             configurations: configuration
         )
-        return ModelContext(container)
     }
 
     /// Defaults that nothing else has written to.
