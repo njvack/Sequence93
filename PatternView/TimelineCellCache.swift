@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import OpenMPTKit
+import SwiftUI
 
 /// Pattern cells typeset for the timeline view, built a pattern at a time
 /// the first time one scrolls into view, so drawing a frame never formats
