@@ -19,6 +19,7 @@ struct Sequence93App: App {
             SidebarCommands()
             InspectorCommands()
             ToolbarCommands()
+            PatternViewCommands()
         }
     }
 }

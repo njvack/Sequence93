@@ -22,6 +22,14 @@
 		4C6030942F9D968C00ACD248 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030912F9D968C00ACD248 /* Typography.swift */; };
 		4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */; };
 		4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030972F9DC58A00ACD248 /* PatternGridView.swift */; };
+		4C7E86C039B0364EBD94749D /* PatternArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */; };
+		4C7E38BE89CD15A4BD1919EF /* PatternLayoutPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */; };
+		4C7E3D2DED3C131FFC6469A7 /* PatternLayoutToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */; };
+		4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */; };
+		4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */; };
+		4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */; };
+		4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */; };
+		4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
 		4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1002FE0000100ACD248 /* AppDelegate.swift */; };
 		4C60B2012FE0000100ACD248 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1012FE0000100ACD248 /* AppError.swift */; };
@@ -66,6 +74,14 @@
 		4C6030912F9D968C00ACD248 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelHeaderView.swift; sourceTree = "<group>"; };
 		4C6030972F9DC58A00ACD248 /* PatternGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternGridView.swift; sourceTree = "<group>"; };
+		4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternArea.swift; sourceTree = "<group>"; };
+		4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLayoutPreference.swift; sourceTree = "<group>"; };
+		4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLayoutToolbar.swift; sourceTree = "<group>"; };
+		4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternViewCommands.swift; sourceTree = "<group>"; };
+		4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FocusedValues+PatternView.swift"; sourceTree = "<group>"; };
+		4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
+		4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCellCache.swift; sourceTree = "<group>"; };
+		4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelinePatternView.swift; sourceTree = "<group>"; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
 		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
@@ -191,6 +207,14 @@
 			children = (
 				4C6030972F9DC58A00ACD248 /* PatternGridView.swift */,
 				4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */,
+				4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */,
+				4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */,
+				4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */,
+				4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */,
+				4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */,
+				4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */,
+				4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */,
+				4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */,
 			);
 			path = PatternView;
 			sourceTree = "<group>";
@@ -398,6 +422,14 @@
 				4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */,
 				4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */,
 				4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */,
+				4C7E86C039B0364EBD94749D /* PatternArea.swift in Sources */,
+				4C7E38BE89CD15A4BD1919EF /* PatternLayoutPreference.swift in Sources */,
+				4C7E3D2DED3C131FFC6469A7 /* PatternLayoutToolbar.swift in Sources */,
+				4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */,
+				4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */,
+				4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */,
+				4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */,
+				4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */,
 				4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */,
 				4C6030842F98194700ACD248 /* PlayerSession.swift in Sources */,
 			);

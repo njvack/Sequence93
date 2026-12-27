@@ -1,3 +1,4 @@
+import OpenMPTKit
 import SwiftData
 import SwiftUI
 
@@ -14,10 +15,7 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let info = player.session.info {
-                    ChannelHeaderView(info: info)
-                        .frame(height: 72)
-                    PatternGridView(info: info)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    PatternArea(info: info)
                 } else {
                     NoSongView(player: player)
                 }
@@ -25,6 +23,7 @@ struct ContentView: View {
             .frame(minWidth: 400, minHeight: 300)
             .toolbar {
                 PlayerToolbar(player: player)
+                PatternLayoutToolbar(channelCount: player.session.info?.numChannels)
             }
             .toolbar(removing: .title)
         }

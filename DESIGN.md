@@ -130,7 +130,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 
 **Channel headers** get meaningful real estate (~60-80px): a scope or level meter, abbreviated current sample name, and current effect as readable text rather than hex (e.g. "slide ↑" rather than `1F3`). Effects that persist across rows should remain visible. This strip is the most visually lively part of the player.
 
-**Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). S3M/XM/IT can have 32–64 channels. Horizontal scrolling is the tracker convention but a poor fit for a player; the leading candidate is wrapping channels into stacked bands, like staves in sheet music. See `docs/notes/multichannel-display.md`.
+**Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). S3M/XM/IT can have 32–64 channels, which the vertical grid can't show legibly. For those there's a second layout, the **timeline**: time runs left to right like Logic or GarageBand, one lane per channel, music scrolling past a fixed playhead, so every channel stays on screen without navigating. See "Timeline layout" below and `docs/notes/multichannel-display.md`.
 
 ### Pattern View
 
@@ -145,6 +145,16 @@ Drawn directly, not composed from SwiftUI subviews: the view redraws on every CA
 **Order boundaries**: marked with a thin divider row showing order number and pattern number (e.g. `Order 3 · Pattern 7`). The divider is purely visual — it takes no temporal space in the scrolling timeline.
 
 **Order visual distinction**: subtle alternating background tint between orders so you can orient yourself at a glance.
+
+### Timeline layout
+
+The second pattern layout (`PatternView/TimelinePatternView.swift`), chosen in the toolbar or View > Pattern Layout. Automatic, the default, uses it above 8 channels and the tracker grid otherwise.
+
+- **Lanes**: one per channel. Height is the view's height divided by the channel count, between 14 and 120 pt; the lanes scroll vertically only if even 14 pt doesn't fit.
+- **Cells**: each row is a column of real tracker cells, not a piano roll. Tall lanes stack note / instrument / effect in the usual colors; short lanes show the note with a dot for an effect. Zoom (⌘= / ⌘− / ⌘0) changes column width; columns too narrow for text show a mark per note.
+- **Playhead**: fixed 30% from the left, moving smoothly between rows from tick progress (snapping to rows with Reduce Motion). Played columns dim.
+- **Order**: columns follow the song's real play order from OpenMPTKit's `SongTimeline` (breaks, jumps and pattern loops applied), so the view shows what's coming, not just the current pattern. Order boundaries get a line and an `Order 3 · Pattern 6` label in the ruler, with alternating tints.
+- **Gutter**: channel number, current sample name and a level meter on the left of each lane, replacing the top channel headers.
 
 ### Visualizations
 
