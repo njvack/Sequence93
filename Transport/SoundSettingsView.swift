@@ -63,7 +63,7 @@ private let soundValueWidth: CGFloat = 56
 private struct VolumeOffsetSlider: View {
     @Binding var offset: Int
 
-    private static let bounds = -12.0...12.0
+    private static let bounds = Double(Loudness.offsetRange.lowerBound)...Double(Loudness.offsetRange.upperBound)
 
     var body: some View {
         LabeledContent("Volume:") {

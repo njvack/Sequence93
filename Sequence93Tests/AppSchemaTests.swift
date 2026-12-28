@@ -38,6 +38,22 @@ struct AppSchemaTests {
         #expect(playlists.playlists.first?.files.map(\.displayName) == ["a.mod"])
     }
 
+    /// It would open, but its songs would all be missing.
+    @Test func aLibraryWithSHA256HashesIsPutAside() throws {
+        let folder = try Fixtures.folder()
+        do {
+            let (container, _) = try open(in: folder)
+            container.mainContext.insert(TrackerFile(contentHash: String(repeating: "ab", count: 32), displayName: "a.mod"))
+            try container.mainContext.save()
+        }
+
+        let (container, unreadable) = try open(in: folder)
+
+        #expect(try container.mainContext.fetch(FetchDescriptor<TrackerFile>()).isEmpty)
+        let moved = try #require(unreadable).appending(path: "synced.store")
+        #expect(FileManager.default.fileExists(atPath: moved.path))
+    }
+
     private func open(in folder: URL) throws -> (container: ModelContainer, unreadable: URL?) {
         try ModelContainer.appContainerOrNew(
             synced: ModelConfiguration(

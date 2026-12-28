@@ -73,7 +73,7 @@ private struct PlaylistPromptsModifier: ViewModifier {
                     }
                 }
             } message: {
-                Text("You can’t undo this. The song files stay where they are.")
+                Text("You can’t undo this. If you use a songs folder, the playlist goes from your other devices too. The song files stay where they are.")
             }
     }
 

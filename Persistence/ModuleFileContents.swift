@@ -49,9 +49,10 @@ nonisolated struct ModuleFileContents: Sendable {
         return try Data(contentsOf: url)
     }
 
-    /// Lower-case hex SHA-256.
+    /// Lower-case hex MD5, because that's what module archives look songs up by.
+    /// It only identifies files; it's no protection against tampering.
     static func hash(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     static func bookmark(for url: URL) throws -> Data {
