@@ -38,7 +38,7 @@ struct SongLoopSettingsView: View {
             }
         }
         .padding()
-        .frame(width: 340)
+        .frame(width: 400)
     }
 
     private var hasNoLoopPoint: Bool {
@@ -99,19 +99,27 @@ private struct LoopSettingsFields: View {
         }
         if !settings.loopsForever {
             LabeledContent("Repeats:") {
-                Stepper(value: $settings.repeats, in: LoopSettings.repeatsRange) {
+                HStack {
                     Text(settings.repeats, format: .number)
                         .monospacedDigit()
+                    Stepper(value: $settings.repeats, in: LoopSettings.repeatsRange) {
+                        Text("Repeats")
+                    }
+                    .labelsHidden()
                 }
             }
             LabeledContent("Fade out:") {
-                Stepper(value: $settings.fadeSeconds, in: LoopSettings.fadeRange) {
+                HStack {
                     if settings.fadeSeconds > 0 {
                         Text(Duration.seconds(settings.fadeSeconds), format: .units(allowed: [.seconds], width: .wide))
                             .monospacedDigit()
                     } else {
                         Text("Off")
                     }
+                    Stepper(value: $settings.fadeSeconds, in: LoopSettings.fadeRange) {
+                        Text("Fade Out")
+                    }
+                    .labelsHidden()
                 }
             }
         }
