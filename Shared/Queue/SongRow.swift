@@ -24,7 +24,13 @@ struct SongRow: View {
                         .lineLimit(1)
                 }
             }
-            if isInFolder {
+            if isAwaitingDownload {
+                Spacer(minLength: 0)
+                Image(systemName: "icloud.and.arrow.down")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .help("In your songs folder, but not downloaded yet")
+            } else if isInFolder {
                 Spacer(minLength: 0)
                 Image(systemName: Self.inFolderSymbol)
                     .font(.caption2)
@@ -51,6 +57,13 @@ struct SongRow: View {
         return player.library.folder?.hasSong(file.contentHash) == true
     }
 
+    private var isAwaitingDownload: Bool {
+        guard let file = entry.trackerFile else {
+            return false
+        }
+        return player.library.folder?.isAwaitingDownload(file.contentHash) == true
+    }
+
     private var isMissing: Bool {
         guard let file = entry.trackerFile else {
             return true
@@ -60,7 +73,10 @@ struct SongRow: View {
 
     @ViewBuilder
     private var statusIcon: some View {
-        if isMissing {
+        if player.awaitedID == entry.id {
+            ProgressView()
+                .controlSize(.mini)
+        } else if isMissing {
             Image(systemName: "exclamationmark.triangle")
         } else if isCurrent {
             Image(systemName: player.session.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
@@ -73,7 +89,9 @@ struct SongRow: View {
     }
 
     private var status: Text {
-        if isMissing {
+        if player.awaitedID == entry.id {
+            Text("Downloading")
+        } else if isMissing {
             Text("File missing")
         } else if isCurrent {
             player.session.isPlaying ? Text("Playing") : Text("Current song")

@@ -31,6 +31,8 @@ final class QueuePlayer {
     private(set) var isAdding = false
     /// Files that couldn't be found the last time they were needed.
     private(set) var missingFiles: Set<String> = []
+    /// The song that plays as soon as it has been downloaded.
+    private(set) var awaitedID: SongEntry.ID?
 
     /// How songs that loop play, unless they have their own settings.
     var defaultLoopSettings: LoopSettings {
@@ -64,6 +66,8 @@ final class QueuePlayer {
     /// Going back within this many seconds of the start goes to the previous
     /// song; later than that, it restarts this one.
     private static let restartThreshold = 3
+    /// How many seconds to wait for a song's download.
+    private static let downloadTimeout = 60
     private static let defaultLoopSettingsKey = "defaultLoopSettings"
     private static let defaultStereoSeparationKey = "defaultStereoSeparation"
     private static let isLevelingVolumeKey = "isLevelingVolume"
@@ -73,6 +77,7 @@ final class QueuePlayer {
     /// Files that couldn't be measured, so they aren't tried over and over.
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
+    @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private let playlistSync: PlaylistSync
     @ObservationIgnored private let settingsSync: SettingsSync
     /// Writes changed settings after a moment, because dragging a slider changes
@@ -227,7 +232,7 @@ final class QueuePlayer {
             guard let folder = library.folder else {
                 continue
             }
-            missingFiles = missingFiles.filter { !folder.hasSong($0) }
+            missingFiles = missingFiles.filter { !folder.hasSong($0) && !folder.isAwaitingDownload($0) }
             if library.keepsCopies {
                 let missing = await library.copyToFolder(playlists.all.flatMap(\.files))
                 missingFiles.formUnion(missing.map(\.contentHash))
@@ -300,13 +305,19 @@ final class QueuePlayer {
 
     var canPlay: Bool { session.info != nil || order.current != nil || !playlists.shown.entries.isEmpty }
 
-    /// Plays `entry` from the beginning, and carries on through `list`.
+    /// Plays `entry` from the beginning, and carries on through `list`. If it
+    /// hasn't been downloaded, plays it when it has.
     func play(_ entry: SongEntry, in list: SongList) {
-        if let error = load(entry, in: list) {
+        switch load(entry, in: list) {
+        case nil:
+            startPlaying()
+        case .notDownloaded(let name):
+            playWhenDownloaded(entry, in: list) {
+                self.error = .notDownloaded(name: name)
+            }
+        case let error:
             self.error = error
-            return
         }
-        startPlaying()
     }
 
     func play() {
@@ -328,6 +339,7 @@ final class QueuePlayer {
     }
 
     func pause() {
+        stopWaiting()
         session.pause()
         saveLastPosition()
         updateNowPlaying()
@@ -342,6 +354,7 @@ final class QueuePlayer {
     }
 
     func stop() {
+        stopWaiting()
         session.stop()
         saveLastPosition()
         updateNowPlaying()
@@ -355,6 +368,7 @@ final class QueuePlayer {
     /// Restarts this song, or goes to the previous one if it only just started.
     func playPrevious() {
         let wasPlaying = session.isPlaying
+        stopWaiting()
         guard session.elapsedSeconds < Self.restartThreshold, let entry = order.takeEntryBeforeCurrent() else {
             seek(toSeconds: 0)
             return
@@ -474,6 +488,11 @@ extension QueuePlayer: PlaylistStoreDelegate {
 
 extension QueuePlayer: PlayerSessionDelegate {
     func playerSessionDidFinishSong(_ session: PlayerSession) {
+        guard awaitedID == nil else {
+            // The user has picked what comes next, and it's on its way.
+            session.stop()
+            return
+        }
         if order.repeatMode == .one {
             // Only a subsong with nowhere to loop to gets here.
             seek(toSeconds: 0)
@@ -492,7 +511,42 @@ extension QueuePlayer: PlayerSessionDelegate {
 private extension QueuePlayer {
     static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "player")
 
+    func stopWaiting() {
+        downloadTask?.cancel()
+        downloadTask = nil
+        awaitedID = nil
+    }
+
+    /// Calls `onTimeout` if it takes too long.
+    func playWhenDownloaded(_ entry: SongEntry, in list: SongList, onTimeout: @escaping () -> Void) {
+        stopWaiting()
+        awaitedID = entry.id
+        downloadTask = Task {
+            for _ in 0..<Self.downloadTimeout {
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                } catch {
+                    return
+                }
+                switch load(entry, in: list) {
+                case nil:
+                    startPlaying()
+                    return
+                case .notDownloaded:
+                    continue
+                case let error:
+                    stopWaiting()
+                    self.error = error
+                    return
+                }
+            }
+            stopWaiting()
+            onTimeout()
+        }
+    }
+
     func startPlaying() {
+        stopWaiting()
         do {
             try delegate?.queuePlayerWillPlay(self)
             try session.play()
@@ -503,8 +557,10 @@ private extension QueuePlayer {
     }
 
     /// Moves on to the next song that loads, skipping any that don't. Stops if
-    /// there isn't one.
-    func advance(playing: Bool) {
+    /// there isn't one. If it's playing, waits for a song that hasn't been
+    /// downloaded, unless `waits` is false.
+    func advance(playing: Bool, waits: Bool = true) {
+        stopWaiting()
         // Bounded, so a repeating list of missing files doesn't go round forever.
         for _ in order.list.entries {
             guard let entry = order.entryAfterCurrent() else {
@@ -514,6 +570,16 @@ private extension QueuePlayer {
                 order.startNewPass()
             }
             if let error = load(entry, in: order.list) {
+                if case .notDownloaded = error, playing, waits {
+                    let list = order.list
+                    session.pause()
+                    playWhenDownloaded(entry, in: list) {
+                        // We may be offline, so go on with songs that are here.
+                        self.order.setCurrent(entry, in: list)
+                        self.advance(playing: true, waits: false)
+                    }
+                    return
+                }
                 Self.logger.error("Skipped a song: \(error)")
                 // Step past it.
                 order.setCurrent(entry, in: order.list)
@@ -548,6 +614,10 @@ private extension QueuePlayer {
         applyStereoSeparation()
         applyGain()
         measureLoudness()
+        // A random pick would be a different one when it's time to play it.
+        if !order.isShuffled, let next = order.entryAfterCurrent()?.trackerFile {
+            library.startDownload(of: next)
+        }
         return nil
     }
 

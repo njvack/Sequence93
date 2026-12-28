@@ -213,6 +213,33 @@ struct SongFolderTests {
         }
     }
 
+    /// Files that aren't on the device can't be read to see what they are, so a
+    /// playlist's word is taken for it, even in a later launch. Here a file that
+    /// turns up after the folder was scanned stands in for one.
+    @Test func aPlaylistSaysWhereAnUnreadSongIs() async throws {
+        let playlists = root.appending(path: "Playlists")
+        try FileManager.default.createDirectory(at: playlists, withIntermediateDirectories: true)
+        let songs = ["one", "two"].map {
+            PlaylistFile.Song(key: hash($0), path: "../Songs/\($0).mod", title: $0)
+        }
+        let file = PlaylistFile(version: PlaylistFile.currentVersion, id: "ABC", name: "Mine", songs: songs)
+        try Data(file.text.utf8).write(to: playlists.appending(path: "Mine.m3u8"))
+        await player.useFolder(root)
+        let copies = root.appending(path: "Songs")
+        try FileManager.default.createDirectory(at: copies, withIntermediateDirectories: true)
+        _ = try write("one", in: copies)
+        // Not what the playlist says it is.
+        _ = try write("other", as: "two.mod", in: copies)
+
+        let folder = SongFolder(root: root, indexURL: indexURL)
+        #expect(try folder.data(for: hash("one"), downloads: true) == Fixtures.mod(title: "one"))
+        #expect(folder.hasSong(hash("one")))
+        #expect(try folder.data(for: hash("two"), downloads: true) == nil)
+
+        player.play(try #require(player.playlists.playlists.first))
+        #expect(player.songTitle == "one")
+    }
+
     @Test func spaceUsedIsTheSizeOfTheFiles() async throws {
         await player.useFolder(root)
         await player.open([try write("one"), try write("two")])

@@ -23,7 +23,9 @@ final class SongFolder {
     let root: URL
     /// Files that haven't been downloaded to this Mac, so we don't know which
     /// songs they are.
-    private(set) var unidentified: [Song] = []
+    private(set) var unidentified: [Song] = [] {
+        didSet { unidentifiedPaths = Set(unidentified.map(\.path)) }
+    }
     /// False while the folder can't be read, such as when its disk is ejected.
     private(set) var isReachable = true
 
@@ -32,6 +34,10 @@ final class SongFolder {
     /// each time would be slow with thousands of songs.
     private var songsByPath: [String: Song]
     private var pathsByHash: [String: String]
+    private var unidentifiedPaths: Set<String> = []
+    /// Where playlists say songs are, by content hash. It's the only way to know
+    /// a file that hasn't been downloaded. Checked when the file is read.
+    @ObservationIgnored private var claimedPaths: [String: String]
     /// Remembers what's in each file, so that only new and changed ones have to
     /// be read. It's only a cache; without it, everything is read again.
     @ObservationIgnored private let indexURL: URL
@@ -48,7 +54,9 @@ final class SongFolder {
         self.root = root
         self.indexURL = indexURL
         let index = (try? Data(contentsOf: indexURL)).flatMap { try? JSONDecoder().decode(Index.self, from: $0) }
-        let songs = index?.version == Index.currentVersion && index?.root == Self.indexedPath(of: root) ? index?.songs ?? [] : []
+        let isCurrent = index?.version == Index.currentVersion && index?.root == Self.indexedPath(of: root)
+        let songs = isCurrent ? index?.songs ?? [] : []
+        claimedPaths = isCurrent ? index?.claimedPaths ?? [:] : [:]
         songsByPath = Self.songsByPath(songs)
         pathsByHash = Self.pathsByHash(songs)
     }
@@ -73,6 +81,39 @@ final class SongFolder {
 
     func contentHash(at path: String) -> String? { songsByPath[path]?.contentHash }
 
+    /// Whether the song is in the folder but not on this device, as far as we
+    /// can tell from the playlists.
+    func isAwaitingDownload(_ contentHash: String) -> Bool {
+        guard !hasSong(contentHash), let path = claimedPaths[contentHash] else {
+            return false
+        }
+        return unidentifiedPaths.contains(path)
+    }
+
+    /// Takes note of where a playlist says a song is. `paths` are different ways
+    /// to read what it says. Returns whether that's new; call `saveIndex()` then.
+    func claim(_ contentHash: String, at paths: [String]) -> Bool {
+        guard !hasSong(contentHash),
+              let path = paths.first(where: unidentifiedPaths.contains) ?? paths.first,
+              claimedPaths[contentHash] != path else {
+            return false
+        }
+        claimedPaths[contentHash] = path
+        return true
+    }
+
+    /// Asks for the song to be downloaded, if it's here but not on this device.
+    func startDownload(of contentHash: String) {
+        guard let url = url(for: contentHash) ?? claimedURL(for: contentHash), !FolderScan.isDownloaded(url) else {
+            return
+        }
+        do {
+            try FileManager.default.startDownloadingUbiquitousItem(at: url)
+        } catch {
+            Self.logger.error("Couldn't start a download: \(error)")
+        }
+    }
+
     /// Where the song is, if it's still there.
     func url(for contentHash: String) -> URL? {
         guard let path = pathsByHash[contentHash] else {
@@ -83,9 +124,9 @@ final class SongFolder {
     }
 
     /// The song's data, or nil if it isn't here any more. If it's not on this
-    /// Mac, throws rather than waits, after asking for it if `downloads` is true.
+    /// device, throws rather than waits, after asking for it if `downloads` is true.
     func data(for contentHash: String, downloads: Bool) throws -> Data? {
-        guard let url = url(for: contentHash) else {
+        guard let url = url(for: contentHash) ?? claimedURL(for: contentHash) else {
             return nil
         }
         guard FolderScan.isDownloaded(url) else {
@@ -95,7 +136,13 @@ final class SongFolder {
             throw AppError.notDownloaded(name: url.lastPathComponent)
         }
         let data = try Data(contentsOf: url)
-        return ModuleFileContents.hash(data) == contentHash ? data : nil
+        guard ModuleFileContents.hash(data) == contentHash else {
+            return nil
+        }
+        if !hasSong(contentHash) {
+            try note(url, contentHash: contentHash)
+        }
+        return data
     }
 
     func contains(_ url: URL) -> Bool {
@@ -180,7 +227,7 @@ final class SongFolder {
     func saveIndex() {
         do {
             try FileManager.default.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Index(version: Index.currentVersion, root: Self.indexedPath(of: root), songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
+            try JSONEncoder().encode(Index(version: Index.currentVersion, root: Self.indexedPath(of: root), songs: Array(songsByPath.values), claimedPaths: claimedPaths)).write(to: indexURL, options: .atomic)
         } catch {
             Self.logger.error("Couldn't save the folder's index: \(error)")
         }
@@ -198,6 +245,7 @@ private extension SongFolder {
         let version: Int
         let root: String
         let songs: [Song]
+        let claimedPaths: [String: String]?
     }
 
     /// The same whether the folder was just picked or comes from a bookmark,
@@ -212,7 +260,18 @@ private extension SongFolder {
         Dictionary(songs.map { ($0.contentHash, $0.path) }, uniquingKeysWith: { min($0, $1) })
     }
 
+    /// Where a playlist says the song is, if there's a file there that we don't
+    /// know to be something else.
+    func claimedURL(for contentHash: String) -> URL? {
+        guard let path = claimedPaths[contentHash], songsByPath[path] == nil else {
+            return nil
+        }
+        let url = root.appending(path: path)
+        return ModuleFile.isSupported(url) && FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     func include(_ song: Song) {
+        unidentified.removeAll { $0.path == song.path }
         songsByPath[song.path] = song
         pathsByHash[song.contentHash] = song.path
         addedDuringScan.append(song)

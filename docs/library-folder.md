@@ -17,7 +17,7 @@ The app's database stays outside the folder, on each device, because file syncin
 - The app writes to `Songs/`. If a different file has the name already, it adds a number: `song 2.mod`. It never overwrites or changes a song.
 - Files are written under a temporary name starting with a dot and moved into place, so half a file never syncs. Names starting with a dot are ignored when reading.
 - A song that can't be found isn't treated as deleted. It may not have arrived yet, or the disk may be ejected. It stays in its playlists.
-- Files that aren't on the device are never downloaded just to see what they are. The app knows their hashes if it has read them before, and otherwise leaves them unidentified. If a song is about to be copied in and an unidentified file has the same size, that file is downloaded first, because it could be the same song.
+- Files that aren't on the device are never downloaded just to see what they are. The app knows their hashes if it has read them before. Otherwise it goes by the playlists: if one has a song with that path, the file is taken to be that song, downloaded when it's about to play, and checked against the hash. Any others are left unidentified. If a song is about to be copied in and an unidentified file has the same size, that file is downloaded first, because it could be the same song.
 
 The app looks at the folder when it's opened, when it becomes active and when the Library settings are shown. It remembers each file's size, date and hash in `folder-index.json` in Application Support, so that only new and changed files are read. That file is a cache and can be deleted.
 
@@ -36,7 +36,7 @@ Extended M3U in UTF-8. Paths are relative to the playlist and use `/`. Players t
 ```
 
 - The ID never changes, so a renamed file is still the same playlist. A playlist without one, from another player, gets one the first time the app saves it. Until then the app makes one from the file's name, the same on every device.
-- The hash is on the line before the path. The app uses the hash if it's there, and the path if not.
+- The hash is on the line before the path. The app uses the hash if it's there, and the path if not. The path is also how it finds a song that hasn't been downloaded.
 - Files are written when a playlist is saved, not on every edit.
 
 - The file's name is the playlist's name, so it can be renamed in Finder. `#PLAYLIST:` has the full name when it has characters that can't be in a file name. If two playlists have the same name, the second becomes "Favorites 2".

@@ -105,7 +105,7 @@ final class TrackLibrary {
         }
         defer { folder.saveIndex() }
         var missing: [TrackerFile] = []
-        for file in files where !folder.hasSong(file.contentHash) {
+        for file in files where !folder.hasSong(file.contentHash) && !folder.isAwaitingDownload(file.contentHash) {
             // Either can change while this is going.
             guard keepsCopies, self.folder === folder else {
                 return []
@@ -200,6 +200,11 @@ final class TrackLibrary {
         } catch {
             throw folderError ?? error
         }
+    }
+
+    /// Gets `file` ready to play, if it's in the folder but not on this device.
+    func startDownload(of file: TrackerFile) {
+        folder?.startDownload(of: file.contentHash)
     }
 
     /// Where `file` is now: in the folder, or else where it was added.

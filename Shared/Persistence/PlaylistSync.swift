@@ -58,6 +58,7 @@ final class PlaylistSync {
         }
         var reordered: [String] = []
         let entries = entriesByID(found.entries)
+        noteClaims(in: found.entries, of: folder)
         for (id, entry) in entries.sorted(by: { $0.key < $1.key }) {
             do {
                 if try await sync(entry, id: id, in: folder) {
@@ -276,12 +277,27 @@ private extension PlaylistSync {
         guard song.key.hasPrefix(PlaylistFile.pathPrefix) else {
             return song.key
         }
-        for path in [song.path, song.path.removingPercentEncoding ?? song.path] {
-            if let resolved = Self.resolve(path), let hash = folder.contentHash(at: resolved) {
-                return hash
+        return Self.paths(of: song).lazy.compactMap(folder.contentHash).first ?? song.key
+    }
+
+    /// Lets the folder know which songs its files are, for those that haven't
+    /// been downloaded.
+    func noteClaims(in entries: [PlaylistFolder.Entry], of folder: SongFolder) {
+        var hasNews = false
+        for song in entries.flatMap(\.file.songs) where !song.key.hasPrefix(PlaylistFile.pathPrefix) {
+            if folder.claim(song.key, at: Self.paths(of: song)) {
+                hasNews = true
             }
         }
-        return song.key
+        if hasNews {
+            folder.saveIndex()
+        }
+    }
+
+    /// Where the song could be, relative to the folder. Some players escape
+    /// paths and some don't.
+    static func paths(of song: PlaylistFile.Song) -> [String] {
+        [song.path, song.path.removingPercentEncoding ?? song.path].compactMap(resolve)
     }
 
     /// Turns a path relative to the playlists into one relative to the folder.
