@@ -128,7 +128,7 @@ Some principles for any version:
 ## What the app is missing
 
 - **A way to say "I like this."** There's no favourite, rating or play count today. A favourite is worth having anyway, and any suggestions depend on it.
-- **An MD5 for each file.** We store only SHA-256, while songdb and The Mod Archive both use MD5. It would be one more field, computed at import.
+- **MD5 as a song's identity.** songdb and The Mod Archive both look songs up by MD5, while we use SHA-256. The plan is to switch to MD5 rather than keep both, so that our playlists and settings use the same identifier as everyone else. MD5 can be fooled on purpose, but here it only has to tell songs apart.
 - **A record of what's been heard,** so that "haven't heard" means something.
 
 ## What could be shared with other people
