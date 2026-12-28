@@ -50,6 +50,15 @@ final class PlayerSession {
         didSet { applyLooping() }
     }
 
+    /// Percent of the song's own stereo width: 0 is mono, 100 is as written.
+    var stereoSeparation = 100 {
+        didSet {
+            // `play()` applies it too. Commands pile up while no audio is being
+            // pulled, so a paused player doesn't get one per slider step.
+            if isPlaying, stereoSeparation != oldValue { applyStereoSeparation() }
+        }
+    }
+
     /// 0...1.
     var volume: Double {
         didSet {
@@ -140,6 +149,7 @@ final class PlayerSession {
             return
         }
         try audioEngine.start()
+        applyStereoSeparation()
         player.resume()
         isPlaying = true
     }
@@ -313,6 +323,10 @@ private extension PlayerSession {
 
     func applyLooping() {
         player?.setLooping(looping)
+    }
+
+    func applyStereoSeparation() {
+        player?.setRenderParameter(.stereoSeparation(percent: Int32(stereoSeparation)))
     }
 
     /// The player counts up for as long as a song plays. One that loops

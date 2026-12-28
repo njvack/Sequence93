@@ -22,7 +22,7 @@ struct Sequence93App: App {
             PatternViewCommands()
         }
         Settings {
-            DefaultLoopSettingsView(player: appDelegate.player)
+            SettingsView(player: appDelegate.player)
         }
     }
 }

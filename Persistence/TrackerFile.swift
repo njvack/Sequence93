@@ -10,6 +10,8 @@ final class TrackerFile {
     var loopsForever: Bool?
     var loopRepeats: Int?
     var loopFadeSeconds: Double?
+    /// This song's own stereo separation in percent, or nil to use the default.
+    var stereoSeparation: Int?
 
     init(contentHash: String, displayName: String, moduleTitle: String? = nil) {
         self.contentHash = contentHash

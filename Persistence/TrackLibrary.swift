@@ -90,6 +90,12 @@ final class TrackLibrary {
         file.loopSettings = settings
         save()
     }
+
+    /// Nil goes back to the default.
+    func setStereoSeparation(_ percent: Int?, in file: TrackerFile) {
+        file.stereoSeparation = percent
+        save()
+    }
 }
 
 // MARK: - Private

@@ -58,6 +58,8 @@ private struct PlaybackMenu: View {
         }
         Button("Loop Settings…") { player.isShowingLoopSettings = true }
             .disabled(session.info == nil)
+        Button("Sound Settings…") { player.isShowingSoundSettings = true }
+            .disabled(session.info == nil)
         Divider()
         Button("Increase Volume") { session.volume = min(1, session.volume + Self.volumeStep) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])

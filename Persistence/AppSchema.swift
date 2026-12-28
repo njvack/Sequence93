@@ -59,28 +59,76 @@ enum SchemaV1: VersionedSchema {
 }
 
 /// Adds loop settings to `TrackerFile`. `TrackerFileLocal` is as it was in
-/// version 1.
+/// version 1. Don't change these models either.
 enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
     static var models: [any PersistentModel.Type] {
         [TrackerFile.self, Playlist.self, PlaylistEntry.self, SchemaV1.TrackerFileLocal.self]
     }
+
+    @Model
+    final class TrackerFile {
+        var contentHash: String = ""
+        var displayName: String = ""
+        var moduleTitle: String?
+        var loopsForever: Bool?
+        var loopRepeats: Int?
+        var loopFadeSeconds: Double?
+
+        init(contentHash: String, displayName: String, moduleTitle: String? = nil) {
+            self.contentHash = contentHash
+            self.displayName = displayName
+            self.moduleTitle = moduleTitle
+        }
+    }
+
+    @Model
+    final class Playlist {
+        var name: String?
+        @Relationship(deleteRule: .cascade) var entries: [PlaylistEntry] = []
+
+        init(name: String? = nil) {
+            self.name = name
+        }
+    }
+
+    @Model
+    final class PlaylistEntry {
+        var position: Int = 0
+        var trackerFile: TrackerFile?
+        var playlist: Playlist?
+
+        init(position: Int, trackerFile: TrackerFile? = nil) {
+            self.position = position
+            self.trackerFile = trackerFile
+        }
+    }
 }
 
-/// Adds the last-played subsong to `TrackerFileLocal`.
+/// Adds the last-played subsong to `TrackerFileLocal`. The rest is as it was
+/// in version 2.
 enum SchemaV3: VersionedSchema {
     static let versionIdentifier = Schema.Version(3, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [SchemaV2.TrackerFile.self, SchemaV2.Playlist.self, SchemaV2.PlaylistEntry.self, TrackerFileLocal.self]
+    }
+}
+
+/// Adds stereo separation to `TrackerFile`.
+enum SchemaV4: VersionedSchema {
+    static let versionIdentifier = Schema.Version(4, 0, 0)
     static var models: [any PersistentModel.Type] {
         [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self]
     }
 }
 
 enum AppMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self] }
     static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+            .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
         ]
     }
 }
