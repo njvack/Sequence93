@@ -4,8 +4,12 @@ import SwiftUI
 /// Details of the loaded song: its samples and instruments (lit while they
 /// sound), the message its author left, and format facts.
 struct SongInspector: View {
+    /// Wider than this, samples are in two columns.
+    private nonisolated static let twoColumnWidth: CGFloat = 240
+
     let session: PlayerSession
 
+    @State private var sampleColumnCount = 1
     @State private var samplePictures: [Int: SamplePicture] = [:]
 
     var body: some View {
@@ -17,7 +21,12 @@ struct SongInspector: View {
                     }
                 }
                 Section("Samples") {
-                    SampleList(names: info.sampleNames, pictures: samplePictures, session: session)
+                    SampleList(
+                        names: info.sampleNames,
+                        pictures: samplePictures,
+                        columnCount: sampleColumnCount,
+                        session: session
+                    )
                 }
                 // For formats without a message, libopenmpt returns the sample
                 // names, which are already listed.
@@ -33,6 +42,11 @@ struct SongInspector: View {
                 }
             }
             .listStyle(.sidebar)
+            .onGeometryChange(for: Int.self) { geometry in
+                geometry.size.width > Self.twoColumnWidth ? 2 : 1
+            } action: { count in
+                sampleColumnCount = count
+            }
             .task(id: ObjectIdentifier(info)) {
                 samplePictures = [:]
                 let pictures = await SamplePicture.all(in: info)
@@ -66,22 +80,24 @@ private struct NameList: View {
     }
 }
 
-/// Names, with a picture under each sample that has a waveform. In two
-/// columns, numbered down the first and then the second.
+/// Names, with a picture under each sample that has a waveform. With
+/// several columns, numbers run down the first, then the next.
 private struct SampleList: View {
     let names: [String]
     /// By 1-based sample number.
     let pictures: [Int: SamplePicture]
+    let columnCount: Int
     let session: PlayerSession
 
     var body: some View {
         // Side by side in one list row, so the list still builds only the
         // rows on screen.
-        let rowCount = (names.count + 1) / 2
+        let rowCount = (names.count + columnCount - 1) / columnCount
         ForEach(0..<rowCount, id: \.self) { row in
             HStack(alignment: .top, spacing: 12) {
-                cell(at: row)
-                cell(at: row + rowCount)
+                ForEach(0..<columnCount, id: \.self) { column in
+                    cell(at: row + column * rowCount)
+                }
             }
         }
     }
