@@ -6,6 +6,8 @@ import SwiftUI
 struct SongInspector: View {
     let session: PlayerSession
 
+    @State private var samplePictures: [Int: SamplePicture] = [:]
+
     var body: some View {
         if let info = session.info {
             List {
@@ -15,7 +17,7 @@ struct SongInspector: View {
                     }
                 }
                 Section("Samples") {
-                    NameList(names: info.sampleNames, active: session.activeSamples)
+                    SampleList(names: info.sampleNames, pictures: samplePictures, session: session)
                 }
                 // For formats without a message, libopenmpt returns the sample
                 // names, which are already listed.
@@ -31,6 +33,13 @@ struct SongInspector: View {
                 }
             }
             .listStyle(.sidebar)
+            .task(id: ObjectIdentifier(info)) {
+                samplePictures = [:]
+                let pictures = await SamplePicture.all(in: info)
+                if !Task.isCancelled {
+                    samplePictures = pictures
+                }
+            }
         } else {
             ContentUnavailableView("No Song", systemImage: "info.circle")
         }
@@ -52,18 +61,50 @@ private struct NameList: View {
 
     var body: some View {
         ForEach(Array(names.enumerated()), id: \.offset) { index, name in
-            let isActive = active.contains(index + 1)
-            HStack(spacing: 8) {
-                Text(String(format: "%02X", index + 1))
-                    .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                Text(name)
-                    .foregroundStyle(isActive ? .primary : .secondary)
-                    .lineLimit(1)
-                    .help(name)
-            }
-            .font(Typography.sampleName)
-            .accessibilityElement(children: .combine)
+            NameRow(number: index + 1, name: name, isActive: active.contains(index + 1))
         }
+    }
+}
+
+/// Names, with a picture under each sample that has a waveform.
+private struct SampleList: View {
+    let names: [String]
+    /// By 1-based sample number.
+    let pictures: [Int: SamplePicture]
+    let session: PlayerSession
+
+    var body: some View {
+        ForEach(Array(names.enumerated()), id: \.offset) { index, name in
+            let number = index + 1
+            let isActive = session.activeSamples.contains(number)
+            VStack(alignment: .leading, spacing: 3) {
+                NameRow(number: number, name: name, isActive: isActive)
+                if let picture = pictures[number] {
+                    SampleStrip(sample: number, picture: picture, isActive: isActive, session: session)
+                        .frame(height: SampleStrip.height)
+                }
+            }
+        }
+    }
+}
+
+private struct NameRow: View {
+    /// 1-based.
+    let number: Int
+    let name: String
+    let isActive: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(String(format: "%02X", number))
+                .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+            Text(name)
+                .foregroundStyle(isActive ? .primary : .secondary)
+                .lineLimit(1)
+                .help(name)
+        }
+        .font(Typography.sampleName)
+        .accessibilityElement(children: .combine)
     }
 }
 
