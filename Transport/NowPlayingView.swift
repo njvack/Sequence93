@@ -37,7 +37,7 @@ struct NowPlayingView: View {
             }
         }
         // The toolbar gives this its ideal width, whatever room there is.
-        .frame(minWidth: 260, idealWidth: isCompact ? 270 : 420, maxWidth: 520)
+        .frame(minWidth: 250, idealWidth: isCompact ? 250 : 420, maxWidth: 520)
         .padding(.horizontal, 12)
     }
 }
