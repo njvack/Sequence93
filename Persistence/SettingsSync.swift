@@ -128,7 +128,7 @@ private extension TrackerFile {
 
     /// Takes the settings in `shared` that are newer than ours. The files may
     /// have been edited by hand, so keep the values in range.
-    func apply(_ shared: SettingsFile.Song) {
+    @MainActor func apply(_ shared: SettingsFile.Song) {
         let news = shared.newer(than: sharedSettings)
         if let loop = news.loop {
             loopSettings = loop.value.map {

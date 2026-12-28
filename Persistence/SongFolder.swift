@@ -48,7 +48,7 @@ final class SongFolder {
         self.root = root
         self.indexURL = indexURL
         let index = (try? Data(contentsOf: indexURL)).flatMap { try? JSONDecoder().decode(Index.self, from: $0) }
-        let songs = index?.version == Index.currentVersion && index?.root == root.path ? index?.songs ?? [] : []
+        let songs = index?.version == Index.currentVersion && index?.root == Self.indexedPath(of: root) ? index?.songs ?? [] : []
         songsByPath = Self.songsByPath(songs)
         pathsByHash = Self.pathsByHash(songs)
     }
@@ -180,7 +180,7 @@ final class SongFolder {
     func saveIndex() {
         do {
             try FileManager.default.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Index(version: Index.currentVersion, root: root.path, songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
+            try JSONEncoder().encode(Index(version: Index.currentVersion, root: Self.indexedPath(of: root), songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
         } catch {
             Self.logger.error("Couldn't save the folder's index: \(error)")
         }
@@ -212,6 +212,10 @@ private extension SongFolder {
         let root: String
         let songs: [Song]
     }
+
+    /// The same whether the folder was just picked or comes from a bookmark,
+    /// which follows symlinks.
+    static func indexedPath(of root: URL) -> String { root.resolvingSymlinksInPath().path }
 
     static func songsByPath(_ songs: [Song]) -> [String: Song] {
         Dictionary(songs.map { ($0.path, $0) }, uniquingKeysWith: { _, last in last })
