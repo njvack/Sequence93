@@ -170,6 +170,10 @@ final class PlayerSession {
     /// The audible position, exactly, on the same scale as `durationSeconds`.
     var currentSeconds: Double { songSeconds(player?.state.positionSeconds ?? 0) }
 
+    /// What is audible right now, read from the player. For views that can be
+    /// open when nothing is calling `updatePlaybackState()`.
+    var audibleState: PlaybackState? { player?.state }
+
     func seek(toSeconds seconds: Double) {
         guard let player else {
             return

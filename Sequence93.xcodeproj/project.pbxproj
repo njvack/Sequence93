@@ -108,6 +108,11 @@
 			path = Inspector;
 			sourceTree = "<group>";
 		};
+		4C60B0042FE0000100ACD248 /* PlayerState */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PlayerState;
+			sourceTree = "<group>";
+		};
 		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sequence93;
@@ -163,6 +168,7 @@
 				4C60B0012FE0000100ACD248 /* Queue */,
 				4C60B0022FE0000100ACD248 /* Transport */,
 				4C60B0032FE0000100ACD248 /* Inspector */,
+				4C60B0042FE0000100ACD248 /* PlayerState */,
 				4C60309B2F9DD02300ACD248 /* PatternView */,
 				4C60309C2F9DD02300ACD248 /* Persistence */,
 				4C60309D2F9DD02300ACD248 /* Design */,
@@ -273,6 +279,7 @@
 				4C60B0012FE0000100ACD248 /* Queue */,
 				4C60B0022FE0000100ACD248 /* Transport */,
 				4C60B0032FE0000100ACD248 /* Inspector */,
+				4C60B0042FE0000100ACD248 /* PlayerState */,
 			);
 			name = Sequence93;
 			packageProductDependencies = (
