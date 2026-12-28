@@ -7,47 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4C6030782F95BD6400ACD248 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030732F95BD6400ACD248 /* ContentView.swift */; };
-		4C60A0022FD0000100ACD248 /* ModuleFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60A0012FD0000100ACD248 /* ModuleFile.swift */; };
-		4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030752F95BD6400ACD248 /* Sequence93App.swift */; };
-		4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030812F98194300ACD248 /* AudioEngine.swift */; };
-		4C60C2022FE0000200ACD248 /* LoudnessMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60C1022FE0000200ACD248 /* LoudnessMeter.swift */; };
-		4C60C2012FE0000200ACD248 /* Loudness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60C1012FE0000200ACD248 /* Loudness.swift */; };
-		4C6030842F98194700ACD248 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030832F98194700ACD248 /* PlayerSession.swift */; };
-		4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030852F98194800ACD248 /* TrackerFile.swift */; };
-		4C6030882F98194900ACD248 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030872F98194900ACD248 /* Playlist.swift */; };
-		4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */; };
-		4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1062FE0000100ACD248 /* SongFolder.swift */; };
-		4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1072FE0000100ACD248 /* FolderScan.swift */; };
-		4C60308C2F98194E00ACD248 /* AppSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308B2F98194E00ACD248 /* AppSchema.swift */; };
-		4C60308E2F9C6BF000ACD248 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308D2F9C6BF000ACD248 /* Palette.swift */; };
-		4C6030922F9D968C00ACD248 /* GlassMaterials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308F2F9D968C00ACD248 /* GlassMaterials.swift */; };
-		4C6030932F9D968C00ACD248 /* SemanticColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030902F9D968C00ACD248 /* SemanticColors.swift */; };
-		4C6030942F9D968C00ACD248 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030912F9D968C00ACD248 /* Typography.swift */; };
-		4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */; };
-		4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030972F9DC58A00ACD248 /* PatternGridView.swift */; };
-		4C7E86C039B0364EBD94749D /* PatternArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */; };
-		4C7E38BE89CD15A4BD1919EF /* PatternLayoutPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */; };
-		4C7E3D2DED3C131FFC6469A7 /* PatternLayoutToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */; };
-		4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */; };
-		4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */; };
-		4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */; };
-		4C7E51B0A7D24E6F93C8D101 /* TrackerRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */; };
-		4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */; };
-		4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */; };
-		4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */; };
-		4C7E918BA0BF7C0A00B655F8 /* VisualsMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */; };
-		4C7E3F07B77E251CB37C0549 /* ScopeTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */; };
-		4C7EAD594CB17C3A8A587006 /* SampleData+Mono.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */; };
-		4C7ED7C162207C78A4AFDC2A /* EffectReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */; };
-		4C7E1EDE06E2C29094F059F7 /* Effect+Label.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */; };
-		4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
-		4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1002FE0000100ACD248 /* AppDelegate.swift */; };
-		4C60B2012FE0000100ACD248 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1012FE0000100ACD248 /* AppError.swift */; };
-		4C60B2022FE0000100ACD248 /* FileCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1022FE0000100ACD248 /* FileCommands.swift */; };
-		4C60B2032FE0000100ACD248 /* ModuleFileContents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */; };
-		4C60B2042FE0000100ACD248 /* TrackLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1042FE0000100ACD248 /* TrackLibrary.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,52 +31,52 @@
 		4C2FAEF72F8882BD00F20342 /* Sequence93.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sequence93.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C2FAF062F8882BE00F20342 /* Sequence93Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		4C6030732F95BD6400ACD248 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		4C60A0012FD0000100ACD248 /* ModuleFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleFile.swift; sourceTree = "<group>"; };
-		4C6030752F95BD6400ACD248 /* Sequence93App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequence93App.swift; sourceTree = "<group>"; };
-		4C6030812F98194300ACD248 /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
-		4C60C1022FE0000200ACD248 /* LoudnessMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoudnessMeter.swift; sourceTree = "<group>"; };
-		4C60C1012FE0000200ACD248 /* Loudness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loudness.swift; sourceTree = "<group>"; };
-		4C6030832F98194700ACD248 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
-		4C6030852F98194800ACD248 /* TrackerFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFile.swift; sourceTree = "<group>"; };
-		4C6030872F98194900ACD248 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playlist.swift; sourceTree = "<group>"; };
-		4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFileLocal.swift; sourceTree = "<group>"; };
-		4C60B1062FE0000100ACD248 /* SongFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongFolder.swift; sourceTree = "<group>"; };
-		4C60B1072FE0000100ACD248 /* FolderScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderScan.swift; sourceTree = "<group>"; };
-		4C60308B2F98194E00ACD248 /* AppSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSchema.swift; sourceTree = "<group>"; };
-		4C60308D2F9C6BF000ACD248 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
-		4C60308F2F9D968C00ACD248 /* GlassMaterials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassMaterials.swift; sourceTree = "<group>"; };
-		4C6030902F9D968C00ACD248 /* SemanticColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticColors.swift; sourceTree = "<group>"; };
-		4C6030912F9D968C00ACD248 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
-		4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelHeaderView.swift; sourceTree = "<group>"; };
-		4C6030972F9DC58A00ACD248 /* PatternGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternGridView.swift; sourceTree = "<group>"; };
-		4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternArea.swift; sourceTree = "<group>"; };
-		4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLayoutPreference.swift; sourceTree = "<group>"; };
-		4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLayoutToolbar.swift; sourceTree = "<group>"; };
-		4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternViewCommands.swift; sourceTree = "<group>"; };
-		4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FocusedValues+PatternView.swift"; sourceTree = "<group>"; };
-		4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
-		4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerRows.swift; sourceTree = "<group>"; };
-		4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCellCache.swift; sourceTree = "<group>"; };
-		4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackState+Level.swift"; sourceTree = "<group>"; };
-		4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelVisualView.swift; sourceTree = "<group>"; };
-		4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualsMenu.swift; sourceTree = "<group>"; };
-		4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeTrace.swift; sourceTree = "<group>"; };
-		4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SampleData+Mono.swift"; sourceTree = "<group>"; };
-		4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectReadout.swift; sourceTree = "<group>"; };
-		4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Effect+Label.swift"; sourceTree = "<group>"; };
-		4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelinePatternView.swift; sourceTree = "<group>"; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
 		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
-		4C60B1002FE0000100ACD248 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		4C60B1012FE0000100ACD248 /* AppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppError.swift; sourceTree = "<group>"; };
-		4C60B1022FE0000100ACD248 /* FileCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCommands.swift; sourceTree = "<group>"; };
-		4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleFileContents.swift; sourceTree = "<group>"; };
-		4C60B1042FE0000100ACD248 /* TrackLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackLibrary.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sequence93;
+			sourceTree = "<group>";
+		};
+		4C2FAF092F8882BE00F20342 /* Sequence93Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sequence93Tests;
+			sourceTree = "<group>";
+		};
+		4C2FAF132F8882BE00F20342 /* Sequence93UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sequence93UITests;
+			sourceTree = "<group>";
+		};
+		4C6030992F9DD02300ACD248 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		4C60309A2F9DD02300ACD248 /* Audio */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		4C60309B2F9DD02300ACD248 /* PatternView */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PatternView;
+			sourceTree = "<group>";
+		};
+		4C60309C2F9DD02300ACD248 /* Persistence */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		4C60309D2F9DD02300ACD248 /* Design */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Design;
+			sourceTree = "<group>";
+		};
 		4C60B0012FE0000100ACD248 /* Queue */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Queue;
@@ -135,21 +95,6 @@
 		4C60B0042FE0000100ACD248 /* PlayerState */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PlayerState;
-			sourceTree = "<group>";
-		};
-		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93;
-			sourceTree = "<group>";
-		};
-		4C2FAF092F8882BE00F20342 /* Sequence93Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93Tests;
-			sourceTree = "<group>";
-		};
-		4C2FAF132F8882BE00F20342 /* Sequence93UITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93UITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -210,81 +155,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		4C6030992F9DD02300ACD248 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				4C60B1022FE0000100ACD248 /* FileCommands.swift */,
-				4C60B1012FE0000100ACD248 /* AppError.swift */,
-				4C60B1002FE0000100ACD248 /* AppDelegate.swift */,
-				4C6030752F95BD6400ACD248 /* Sequence93App.swift */,
-				4C6030732F95BD6400ACD248 /* ContentView.swift */,
-				4C60A0012FD0000100ACD248 /* ModuleFile.swift */,
-			);
-			path = App;
-			sourceTree = "<group>";
-		};
-		4C60309A2F9DD02300ACD248 /* Audio */ = {
-			isa = PBXGroup;
-			children = (
-				4C6030832F98194700ACD248 /* PlayerSession.swift */,
-				4C6030812F98194300ACD248 /* AudioEngine.swift */,
-				4C60C1022FE0000200ACD248 /* LoudnessMeter.swift */,
-				4C60C1012FE0000200ACD248 /* Loudness.swift */,
-			);
-			path = Audio;
-			sourceTree = "<group>";
-		};
-		4C60309B2F9DD02300ACD248 /* PatternView */ = {
-			isa = PBXGroup;
-			children = (
-				4C6030972F9DC58A00ACD248 /* PatternGridView.swift */,
-				4C6030952F9DC57100ACD248 /* ChannelHeaderView.swift */,
-				4C7E2C97AF60C7ABD3708036 /* PatternArea.swift */,
-				4C7E372A71A15B8B950C4D26 /* PatternLayoutPreference.swift */,
-				4C7E29AB205D27F7E8AD3887 /* PatternLayoutToolbar.swift */,
-				4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */,
-				4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */,
-				4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */,
-				4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */,
-				4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */,
-				4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */,
-				4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */,
-				4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */,
-				4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */,
-				4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */,
-				4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */,
-				4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */,
-				4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */,
-			);
-			path = PatternView;
-			sourceTree = "<group>";
-		};
-		4C60309C2F9DD02300ACD248 /* Persistence */ = {
-			isa = PBXGroup;
-			children = (
-				4C60B1042FE0000100ACD248 /* TrackLibrary.swift */,
-				4C60B1032FE0000100ACD248 /* ModuleFileContents.swift */,
-				4C60308B2F98194E00ACD248 /* AppSchema.swift */,
-				4C6030852F98194800ACD248 /* TrackerFile.swift */,
-				4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */,
-				4C60B1062FE0000100ACD248 /* SongFolder.swift */,
-				4C60B1072FE0000100ACD248 /* FolderScan.swift */,
-				4C6030872F98194900ACD248 /* Playlist.swift */,
-			);
-			path = Persistence;
-			sourceTree = "<group>";
-		};
-		4C60309D2F9DD02300ACD248 /* Design */ = {
-			isa = PBXGroup;
-			children = (
-				4C60308D2F9C6BF000ACD248 /* Palette.swift */,
-				4C6030902F9D968C00ACD248 /* SemanticColors.swift */,
-				4C60308F2F9D968C00ACD248 /* GlassMaterials.swift */,
-				4C6030912F9D968C00ACD248 /* Typography.swift */,
-			);
-			path = Design;
-			sourceTree = "<group>";
-		};
 		4CB1E9132FBBE3BA007D7E9B /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -312,6 +182,11 @@
 			);
 			fileSystemSynchronizedGroups = (
 				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
+				4C6030992F9DD02300ACD248 /* App */,
+				4C60309A2F9DD02300ACD248 /* Audio */,
+				4C60309B2F9DD02300ACD248 /* PatternView */,
+				4C60309C2F9DD02300ACD248 /* Persistence */,
+				4C60309D2F9DD02300ACD248 /* Design */,
 				4C60B0012FE0000100ACD248 /* Queue */,
 				4C60B0022FE0000100ACD248 /* Transport */,
 				4C60B0032FE0000100ACD248 /* Inspector */,
@@ -447,46 +322,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4C60308C2F98194E00ACD248 /* AppSchema.swift in Sources */,
-				4C60B2042FE0000100ACD248 /* TrackLibrary.swift in Sources */,
-				4C60B2032FE0000100ACD248 /* ModuleFileContents.swift in Sources */,
-				4C60B2022FE0000100ACD248 /* FileCommands.swift in Sources */,
-				4C60B2012FE0000100ACD248 /* AppError.swift in Sources */,
-				4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */,
-				4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */,
-				4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */,
-				4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */,
-				4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */,
-				4C60308E2F9C6BF000ACD248 /* Palette.swift in Sources */,
-				4C6030922F9D968C00ACD248 /* GlassMaterials.swift in Sources */,
-				4C6030932F9D968C00ACD248 /* SemanticColors.swift in Sources */,
-				4C6030942F9D968C00ACD248 /* Typography.swift in Sources */,
-				4C6030782F95BD6400ACD248 /* ContentView.swift in Sources */,
-				4C60A0022FD0000100ACD248 /* ModuleFile.swift in Sources */,
-				4C6030882F98194900ACD248 /* Playlist.swift in Sources */,
-				4C6030982F9DC58A00ACD248 /* PatternGridView.swift in Sources */,
-				4C6030822F98194300ACD248 /* AudioEngine.swift in Sources */,
-				4C60C2022FE0000200ACD248 /* LoudnessMeter.swift in Sources */,
-				4C60C2012FE0000200ACD248 /* Loudness.swift in Sources */,
-				4C6030962F9DC57100ACD248 /* ChannelHeaderView.swift in Sources */,
-				4C7E86C039B0364EBD94749D /* PatternArea.swift in Sources */,
-				4C7E38BE89CD15A4BD1919EF /* PatternLayoutPreference.swift in Sources */,
-				4C7E3D2DED3C131FFC6469A7 /* PatternLayoutToolbar.swift in Sources */,
-				4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */,
-				4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */,
-				4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */,
-				4C7E51B0A7D24E6F93C8D101 /* TrackerRows.swift in Sources */,
-				4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */,
-				4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */,
-				4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */,
-				4C7E918BA0BF7C0A00B655F8 /* VisualsMenu.swift in Sources */,
-				4C7E3F07B77E251CB37C0549 /* ScopeTrace.swift in Sources */,
-				4C7EAD594CB17C3A8A587006 /* SampleData+Mono.swift in Sources */,
-				4C7ED7C162207C78A4AFDC2A /* EffectReadout.swift in Sources */,
-				4C7E1EDE06E2C29094F059F7 /* Effect+Label.swift in Sources */,
-				4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */,
-				4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */,
-				4C6030842F98194700ACD248 /* PlayerSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

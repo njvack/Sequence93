@@ -23,7 +23,7 @@ DESIGN.md                 Product and architecture design document
 docs/notes/               Design notes on open problems
 ```
 
-`Queue/`, `Transport/`, `Inspector/`, `PlayerState/`, `Sequence93/` and the test folders are Xcode synchronized folders, so new files there join the target without editing the project file. The other folders list their files one by one.
+Every source folder above, `Sequence93/` and the test folders are Xcode synchronized folders: new files there join the target without editing the project file. If you do have to edit `project.pbxproj` by hand, keep it in Xcode's order, or Xcode will rewrite it the next time it's opened: sections alphabetical, and the objects in each section sorted by their ID. Leave the order inside lists such as `children` alone.
 
 The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
 
