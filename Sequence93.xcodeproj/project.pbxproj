@@ -37,64 +37,29 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93;
-			sourceTree = "<group>";
-		};
-		4C2FAF092F8882BE00F20342 /* Sequence93Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93Tests;
-			sourceTree = "<group>";
-		};
 		4C2FAF132F8882BE00F20342 /* Sequence93UITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sequence93UITests;
 			sourceTree = "<group>";
 		};
-		4C6030992F9DD02300ACD248 /* App */ = {
+		4C60C0012FF0000100ACD248 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = App;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		4C60309A2F9DD02300ACD248 /* Audio */ = {
+		4C60C0022FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Audio;
+			path = Mac;
 			sourceTree = "<group>";
 		};
-		4C60309B2F9DD02300ACD248 /* PatternView */ = {
+		4C60C0042FF0000100ACD248 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PatternView;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		4C60309C2F9DD02300ACD248 /* Persistence */ = {
+		4C60C0052FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Persistence;
-			sourceTree = "<group>";
-		};
-		4C60309D2F9DD02300ACD248 /* Design */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Design;
-			sourceTree = "<group>";
-		};
-		4C60B0012FE0000100ACD248 /* Queue */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Queue;
-			sourceTree = "<group>";
-		};
-		4C60B0022FE0000100ACD248 /* Transport */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Transport;
-			sourceTree = "<group>";
-		};
-		4C60B0032FE0000100ACD248 /* Inspector */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Inspector;
-			sourceTree = "<group>";
-		};
-		4C60B0042FE0000100ACD248 /* PlayerState */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PlayerState;
+			path = Mac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -128,19 +93,11 @@
 		4C2FAEEE2F8882BD00F20342 = {
 			isa = PBXGroup;
 			children = (
-				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
-				4C2FAF092F8882BE00F20342 /* Sequence93Tests */,
+				4C60C0012FF0000100ACD248 /* Shared */,
+				4C60C0022FF0000100ACD248 /* Mac */,
+				4C60C0062FF0000100ACD248 /* Tests */,
 				4C2FAF132F8882BE00F20342 /* Sequence93UITests */,
 				4C2FAEF82F8882BD00F20342 /* Products */,
-				4C6030992F9DD02300ACD248 /* App */,
-				4C60309A2F9DD02300ACD248 /* Audio */,
-				4C60B0012FE0000100ACD248 /* Queue */,
-				4C60B0022FE0000100ACD248 /* Transport */,
-				4C60B0032FE0000100ACD248 /* Inspector */,
-				4C60B0042FE0000100ACD248 /* PlayerState */,
-				4C60309B2F9DD02300ACD248 /* PatternView */,
-				4C60309C2F9DD02300ACD248 /* Persistence */,
-				4C60309D2F9DD02300ACD248 /* Design */,
 				4CB1E9132FBBE3BA007D7E9B /* Frameworks */,
 			);
 			sourceTree = "<group>";
@@ -153,6 +110,15 @@
 				4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		4C60C0062FF0000100ACD248 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				4C60C0042FF0000100ACD248 /* Shared */,
+				4C60C0052FF0000100ACD248 /* Mac */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		4CB1E9132FBBE3BA007D7E9B /* Frameworks */ = {
@@ -181,16 +147,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
-				4C6030992F9DD02300ACD248 /* App */,
-				4C60309A2F9DD02300ACD248 /* Audio */,
-				4C60309B2F9DD02300ACD248 /* PatternView */,
-				4C60309C2F9DD02300ACD248 /* Persistence */,
-				4C60309D2F9DD02300ACD248 /* Design */,
-				4C60B0012FE0000100ACD248 /* Queue */,
-				4C60B0022FE0000100ACD248 /* Transport */,
-				4C60B0032FE0000100ACD248 /* Inspector */,
-				4C60B0042FE0000100ACD248 /* PlayerState */,
+				4C60C0012FF0000100ACD248 /* Shared */,
+				4C60C0022FF0000100ACD248 /* Mac */,
 			);
 			name = Sequence93;
 			packageProductDependencies = (
@@ -214,7 +172,8 @@
 				4C2FAF082F8882BE00F20342 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				4C2FAF092F8882BE00F20342 /* Sequence93Tests */,
+				4C60C0042FF0000100ACD248 /* Shared */,
+				4C60C0052FF0000100ACD248 /* Mac */,
 			);
 			name = Sequence93Tests;
 			packageProductDependencies = (
