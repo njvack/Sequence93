@@ -60,6 +60,9 @@ struct DefaultSoundSettingsView: View {
     }
 }
 
+/// Shared by the sliders' value labels, so that the sliders end together.
+private let soundValueWidth: CGFloat = 56
+
 /// Makes one song louder or quieter, on top of any leveling.
 private struct VolumeOffsetSlider: View {
     @Binding var offset: Int
@@ -76,7 +79,7 @@ private struct VolumeOffsetSlider: View {
                 .accessibilityValue(label)
                 label
                     .monospacedDigit()
-                    .frame(width: 56, alignment: .trailing)
+                    .frame(width: soundValueWidth, alignment: .trailing)
             }
         }
     }
@@ -116,7 +119,7 @@ private struct StereoSeparationSlider: View {
                 .accessibilityValue(Text(separation, format: .percent))
                 Text(separation, format: .percent)
                     .monospacedDigit()
-                    .frame(width: 40, alignment: .trailing)
+                    .frame(width: soundValueWidth, alignment: .trailing)
             }
         }
     }
