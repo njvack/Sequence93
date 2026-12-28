@@ -20,7 +20,7 @@ nonisolated struct ModuleFileContents: Sendable {
                 url.stopAccessingSecurityScopedResource()
             }
         }
-        let data = try data(at: url)
+        let data = try Data(contentsOf: url)
         let title = try Module(data: data).title.trimmingCharacters(in: .whitespacesAndNewlines)
         return ModuleFileContents(
             contentHash: hash(data),

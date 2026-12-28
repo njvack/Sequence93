@@ -3,9 +3,9 @@ import Observation
 import OSLog
 import SwiftData
 
-/// Records of the files the user has added: who they are (`TrackerFile`), what's
-/// in them (`TrackerFileData`), and where the originals are on this Mac
-/// (`TrackerFileLocal`).
+/// Records of the files the user has added: who they are (`TrackerFile`),
+/// and where they are on this Mac (`TrackerFileLocal`). It can also keep copies
+/// of them in a folder the user picks (`SongFolder`).
 @Observable
 final class TrackLibrary {
     struct ImportResult {
@@ -20,23 +20,144 @@ final class TrackLibrary {
     }
 
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "library")
-    /// Whether to copy songs. When it's off, copies already made are still used.
-    var keepsCopies = true
-    /// The content hashes of songs that have been copied.
-    private(set) var copiedHashes: Set<String> = []
-    /// Bytes in each copy, by content hash. Only those that have been measured.
-    private var copySizes: [String: Int] = [:]
+    private static let folderBookmarkKey = "songFolderBookmark"
+    private static let keepsCopiesKey = "copiesSongsToFolder"
+
+    /// The user's folder, or nil if there isn't one or it can't be found.
+    private(set) var folder: SongFolder?
+    /// Whether the user picked a folder that can't be found now.
+    private(set) var isFolderMissing = false
+    /// Whether songs are copied into the folder. Songs that are in it are found
+    /// there either way.
+    var keepsCopies: Bool {
+        didSet { defaults.set(keepsCopies, forKey: Self.keepsCopiesKey) }
+    }
 
     @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let folderIndexURL: URL
 
-    init(context: ModelContext) {
+    init(context: ModelContext, defaults: UserDefaults, folderIndexURL: URL) {
         self.context = context
-        do {
-            copiedHashes = try fetchCopiedHashes()
-        } catch {
-            Self.logger.error("Couldn't look for copies: \(error)")
+        self.defaults = defaults
+        self.folderIndexURL = folderIndexURL
+        keepsCopies = defaults.object(forKey: Self.keepsCopiesKey) as? Bool ?? true
+    }
+
+    // MARK: - The folder
+
+    /// Opens the folder from last time, if there is one.
+    func openFolder() {
+        guard folder == nil, let bookmark = defaults.data(forKey: Self.folderBookmarkKey) else {
+            return
+        }
+        var isStale = false
+        guard let url = try? URL(
+            resolvingBookmarkData: bookmark,
+            options: [.withSecurityScope, .withoutUI, .withoutMounting],
+            relativeTo: nil,
+            bookmarkDataIsStale: &isStale
+        ) else {
+            isFolderMissing = true
+            return
+        }
+        isFolderMissing = false
+        folder = SongFolder(root: url, indexURL: folderIndexURL)
+        // Keep the old bookmark if this fails: it still resolved.
+        if isStale, let fresh = try? url.bookmarkData(options: .withSecurityScope) {
+            defaults.set(fresh, forKey: Self.folderBookmarkKey)
         }
     }
+
+    /// Uses `url` from now on. Songs in the last folder stay there.
+    func setFolder(_ url: URL) throws {
+        defaults.set(try url.bookmarkData(options: .withSecurityScope), forKey: Self.folderBookmarkKey)
+        folder = SongFolder(root: url, indexURL: folderIndexURL)
+        isFolderMissing = false
+    }
+
+    /// Stops using the folder, and leaves everything in it.
+    func forgetFolder() {
+        defaults.removeObject(forKey: Self.folderBookmarkKey)
+        folder = nil
+        isFolderMissing = false
+    }
+
+    /// Finds out what's in the folder now. If it can't be read, stops using it
+    /// until `openFolder()` finds it again: it may have moved, or be on a disk
+    /// that's ejected.
+    func scanFolder() async {
+        guard let folder else {
+            return
+        }
+        await folder.scan()
+        if !folder.isReachable, self.folder === folder {
+            self.folder = nil
+            isFolderMissing = true
+        }
+    }
+
+    /// Copies `files` into the folder, except those that are there already.
+    /// Returns the ones that can't be found anywhere.
+    func copyToFolder(_ files: [TrackerFile]) async -> [TrackerFile] {
+        guard let folder else {
+            return []
+        }
+        defer { folder.saveIndex() }
+        var missing: [TrackerFile] = []
+        for file in files where !folder.hasSong(file.contentHash) {
+            // Either can change while this is going.
+            guard keepsCopies, self.folder === folder else {
+                return []
+            }
+            // Don't ask the user to connect to a server for this.
+            guard let url = try? originalURL(for: file, options: [.withoutUI, .withoutMounting]) else {
+                missing.append(file)
+                continue
+            }
+            do {
+                guard let data = try await ModuleFileContents.data(at: url, matching: file.contentHash) else {
+                    Self.logger.error("Not copying a file that has changed since it was added")
+                    continue
+                }
+                guard try await folder.add(data, contentHash: file.contentHash, name: file.displayName) else {
+                    // The rest would have to wait too.
+                    return []
+                }
+            } catch {
+                Self.logger.error("Couldn't copy a song: \(error)")
+            }
+        }
+        // Some may have turned up while the others were being copied.
+        return missing.filter { !folder.hasSong($0.contentHash) }
+    }
+
+    /// Moves the copies the app has made to the Trash, except those of songs
+    /// whose originals can't be found or have changed: they may be the only
+    /// ones. Returns how many were left, or nil if it was interrupted.
+    func clearCopies() async throws -> Int? {
+        guard let folder else {
+            return nil
+        }
+        defer { folder.saveIndex() }
+        for hash in Set(folder.copies.map(\.contentHash)) {
+            var original: Data?
+            if let file = try file(for: hash),
+               let url = try? originalURL(for: file, options: [.withoutUI, .withoutMounting]),
+               !folder.contains(url) {
+                original = try? await ModuleFileContents.data(at: url, matching: hash)
+            }
+            guard !keepsCopies, self.folder === folder else {
+                return nil
+            }
+            if original != nil {
+                try folder.trashCopies(of: hash)
+            }
+        }
+        return folder.copies.count
+    }
+
+    // MARK: - Files
 
     /// Adds the modules among `urls` (looking inside folders), or finds the
     /// existing records if they've been added before. Unsupported files are
@@ -51,119 +172,41 @@ final class TrackLibrary {
             do {
                 let contents = try await ModuleFileContents.read(url)
                 result.files.append(try record(contents))
-                // One at a time, so a big folder isn't all in memory at once.
-                if keepsCopies {
-                    try keepCopy(contents.data, hash: contents.contentHash)
-                } else {
-                    save()
-                }
+                await keepCopy(contents, at: url)
             } catch {
                 result.failures.append(.loadFailed(url: url, underlying: error))
             }
         }
+        save()
+        folder?.saveIndex()
         return result
     }
 
-    /// Copies in the originals of songs that were added before the library kept
-    /// copies. Returns the songs whose originals can't be found. They stay in
-    /// the library, and are tried again next time.
-    func copyOriginals() async throws -> [TrackerFile] {
-        var missing: [TrackerFile] = []
-        copiedHashes = try fetchCopiedHashes()
-        let uncopied = try context.fetch(FetchDescriptor<TrackerFile>()).filter { !copiedHashes.contains($0.contentHash) }
-        for file in uncopied {
-            // It can be turned off while this is going.
-            guard keepsCopies else {
-                return []
-            }
-            // Don't ask the user to connect to a server for this.
-            guard let url = try? url(for: file, options: [.withoutUI, .withoutMounting]) else {
-                missing.append(file)
-                continue
-            }
-            do {
-                guard let data = try await ModuleFileContents.data(at: url, matching: file.contentHash) else {
-                    Self.logger.error("Not copying a file that has changed since it was added")
-                    continue
-                }
-                // Or while the file was being read.
-                if keepsCopies {
-                    try keepCopy(data, hash: file.contentHash)
-                }
-            } catch {
-                Self.logger.error("Couldn't copy a file: \(error)")
-            }
-        }
-        // Some may have been added again while the others were being read.
-        return missing.filter { !copiedHashes.contains($0.contentHash) }
-    }
-
-    /// Bytes in all the copies, or nil until `measureCopies()` has run.
-    var copiedBytes: Int? {
-        let sizes = copiedHashes.compactMap { copySizes[$0] }
-        return sizes.count == copiedHashes.count ? sizes.reduce(0, +) : nil
-    }
-
-    /// Finds the size of the copies that weren't made since launch. That means
-    /// reading them, so it's only done when someone wants to know.
-    func measureCopies() async throws {
-        var sizes: [String: Int] = [:]
-        for hash in copiedHashes where copySizes[hash] == nil {
-            try Task.checkCancellation()
-            sizes[hash] = try copy(for: hash)?.data?.count ?? 0
-            // Let the UI in between files.
-            await Task.yield()
-        }
-        copySizes.merge(sizes) { current, _ in current }
-    }
-
-    /// Deletes the copies of songs that can play from their originals. A copy
-    /// is kept if its original can't be found or has changed, because it's the
-    /// only one. Returns how many were kept, or nil if copying was turned back
-    /// on before it finished.
-    func clearCopies() async throws -> Int? {
-        var kept = 0
-        for file in try context.fetch(FetchDescriptor<TrackerFile>()) where copiedHashes.contains(file.contentHash) {
-            let hash = file.contentHash
-            var original: Data?
-            if let url = try? url(for: file, options: [.withoutUI, .withoutMounting]) {
-                original = try? await ModuleFileContents.data(at: url, matching: hash)
-            }
-            guard !keepsCopies else {
-                return nil
-            }
-            guard original != nil else {
-                kept += 1
-                continue
-            }
-            if let copy = try copy(for: hash) {
-                context.delete(copy)
-            }
-            if save() {
-                copiedHashes.remove(hash)
-                copySizes[hash] = nil
-            }
-        }
-        return kept
-    }
-
-    /// The module itself: the library's copy or, if there isn't one, the original.
+    /// The module itself, from the folder or else from where it was added.
     func data(for file: TrackerFile) throws -> Data {
-        let hash = file.contentHash
-        if let data = try copy(for: hash)?.data {
-            return data
+        var folderError: (any Error)?
+        do {
+            if let data = try folder?.data(for: file.contentHash) {
+                return data
+            }
+        } catch {
+            folderError = error
         }
-        let data = try ModuleFileContents.data(at: try url(for: file))
-        // An original that has been changed still plays, but it isn't this song.
-        if keepsCopies, ModuleFileContents.hash(data) == hash {
-            try keepCopy(data, hash: hash)
+        do {
+            return try ModuleFileContents.data(at: try originalURL(for: file))
+        } catch {
+            throw folderError ?? error
         }
-        return data
     }
 
-    /// Where the original of `file` is now. Follows it if it has been moved or
+    /// Where `file` is now: in the folder, or else where it was added.
+    func url(for file: TrackerFile) throws -> URL {
+        try folder?.url(for: file.contentHash) ?? originalURL(for: file)
+    }
+
+    /// Where the file that was added is now. Follows it if it has been moved or
     /// renamed.
-    func url(for file: TrackerFile, options: URL.BookmarkResolutionOptions = []) throws -> URL {
+    func originalURL(for file: TrackerFile, options: URL.BookmarkResolutionOptions = []) throws -> URL {
         guard let local = try local(for: file.contentHash), let bookmark = local.bookmarkData else {
             throw AppError.missingFile(name: file.displayName)
         }
@@ -246,9 +289,7 @@ private extension TrackLibrary {
             context.insert(TrackerFileLocal(contentHash: hash, bookmarkData: contents.bookmark))
         }
 
-        var descriptor = FetchDescriptor<TrackerFile>(predicate: #Predicate { $0.contentHash == hash })
-        descriptor.fetchLimit = 1
-        if let existing = try context.fetch(descriptor).first {
+        if let existing = try file(for: hash) {
             existing.displayName = contents.fileName
             return existing
         }
@@ -257,29 +298,25 @@ private extension TrackLibrary {
         return file
     }
 
-    func fetchCopiedHashes() throws -> Set<String> {
-        var copies = FetchDescriptor<TrackerFileData>()
-        copies.propertiesToFetch = [\.contentHash]
-        return Set(try context.fetch(copies).map(\.contentHash))
-    }
-
-    /// Stores and saves `data`, unless there's already a copy.
-    func keepCopy(_ data: Data, hash: String) throws {
-        if let existing = try copy(for: hash) {
-            if existing.data == nil {
-                existing.data = data
+    /// Puts a song that has just been added in the folder. If that fails it
+    /// plays from where it is, and is copied another time.
+    func keepCopy(_ contents: ModuleFileContents, at url: URL) async {
+        guard let folder else {
+            return
+        }
+        do {
+            if folder.contains(url) {
+                try folder.note(url, contentHash: contents.contentHash)
+            } else if keepsCopies {
+                try await folder.add(contents.data, contentHash: contents.contentHash, name: contents.fileName)
             }
-        } else {
-            context.insert(TrackerFileData(contentHash: hash, data: data))
-        }
-        if save() {
-            copiedHashes.insert(hash)
-            copySizes[hash] = data.count
+        } catch {
+            Self.logger.error("Couldn't copy a song: \(error)")
         }
     }
 
-    func copy(for hash: String) throws -> TrackerFileData? {
-        var descriptor = FetchDescriptor<TrackerFileData>(predicate: #Predicate { $0.contentHash == hash })
+    func file(for hash: String) throws -> TrackerFile? {
+        var descriptor = FetchDescriptor<TrackerFile>(predicate: #Predicate { $0.contentHash == hash })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
     }
@@ -290,14 +327,11 @@ private extension TrackLibrary {
         return try context.fetch(descriptor).first
     }
 
-    @discardableResult
-    func save() -> Bool {
+    func save() {
         do {
             try context.save()
-            return true
         } catch {
             Self.logger.error("Couldn't save the library: \(error)")
-            return false
         }
     }
 }

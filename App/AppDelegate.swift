@@ -21,6 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         spaceBarMonitor.start(action: player.togglePlayPause)
     }
 
+    /// The user may have been changing the songs folder in Finder.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await player.refreshFolder() }
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         Task { await player.open(urls) }
     }

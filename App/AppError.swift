@@ -8,6 +8,9 @@ nonisolated enum AppError: LocalizedError {
     case severalFailed(names: [String])
     /// A file has been deleted or is on a disk that isn't connected.
     case missingFile(name: String)
+    /// A file is in iCloud and hasn't been downloaded to this device.
+    case notDownloaded(name: String)
+    case folderNotUsable(url: URL, underlying: any Error)
     case audioUnavailable(underlying: any Error)
     case playlistNotCreated(name: String, underlying: any Error)
     case exportFailed(name: String, underlying: any Error)
@@ -23,6 +26,10 @@ nonisolated enum AppError: LocalizedError {
             String(localized: "\(names.count) files couldn’t be opened")
         case .missingFile(let name):
             String(localized: "Can’t find “\(name)”")
+        case .notDownloaded(let name):
+            String(localized: "“\(name)” is still downloading")
+        case .folderNotUsable(let url, _):
+            String(localized: "Can’t use the folder “\(url.lastPathComponent)”")
         case .audioUnavailable:
             String(localized: "Can’t play audio")
         case .playlistNotCreated(let name, _):
@@ -38,8 +45,8 @@ nonisolated enum AppError: LocalizedError {
     var fileName: String? {
         switch self {
         case .loadFailed(let url, _), .unsupportedFile(let url): url.lastPathComponent
-        case .missingFile(let name): name
-        case .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
+        case .missingFile(let name), .notDownloaded(let name): name
+        case .folderNotUsable, .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
         }
     }
 
@@ -50,7 +57,7 @@ nonisolated enum AppError: LocalizedError {
     var failureReason: String? {
         switch self {
         case .loadFailed(_, let error), .audioUnavailable(let error), .playlistNotCreated(_, let error),
-             .exportFailed(_, let error):
+             .exportFailed(_, let error), .folderNotUsable(_, let error):
             error.localizedDescription
         case .unsupportedFile:
             String(localized: "This isn’t a file type Sequence93 can play.")
@@ -58,6 +65,8 @@ nonisolated enum AppError: LocalizedError {
             names.prefix(5).joined(separator: "\n") + (names.count > 5 ? "\n…" : "")
         case .missingFile:
             String(localized: "It may have been deleted, or be on a disk that isn’t connected.")
+        case .notDownloaded:
+            String(localized: "Try again in a moment.")
         }
     }
 }

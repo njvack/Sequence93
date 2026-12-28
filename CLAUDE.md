@@ -13,7 +13,7 @@ Transport/                Toolbar, scrubber, loop and sound settings, Settings w
 Inspector/                Song inspector (samples, instruments, message)
 PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
-Persistence/              SwiftData models, VersionedSchema, two-store config, TrackLibrary (import, copies of files, bookmarks, last position)
+Persistence/              SwiftData models, VersionedSchema, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks)
 Design/                   Palette, colors, typography, glass materials
 Sequence93/               Asset catalog
 Sequence93Tests/          Swift Testing unit tests
@@ -31,6 +31,7 @@ The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTK
 
 - `DESIGN.md` — product and architecture design document. Read it before changing UI structure, persistence or the audio pipeline.
 - `docs/style-guide.md` — how we write code: values, file organization, composition, threading, and UI conventions. Read it before writing code; follow it for new code without refactoring old code just to match.
+- `docs/library-folder.md` — what's in the songs folder: layout, file formats and sync rules. Keep it in step with the code.
 - `docs/notes/` — smaller design notes on open problems (e.g. `multichannel-display.md`). Add a note here when a design question is worked through but not yet implemented.
 - OpenMPTKit's `README.md` and `docs/` cover the playback engine, the libopenmpt patches, and tracker concepts (`docs/tracker-primer.md`).
 
@@ -44,7 +45,7 @@ macOS-only. Key features:
 - A persistent unnamed queue, and named playlists
 - Persistent last-played state
 
-Out of MVP scope: CloudKit sync, other operating systems (iOS, tvOS)
+Out of MVP scope: syncing playlists and settings, other operating systems (iOS, tvOS)
 
 ## Architecture
 
@@ -77,13 +78,12 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 
 ### Data Model and Persistence
 - **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store
-- **`TrackerFileData`**: keyed by `contentHash`; the library's own copy of the file, which songs play from — synced store
-- **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData` for the original, last-played subsong/order/row — local store
+- **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played subsong/order/row — local store
 - **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
 - **`VersionedSchema` + `SchemaMigrationPlan`** from day one. Before changing a model, copy its current form into the old schema version (see `SchemaV1`) and add a migration stage, or existing libraries won't open
-- CloudKit sync readiness: all synced properties optional or with defaults
+- Syncing is through the files in the songs folder, not the database: see `docs/library-folder.md`
 
 ### Pattern View
 - Cell format: `C-3 01 1F3` (note / sample / effect) in monospace; note, sample, effect in distinct colors

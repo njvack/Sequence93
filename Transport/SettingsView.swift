@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Settings window: how songs play unless they have their own settings,
-/// and whether the library copies them.
+/// and where the library keeps them.
 struct SettingsView: View {
     let player: QueuePlayer
 

@@ -124,54 +124,11 @@ struct MigrationTests {
         #expect(try context.fetchCount(FetchDescriptor<Playlist>()) == 2)
     }
 
-    /// A library written before it kept copies of files has to keep its queue,
-    /// playlists, unsaved changes, settings and bookmarks, even for songs that
-    /// can't be found, and take copies.
-    @Test func versionSixLibrariesStillOpen() async throws {
-        let folder = try Fixtures.folder()
-        let syncedURL = folder.appending(path: "synced.store")
-        let localURL = folder.appending(path: "local.store")
-        let found = folder.appending(path: "found.mod")
-        // Big enough to be stored outside the database.
-        let sample = [UInt8](repeating: 1, count: 100_000)
-        let foundData = Fixtures.mod(title: "found", loopedSample: sample) + Data(count: 1_000_000)
-        try foundData.write(to: found)
-        try writeVersionSix(synced: syncedURL, local: localURL, found: found)
-
-        do {
-            let container = try openCurrent(synced: syncedURL, local: localURL)
-            #expect(try container.mainContext.fetchCount(FetchDescriptor<TrackerFileData>()) == 0)
-            let missing = try await TrackLibrary(context: container.mainContext).copyOriginals()
-            #expect(missing.map(\.displayName) == ["gone.mod"])
-        }
-        try FileManager.default.removeItem(at: found)
-
-        // Again, to see what was written.
-        let container = try openCurrent(synced: syncedURL, local: localURL)
-        let context = container.mainContext
-        let playlists = try PlaylistStore(context: context, defaults: Fixtures.defaults())
-        #expect(playlists.queue.files.map(\.displayName) == ["found.mod", "gone.mod", "found.mod"])
-        let mine = try #require(playlists.playlists.first)
-        #expect(mine.name == "Mine")
-        #expect(mine.isEdited)
-        #expect(mine.files.map(\.displayName) == ["gone.mod"])
-        mine.revertToSaved()
-        #expect(mine.files.map(\.displayName) == ["gone.mod", "found.mod"])
-
-        let files = playlists.queue.files
-        #expect(files[0].volumeOffset == 3)
-        #expect(files[1].stereoSeparation == 40)
-        let goneLocal = try context.fetch(FetchDescriptor<TrackerFileLocal>()).first { $0.contentHash == "gone" }
-        #expect(goneLocal?.bookmarkData == Data([1, 2, 3]))
-        #expect(goneLocal?.lastPlayedOrder == 7)
-        #expect(try TrackLibrary(context: context).data(for: files[0]) == foundData)
-    }
-
     private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
         try ModelContainer.appContainer(
             synced: ModelConfiguration(
                 "synced",
-                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileData.self]),
+                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
                 url: syncedURL,
                 cloudKitDatabase: .none
             ),
@@ -182,50 +139,6 @@ struct MigrationTests {
                 cloudKitDatabase: .none
             )
         )
-    }
-
-    private func writeVersionSix(synced: URL, local: URL, found: URL) throws {
-        let container = try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
-            configurations: ModelConfiguration(
-                "synced",
-                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
-                url: synced,
-                cloudKitDatabase: .none
-            ),
-            ModelConfiguration(
-                "local",
-                schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
-                url: local,
-                cloudKitDatabase: .none
-            )
-        )
-        let context = container.mainContext
-        let foundHash = ModuleFileContents.hash(try Data(contentsOf: found))
-        let foundFile = TrackerFile(contentHash: foundHash, displayName: "found.mod")
-        foundFile.volumeOffset = 3
-        let goneFile = TrackerFile(contentHash: "gone", displayName: "gone.mod")
-        goneFile.stereoSeparation = 40
-        context.insert(foundFile)
-        context.insert(goneFile)
-
-        let queue = Playlist()
-        let mine = Playlist(name: "Mine")
-        for (playlist, files) in [(queue, [foundFile, goneFile, foundFile]), (mine, [goneFile, foundFile])] {
-            context.insert(playlist)
-            for (position, file) in files.enumerated() {
-                let entry = PlaylistEntry(position: position, trackerFile: file)
-                context.insert(entry)
-                entry.playlist = playlist
-            }
-        }
-        context.insert(PlaylistDraft(playlistIdentifier: mine.identifier, songs: ["gone"]))
-
-        context.insert(TrackerFileLocal(contentHash: foundHash, bookmarkData: try ModuleFileContents.bookmark(for: found)))
-        let goneLocal = TrackerFileLocal(contentHash: "gone", bookmarkData: Data([1, 2, 3]))
-        goneLocal.lastPlayedOrder = 7
-        context.insert(goneLocal)
-        try context.save()
     }
 
     private func writeVersionFive(synced: URL, local: URL) throws {

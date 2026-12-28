@@ -12,6 +12,8 @@ final class QueuePlayer {
     let session: PlayerSession
     let playlists: PlaylistStore
     let order: PlayOrder
+    /// Finds songs' files. Import through this class instead.
+    let library: TrackLibrary
     /// The questions the playlist commands ask.
     let playlistPrompts = PlaylistPrompts()
 
@@ -19,8 +21,7 @@ final class QueuePlayer {
     private(set) var currentFile: TrackerFile?
     /// Whether files are being read before they join a list.
     private(set) var isAdding = false
-    /// Songs with no copy in the library, whose files couldn't be found the
-    /// last time they were needed.
+    /// Files that couldn't be found the last time they were needed.
     private(set) var missingFiles: Set<String> = []
     private(set) var recentURLs: [URL] = []
 
@@ -47,17 +48,6 @@ final class QueuePlayer {
             measureLoudness()
         }
     }
-    /// Whether the library keeps its own copies of songs. Turning it off leaves
-    /// the copies there are.
-    var isCopyingSongs: Bool {
-        didSet {
-            defaults.set(isCopyingSongs, forKey: Self.isCopyingSongsKey)
-            library.keepsCopies = isCopyingSongs
-            if isCopyingSongs, !oldValue {
-                Task { await copyOriginals() }
-            }
-        }
-    }
     /// Whether the toolbar's song settings are open.
     var isShowingSongSettings = false
 
@@ -70,36 +60,39 @@ final class QueuePlayer {
     private static let defaultLoopSettingsKey = "defaultLoopSettings"
     private static let defaultStereoSeparationKey = "defaultStereoSeparation"
     private static let isLevelingVolumeKey = "isLevelingVolume"
-    private static let isCopyingSongsKey = "isCopyingSongs"
 
     /// Measures the songs in the lists, one at a time. Nil when there's nothing to do.
     @ObservationIgnored private(set) var loudnessTask: Task<Void, Never>?
     /// Files that couldn't be measured, so they aren't tried over and over.
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
+    @ObservationIgnored private var isRefreshingFolder = false
+    @ObservationIgnored private var needsFolderRefresh = false
+
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
     /// Held because a `ModelContext` doesn't keep its container alive.
     @ObservationIgnored private let container: ModelContainer
-    @ObservationIgnored private let library: TrackLibrary
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let nowPlaying = NowPlayingCenter()
 
-    init(container: ModelContainer, defaults: UserDefaults = .standard) throws {
+    init(
+        container: ModelContainer,
+        defaults: UserDefaults = .standard,
+        folderIndexURL: URL = .applicationSupportDirectory.appending(path: "folder-index.json")
+    ) throws {
         self.container = container
         let context = container.mainContext
         session = PlayerSession(defaults: defaults)
         playlists = try PlaylistStore(context: context, defaults: defaults)
         order = PlayOrder(playlists: playlists, defaults: defaults)
-        library = TrackLibrary(context: context)
+        library = TrackLibrary(context: context, defaults: defaults, folderIndexURL: folderIndexURL)
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
         defaultStereoSeparation = defaults.object(forKey: Self.defaultStereoSeparationKey) as? Int
             ?? StereoSeparation.standard
         isLevelingVolume = defaults.object(forKey: Self.isLevelingVolumeKey) as? Bool ?? true
-        isCopyingSongs = defaults.object(forKey: Self.isCopyingSongsKey) as? Bool ?? true
-        library.keepsCopies = isCopyingSongs
         session.delegate = self
         applyLooping()
         applyStereoSeparation()
@@ -113,50 +106,9 @@ final class QueuePlayer {
         nowPlaying.start { [weak self] command in
             self?.perform(command)
         }
+        library.openFolder()
         resumeLastSong()
-        Task { await copyOriginals() }
-    }
-
-    /// Gives the library its own copy of songs that were added before it kept
-    /// them, and marks the ones it can't find.
-    func copyOriginals() async {
-        do {
-            missingFiles.formUnion(try await library.copyOriginals().map(\.contentHash))
-        } catch {
-            Self.logger.error("Couldn't look for files to copy: \(error)")
-        }
-    }
-
-    /// Whether the library has its own copy of `file`.
-    func hasCopy(of file: TrackerFile) -> Bool {
-        library.copiedHashes.contains(file.contentHash)
-    }
-
-    /// How many songs the library has its own copies of.
-    var copiedSongCount: Int { library.copiedHashes.count }
-
-    /// How much space the copies take, or nil until `measureCopies()` has run.
-    var copiedBytes: Int? { library.copiedBytes }
-
-    func measureCopies() async {
-        do {
-            try await library.measureCopies()
-        } catch is CancellationError {
-            return
-        } catch {
-            Self.logger.error("Couldn't measure the copies: \(error)")
-        }
-    }
-
-    /// Deletes the copies of songs that can play from their originals. Returns
-    /// how many had to be kept, or nil if it didn't finish.
-    func clearCopies() async -> Int? {
-        do {
-            return try await library.clearCopies()
-        } catch {
-            Self.logger.error("Couldn't clear the copies: \(error)")
-            return nil
-        }
+        Task { await refreshFolder() }
     }
 
     var songTitle: String? {
@@ -221,12 +173,71 @@ final class QueuePlayer {
         recentURLs = []
     }
 
-    /// Shows the original. The song may still play if that's gone.
     func showInFinder(_ file: TrackerFile) {
         do {
             NSWorkspace.shared.activateFileViewerSelecting([try library.url(for: file)])
         } catch {
-            self.error = .missingFile(name: file.displayName)
+            report(error, for: file)
+        }
+    }
+
+    // MARK: - The songs folder
+
+    /// Whether songs are copied into the folder.
+    var isCopyingSongs: Bool {
+        get { library.keepsCopies }
+        set {
+            library.keepsCopies = newValue
+            if newValue {
+                Task { await refreshFolder() }
+            }
+        }
+    }
+
+    func useFolder(_ url: URL) async {
+        do {
+            try library.setFolder(url)
+        } catch {
+            self.error = .folderNotUsable(url: url, underlying: error)
+            return
+        }
+        await refreshFolder()
+    }
+
+    /// Catches up with changes made to the folder in Finder or on other
+    /// devices, then copies in songs from the lists that aren't there yet.
+    func refreshFolder() async {
+        needsFolderRefresh = true
+        guard !isRefreshingFolder else {
+            return
+        }
+        isRefreshingFolder = true
+        while needsFolderRefresh {
+            needsFolderRefresh = false
+            library.openFolder()
+            await library.scanFolder()
+            guard let folder = library.folder else {
+                continue
+            }
+            missingFiles = missingFiles.filter { !folder.hasSong($0) }
+            if library.keepsCopies {
+                let missing = await library.copyToFolder(playlists.all.flatMap(\.files))
+                missingFiles.formUnion(missing.map(\.contentHash))
+            }
+        }
+        isRefreshingFolder = false
+    }
+
+    /// Moves the copies the app has made to the Trash. Returns how many had to
+    /// be kept, or nil if it didn't finish.
+    func clearCopies() async -> Int? {
+        do {
+            return try await library.clearCopies()
+        } catch {
+            if let folder = library.folder {
+                self.error = .folderNotUsable(url: folder.root, underlying: error)
+            }
+            return nil
         }
     }
 
@@ -518,6 +529,10 @@ private extension QueuePlayer {
         applyGain()
         measureLoudness()
         return nil
+    }
+
+    func report(_ error: any Error, for file: TrackerFile) {
+        self.error = failure(error, for: file)
     }
 
     func failure(_ error: any Error, for file: TrackerFile) -> AppError {
