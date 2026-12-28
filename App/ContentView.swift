@@ -2,7 +2,7 @@ import OpenMPTKit
 import SwiftData
 import SwiftUI
 
-/// The main window: queue, pattern view and song inspector.
+/// The main window: playlists, pattern view and song inspector.
 struct ContentView: View {
     let player: QueuePlayer
 
@@ -12,7 +12,7 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            QueueSidebar(player: player)
+            Sidebar(player: player)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 400)
         } detail: {
             VStack(spacing: 0) {
@@ -46,7 +46,7 @@ struct ContentView: View {
                 }
         }
         .navigationTitle(player.songTitle ?? "Sequence93")
-        // Drops on the queue itself land where they're dropped; see QueueSidebar.
+        // Drops on a list of songs land where they're dropped; see SongListView.
         .dropDestination(for: URL.self) { urls, _ in
             Task { await player.open(urls) }
             return !urls.isEmpty
@@ -60,6 +60,7 @@ struct ContentView: View {
         } message: { error in
             Text(error.failureReason ?? "")
         }
+        .playlistPrompts(for: player)
         // The palette in Design/ is dark only.
         .preferredColorScheme(.dark)
     }

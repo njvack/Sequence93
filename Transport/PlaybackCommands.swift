@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// The Playback and Queue menus.
+/// The Playback and Playlist menus.
 struct PlaybackCommands: Commands {
     let player: QueuePlayer
 
@@ -9,8 +9,8 @@ struct PlaybackCommands: Commands {
         CommandMenu("Playback") {
             PlaybackMenu(player: player)
         }
-        CommandMenu("Queue") {
-            QueueMenu(player: player)
+        CommandMenu("Playlist") {
+            PlaylistMenu(player: player)
         }
     }
 }
@@ -24,7 +24,7 @@ private struct PlaybackMenu: View {
     private static let volumeStep = 0.1
 
     var body: some View {
-        @Bindable var queue = player.queue
+        @Bindable var order = player.order
         @Bindable var session = player.session
 
         Button(session.isPlaying ? "Pause" : "Play", action: player.togglePlayPause)
@@ -36,7 +36,7 @@ private struct PlaybackMenu: View {
         Divider()
         Button("Next Song", action: player.playNext)
             .keyboardShortcut(.rightArrow)
-            .disabled(!queue.hasNext)
+            .disabled(!order.hasNext)
         Button("Previous Song", action: player.playPrevious)
             .keyboardShortcut(.leftArrow)
             .disabled(session.info == nil)
@@ -50,8 +50,8 @@ private struct PlaybackMenu: View {
             SubsongPicker(player: player)
         }
         Divider()
-        Toggle("Shuffle", isOn: $queue.isShuffled)
-        Picker("Repeat", selection: Binding(get: { queue.repeatMode }, set: player.setRepeatMode)) {
+        Toggle("Shuffle", isOn: $order.isShuffled)
+        Picker("Repeat", selection: Binding(get: { order.repeatMode }, set: player.setRepeatMode)) {
             Text("Off").tag(RepeatMode.off)
             Text("All").tag(RepeatMode.all)
             Text("One").tag(RepeatMode.one)
@@ -67,16 +67,19 @@ private struct PlaybackMenu: View {
     }
 }
 
-private struct QueueMenu: View {
+/// Acts on the list that the sidebar shows, and its selected songs.
+private struct PlaylistMenu: View {
     let player: QueuePlayer
 
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
-        let queue = player.queue
-        let selected = queue.entries.filter { queue.selection.contains($0.id) }
+        let list = player.playlists.shown
+        let selected = list.entries.filter { list.selection.contains($0.id) }
 
         Button("Play Selected Song") {
             if let entry = selected.first {
-                player.play(entry)
+                player.play(entry, in: list)
             }
         }
         .disabled(selected.count != 1)
@@ -88,16 +91,34 @@ private struct QueueMenu: View {
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(selected.first?.trackerFile == nil && player.currentFile == nil)
         Divider()
-        Button("Move Up", action: queue.moveSelectionUp)
-            .keyboardShortcut(.upArrow)
-            .disabled(!queue.canMoveSelectionUp)
-        Button("Move Down", action: queue.moveSelectionDown)
-            .keyboardShortcut(.downArrow)
-            .disabled(!queue.canMoveSelectionDown)
-        Divider()
-        Button("Remove from Queue") { queue.remove(queue.selection) }
+        Button("Add Files…") {
+            let urls = ModuleFile.chooseWithOpenPanel()
+            Task { await player.add(urls, to: list) }
+        }
+        AddToPlaylistMenu(player: player, files: selected.compactMap(\.trackerFile))
             .disabled(selected.isEmpty)
-        Button("Clear Queue", action: queue.removeAll)
-            .disabled(queue.entries.isEmpty)
+        Button("Move Up", action: list.moveSelectionUp)
+            .keyboardShortcut(.upArrow)
+            .disabled(!list.canMoveSelectionUp)
+        Button("Move Down", action: list.moveSelectionDown)
+            .keyboardShortcut(.downArrow)
+            .disabled(!list.canMoveSelectionDown)
+        Button("Remove Songs") { list.remove(list.selection) }
+            .disabled(selected.isEmpty)
+        Button("Remove All Songs", action: list.removeAll)
+            .disabled(list.entries.isEmpty)
+        Divider()
+        Button("Play Playlist") { player.play(list) }
+            .disabled(list.entries.isEmpty)
+        Button("Rename Playlist…") {
+            openWindow(id: Sequence93App.mainWindowID)
+            player.playlistPrompts.rename(list)
+        }
+        .disabled(list.isQueue)
+        Button("Delete Playlist…") {
+            openWindow(id: Sequence93App.mainWindowID)
+            player.playlistPrompts.delete(list)
+        }
+        .disabled(list.isQueue)
     }
 }

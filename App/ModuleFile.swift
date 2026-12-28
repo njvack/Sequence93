@@ -45,7 +45,7 @@ nonisolated enum ModuleFile {
         panel.allowedContentTypes = contentTypes
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
-        panel.message = String(localized: "Choose modules, or folders of modules, to add to the queue.")
+        panel.message = String(localized: "Choose modules, or folders of modules, to add.")
         guard panel.runModal() == .OK else {
             return []
         }

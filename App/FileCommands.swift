@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// File > Open and Open Recent, and the Help menu.
+/// The File menu's commands for songs and playlists, and the Help menu.
 struct FileCommands: Commands {
     let player: QueuePlayer
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             FileMenu(player: player)
+        }
+        CommandGroup(after: .saveItem) {
+            SaveMenu(player: player)
         }
         CommandGroup(replacing: .help) {
             HelpMenu()
@@ -20,6 +23,12 @@ private struct FileMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        Button("New Playlist…") {
+            // The window asks for the name.
+            openWindow(id: Sequence93App.mainWindowID)
+            player.playlistPrompts.create()
+        }
+        .keyboardShortcut("n")
         Button("Open…") {
             open(ModuleFile.chooseWithOpenPanel())
         }
@@ -41,6 +50,31 @@ private struct FileMenu: View {
         // The window may have been closed while music played.
         openWindow(id: Sequence93App.mainWindowID)
         Task { await player.open(urls) }
+    }
+}
+
+/// Acts on the playlist that the sidebar shows.
+private struct SaveMenu: View {
+    let player: QueuePlayer
+
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let list = player.playlists.shown
+        Divider()
+        Button("Save Playlist", action: list.save)
+            .keyboardShortcut("s")
+            .disabled(!list.isEdited)
+        Button(list.isQueue ? "Save Queue as Playlist…" : "Save Playlist As…") {
+            openWindow(id: Sequence93App.mainWindowID)
+            player.playlistPrompts.saveAs(list)
+        }
+        .keyboardShortcut("s", modifiers: [.command, .shift])
+        .disabled(list.entries.isEmpty)
+        Button("Revert to Saved", action: list.revertToSaved)
+            .disabled(!list.isEdited)
+        Button("Export…") { player.export(list) }
+            .disabled(list.entries.isEmpty)
     }
 }
 

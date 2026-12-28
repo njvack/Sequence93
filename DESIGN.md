@@ -42,7 +42,6 @@ The MVP is a macOS-only, MOD-only player that feels like a real app rather than 
 ### Out (roadmap order)
 
 1. More / richer visualizations
-1. Named playlist management
 1. CloudKit sync
 1. iOS / iPadOS
 1. CarPlay
@@ -83,7 +82,8 @@ Core model types:
   - `bookmark: Data` — security-scoped bookmark for sandbox-compatible file reopening. Device-local; each device stores its own.
   - `displayName: String` — for UI; derived from the file's internal name or filename.
   - `lastPlayedState` — last order/row, volume, etc.
-- **`Playlist`** — ordered list of `TrackerFile` references. MVP uses a single unnamed instance; named playlists are phase 2.
+- **`Playlist`** — ordered list of `TrackerFile` references, as last saved. The unnamed one is the queue. `identifier` is the same on every device.
+- **`PlaylistDraft`** — a named playlist's unsaved changes: its songs' content hashes, in order. It's in the local store, so when syncing arrives only saved changes will sync.
 - **`FileSettings`** *(phase 2)* — per-file compatibility and mixer settings, related to `TrackerFile` by hash.
 
 File identity resolution: bookmark is the primary handle for reopening (it follows the file if it moves); hash detects if the file has been replaced with different content. Path is display-only.
@@ -123,7 +123,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 ```
 
 - **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data. When the main column is too narrow for all of it, the format, BPM and order are left out so the playback buttons stay visible.
-- **Left sidebar**: active playlist. `NavigationSplitView`.
+- **Left sidebar**: the queue and playlists, and below them the songs in the selected one. `NavigationSplitView`.
 - **Main content**: pattern view with channel header strip above pattern rows.
 - **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips". When the pane is wider than 240 points, samples are in two columns, numbered down the first and then the second; narrower, they're in one.
 - **Bottom strip**: visualization.
@@ -187,17 +187,26 @@ Sample position, loop points and increment per voice are already available in `P
 
 ### Playlists
 
-**MVP**: a single persistent unnamed queue. Files added by drag-and-drop from Finder or via file picker.
+**Queue**: a single persistent unnamed list, always there. Files added by drag-and-drop from Finder or via file picker.
 
-- Opening files (File > Open, Finder, the Dock icon, a drop on the window) appends them to the queue. If nothing is playing, the first one plays; otherwise the current song carries on. A drop on the queue itself inserts where it lands. Folders add every module inside them.
+- Opening files (File > Open, Finder, the Dock icon, a drop on the window) appends them to the queue and shows it. If nothing is playing, the first one plays; otherwise the current song carries on. A drop on the songs in the sidebar goes into the list shown, where it lands. Folders add every module inside them.
 - There is no library view.
-- When a song ends, the next one plays. Files that can't be found are skipped and dimmed in the queue.
+- When a song ends, the next one plays. Files that can't be found are skipped and dimmed.
 - Repeat one goes around forever from the song's loop point, whatever its loop settings say.
 - Removing the playing song from the queue doesn't stop it.
 - On launch, the last song is loaded, paused, where it was.
 - For now undo covers the current session only.
 
-**Named playlists** (phase 2): multiple named playlists. **BBEdit-style persistence**: changes (reorders, additions, deletions) persist locally across app launches without an explicit save — closing the app is always safe. "Save" commits changes and syncs them if sync is enabled. "Save As…" duplicates the playlist under a new name. Export as `.m3u`.
+**Named playlists**: multiple named playlists. **BBEdit-style persistence**: changes (reorders, additions, deletions) persist locally across app launches without an explicit save — closing the app is always safe. "Save" commits changes and syncs them if sync is enabled. "Save As…" duplicates the playlist under a new name. Export as `.m3u`.
+
+- The queue is a list like the others, except that it has no name, saves itself and can't be deleted.
+- Playing a song from any list carries on through that list. Looking at or editing another list doesn't change what's playing, and there's no copying into the queue. Edits to the list that's playing take effect right away.
+- Adding files to a playlist doesn't start playing them.
+- "Edited" in the sidebar marks a playlist with unsaved changes. Revert to Saved drops them, and can be undone.
+- Save As makes the new playlist from what's on screen and leaves the original, with any unsaved changes, alone. On the queue it's how to turn the queue into a playlist.
+- Making, renaming and deleting a playlist happen at once, not on Save. Deleting asks first, because it can't be undone. The song that's playing carries on, and playback stops after it.
+- Undoing an edit shows the list it was made in.
+- Exported files have full paths, so they work on this Mac only. There's no import yet: the sandbox doesn't let the app open files just because a playlist names them.
 
 **Playback order**: ordered or shuffled. Repeat-the-list toggle. After playing all tracks, stop unless repeat is on.
 

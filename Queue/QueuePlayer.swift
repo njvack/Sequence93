@@ -4,18 +4,22 @@ import OpenMPTKit
 import OSLog
 import SwiftData
 
-/// Plays the queue. Every control in the app (toolbar, menus, media keys, the
-/// Dock menu) goes through here, and it decides what happens when a song ends.
+/// Plays the queue and the playlists. Every control in the app (toolbar, menus,
+/// media keys, the Dock menu) goes through here, and it decides what happens
+/// when a song ends.
 @Observable
 final class QueuePlayer {
     let session: PlayerSession
-    let queue: PlayQueue
+    let playlists: PlaylistStore
+    let order: PlayOrder
+    /// The questions the playlist commands ask.
+    let playlistPrompts = PlaylistPrompts()
 
-    /// The file that is loaded, whether or not it's still in the queue.
+    /// The file that is loaded, whether or not it's still in a list.
     private(set) var currentFile: TrackerFile?
-    /// Files being read before they join the queue.
+    /// Whether files are being read before they join a list.
     private(set) var isAdding = false
-    /// Queued files that couldn't be found the last time they were needed.
+    /// Files that couldn't be found the last time they were needed.
     private(set) var missingFiles: Set<String> = []
     private(set) var recentURLs: [URL] = []
 
@@ -55,7 +59,7 @@ final class QueuePlayer {
     private static let defaultStereoSeparationKey = "defaultStereoSeparation"
     private static let isLevelingVolumeKey = "isLevelingVolume"
 
-    /// Measures the queue's songs, one at a time. Nil when there's nothing to do.
+    /// Measures the songs in the lists, one at a time. Nil when there's nothing to do.
     @ObservationIgnored private(set) var loudnessTask: Task<Void, Never>?
     /// Files that couldn't be measured, so they aren't tried over and over.
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
@@ -72,7 +76,8 @@ final class QueuePlayer {
         self.container = container
         let context = container.mainContext
         session = PlayerSession(defaults: defaults)
-        queue = try PlayQueue(context: context, defaults: defaults)
+        playlists = try PlaylistStore(context: context, defaults: defaults)
+        order = PlayOrder(playlists: playlists, defaults: defaults)
         library = TrackLibrary(context: context)
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
@@ -110,9 +115,19 @@ final class QueuePlayer {
 
     // MARK: - Adding files
 
-    /// Adds modules (and folders of them) to the queue, at the end unless
-    /// `index` says otherwise. If nothing is playing, plays the first one.
-    func open(_ urls: [URL], at index: Int? = nil) async {
+    /// Opens modules (and folders of them): adds them to the end of the queue
+    /// and shows it. If nothing is playing, plays the first one.
+    func open(_ urls: [URL]) async {
+        guard !urls.isEmpty else {
+            return
+        }
+        playlists.shown = playlists.queue
+        await add(urls, to: playlists.queue)
+    }
+
+    /// Adds modules (and folders of them) to `list`, at the end unless `index`
+    /// says otherwise. Adding to the queue starts it if nothing is playing.
+    func add(_ urls: [URL], to list: SongList, at index: Int? = nil) async {
         guard !urls.isEmpty else {
             return
         }
@@ -127,14 +142,18 @@ final class QueuePlayer {
         }
         missingFiles.subtract(result.files.map(\.contentHash))
 
-        let entries = queue.insert(result.files, at: index)
+        // The playlist may have been deleted while the files were read.
+        guard playlists.list(withID: list.id) != nil else {
+            return
+        }
+        let entries = list.insert(result.files, at: index)
         guard let first = entries.first else {
             return
         }
         noteRecent(urls)
-        queue.selection = Set(entries.map(\.id))
-        if !session.isPlaying {
-            play(first)
+        list.selection = Set(entries.map(\.id))
+        if list.isQueue, !session.isPlaying {
+            play(first, in: list)
         }
         measureLoudness()
     }
@@ -152,13 +171,62 @@ final class QueuePlayer {
         }
     }
 
+    // MARK: - Playlists
+
+    /// Does what the naming prompt was for.
+    func finishNaming() {
+        let name = playlistPrompts.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            return
+        }
+        switch playlistPrompts.naming {
+        case .rename(let list):
+            playlists.rename(list, to: name)
+        case .create(let files):
+            do {
+                try playlists.create(named: name, files: files)
+            } catch {
+                self.error = .playlistNotCreated(name: name, underlying: error)
+            }
+        }
+    }
+
+    /// Asks where to put it, then exports `list`.
+    func export(_ list: SongList) {
+        if let url = M3UPlaylist.chooseWithSavePanel(name: list.title) {
+            export(list, to: url)
+        }
+    }
+
+    /// Writes `list` as an M3U file that other players can open.
+    func export(_ list: SongList, to url: URL) {
+        var songs: [M3UPlaylist.Song] = []
+        var missing: [String] = []
+        for entry in list.entries {
+            guard let file = entry.trackerFile, let fileURL = try? library.url(for: file) else {
+                missing.append(entry.trackerFile?.displayName ?? "")
+                continue
+            }
+            songs.append(M3UPlaylist.Song(title: file.moduleTitle ?? file.displayName, url: fileURL))
+        }
+        do {
+            try Data(M3UPlaylist.text(for: songs).utf8).write(to: url)
+        } catch {
+            self.error = .exportFailed(name: list.title, underlying: error)
+            return
+        }
+        if !missing.isEmpty {
+            error = .exportIncomplete(names: missing)
+        }
+    }
+
     // MARK: - Transport
 
-    var canPlay: Bool { session.info != nil || !queue.entries.isEmpty }
+    var canPlay: Bool { session.info != nil || order.current != nil || !playlists.shown.entries.isEmpty }
 
-    /// Plays `entry` from the beginning.
-    func play(_ entry: PlaylistEntry) {
-        if let error = load(entry) {
+    /// Plays `entry` from the beginning, and carries on through `list`.
+    func play(_ entry: SongEntry, in list: SongList) {
+        if let error = load(entry, in: list) {
             self.error = error
             return
         }
@@ -168,9 +236,19 @@ final class QueuePlayer {
     func play() {
         if session.info != nil {
             startPlaying()
-        } else if let entry = queue.current ?? queue.entries.first {
-            play(entry)
+        } else if let entry = order.current {
+            play(entry, in: order.list)
+        } else {
+            play(playlists.shown)
         }
+    }
+
+    /// Plays `list` from the top, or from anywhere if shuffled.
+    func play(_ list: SongList) {
+        guard let entry = order.isShuffled ? list.entries.randomElement() : list.entries.first else {
+            return
+        }
+        play(entry, in: list)
     }
 
     func pause() {
@@ -201,11 +279,11 @@ final class QueuePlayer {
     /// Restarts this song, or goes to the previous one if it only just started.
     func playPrevious() {
         let wasPlaying = session.isPlaying
-        guard session.elapsedSeconds < Self.restartThreshold, let entry = queue.takeEntryBeforeCurrent() else {
+        guard session.elapsedSeconds < Self.restartThreshold, let entry = order.takeEntryBeforeCurrent() else {
             seek(toSeconds: 0)
             return
         }
-        if let error = load(entry, isGoingBack: true) {
+        if let error = load(entry, in: order.list, isGoingBack: true) {
             self.error = error
         } else if wasPlaying {
             startPlaying()
@@ -233,7 +311,7 @@ final class QueuePlayer {
     }
 
     func setRepeatMode(_ mode: RepeatMode) {
-        queue.repeatMode = mode
+        order.repeatMode = mode
         applyLooping()
     }
 
@@ -301,7 +379,7 @@ final class QueuePlayer {
 
 extension QueuePlayer: PlayerSessionDelegate {
     func playerSessionDidFinishSong(_ session: PlayerSession) {
-        if queue.repeatMode == .one {
+        if order.repeatMode == .one {
             // Only a subsong with nowhere to loop to gets here.
             seek(toSeconds: 0)
         } else {
@@ -339,18 +417,18 @@ private extension QueuePlayer {
     /// Moves on to the next song that loads, skipping any that don't. Stops if
     /// there isn't one.
     func advance(playing: Bool) {
-        // Bounded, so a repeating queue of missing files doesn't go round forever.
-        for _ in queue.entries {
-            guard let entry = queue.entryAfterCurrent() else {
+        // Bounded, so a repeating list of missing files doesn't go round forever.
+        for _ in order.list.entries {
+            guard let entry = order.entryAfterCurrent() else {
                 break
             }
-            if queue.isPassComplete {
-                queue.startNewPass()
+            if order.isPassComplete {
+                order.startNewPass()
             }
-            if let error = load(entry) {
+            if let error = load(entry, in: order.list) {
                 Self.logger.error("Skipped a song: \(error)")
                 // Step past it.
-                queue.setCurrent(entry)
+                order.setCurrent(entry, in: order.list)
                 continue
             }
             if playing {
@@ -358,13 +436,13 @@ private extension QueuePlayer {
             }
             return
         }
-        queue.startNewPass()
+        order.startNewPass()
         stop()
     }
 
     /// Loads `entry`, stopped at the beginning. On failure, returns why and
     /// leaves the current song alone.
-    func load(_ entry: PlaylistEntry, isGoingBack: Bool = false) -> AppError? {
+    func load(_ entry: SongEntry, in list: SongList, isGoingBack: Bool = false) -> AppError? {
         guard let file = entry.trackerFile else {
             return .missingFile(name: "")
         }
@@ -375,7 +453,7 @@ private extension QueuePlayer {
         }
         missingFiles.remove(file.contentHash)
         currentFile = file
-        queue.setCurrent(entry, isGoingBack: isGoingBack)
+        order.setCurrent(entry, in: list, isGoingBack: isGoingBack)
         applyLooping()
         applyStereoSeparation()
         applyGain()
@@ -402,14 +480,14 @@ private extension QueuePlayer {
         return appError
     }
 
-    /// A file that's gone is not an error here; the queue just starts empty.
+    /// A file that's gone is not an error here; nothing is loaded then.
     func resumeLastSong() {
-        guard session.info == nil, let entry = queue.current, let file = entry.trackerFile else {
+        guard session.info == nil, let entry = order.current, let file = entry.trackerFile else {
             return
         }
         // Read before loading, which starts from the top.
         let position = library.lastPosition(in: file)
-        guard load(entry) == nil else {
+        guard load(entry, in: order.list) == nil else {
             return
         }
         guard let position else {
@@ -426,7 +504,7 @@ private extension QueuePlayer {
     /// Repeating one song goes around from its loop point, so it's seamless.
     /// It wins over the loop settings.
     func applyLooping() {
-        session.looping = queue.repeatMode == .one ? .forever : looping(for: songLoopSettings)
+        session.looping = order.repeatMode == .one ? .forever : looping(for: songLoopSettings)
         updateNowPlaying()
     }
 
@@ -439,7 +517,8 @@ private extension QueuePlayer {
         session.gain = leveling + Double(songVolumeOffset)
     }
 
-    /// Measures every song in the queue that hasn't been, the loaded one first.
+    /// Measures every song that hasn't been: the loaded one first, then the rest
+    /// of the list that's playing, then the other lists.
     /// Doing them ahead of time means a song doesn't change volume after it
     /// starts. Each file is only ever measured once.
     func measureLoudness() {
@@ -470,7 +549,10 @@ private extension QueuePlayer {
         if let currentFile, isUnmeasured(currentFile) {
             return currentFile
         }
-        return queue.entries.lazy.compactMap(\.trackerFile).first(where: isUnmeasured)
+        return ([order.list] + playlists.all).lazy
+            .flatMap(\.entries)
+            .compactMap(\.trackerFile)
+            .first(where: isUnmeasured)
     }
 
     func saveDefaultLoopSettings() {

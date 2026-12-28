@@ -8,8 +8,8 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 Sequence93.xcodeproj/     Xcode project (repo root is the project root)
 App/                      App entry point, AppDelegate (Finder opens, Dock menu), ContentView, file commands, errors
 Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state), loudness measurement
-Queue/                    PlayQueue (contents and order), QueuePlayer (plays it; every control goes through here), sidebar
-Transport/                Toolbar, scrubber, loop and sound settings, Settings window, subsong picker, Playback and Queue menus, media keys, order navigation
+Queue/                    PlaylistStore (the queue and named playlists), SongList (one list and its edits), PlayOrder (what plays next), QueuePlayer (every control goes through here), sidebar
+Transport/                Toolbar, scrubber, loop and sound settings, Settings window, subsong picker, Playback and Playlist menus, media keys, order navigation
 Inspector/                Song inspector (samples, instruments, message)
 PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
@@ -41,10 +41,10 @@ macOS-only. Key features:
 - Play, pause, stop, order navigation
 - Pattern view with scrolling playhead
 - Per-channel oscilloscope visualizations
-- Single persistent unnamed queue
+- A persistent unnamed queue, and named playlists
 - Persistent last-played state
 
-Out of MVP scope: Named playlists, CloudKit sync, other operating systems (iOS, tvOS)
+Out of MVP scope: CloudKit sync, other operating systems (iOS, tvOS)
 
 ## Architecture
 
@@ -61,7 +61,7 @@ Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes
 
 In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
 
-`Queue/QueuePlayer.swift` sits above that: it owns the session and the `PlayQueue`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
+`Queue/QueuePlayer.swift` sits above that: it owns the session, the `PlaylistStore` and the `PlayOrder`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
 
 ### UI
 - **SwiftUI** throughout; `NSViewRepresentable` escape hatches where precise per-frame drawing is needed (pattern grid is currently an `NSView`)
@@ -78,7 +78,8 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 ### Data Model and Persistence
 - **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store
 - **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played subsong/order/row — local store
-- **`Playlist`** / **`PlaylistEntry`**: ordered via explicit `position: Int`; MVP = single unnamed instance
+- **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
+- **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
 - **`VersionedSchema` + `SchemaMigrationPlan`** from day one. Before changing a model, copy its current form into the old schema version (see `SchemaV1`) and add a migration stage, or existing libraries won't open
 - CloudKit sync readiness: all synced properties optional or with defaults

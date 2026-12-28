@@ -48,7 +48,7 @@ struct LoudnessTests {
         player.pause()
         await player.loudnessTask?.value
 
-        #expect(player.queue.entries.allSatisfy { $0.trackerFile?.loudness != nil })
+        #expect(player.playlists.queue.entries.allSatisfy { $0.trackerFile?.loudness != nil })
         let leveling = try #require(player.currentFile?.loudness?.levelingGain)
         #expect(leveling != 0)
         #expect(player.session.gain == leveling)

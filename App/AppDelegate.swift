@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isEnabled: player.canPlay,
             to: menu
         )
-        addItem(String(localized: "Next Song"), #selector(playNext), isEnabled: player.queue.hasNext, to: menu)
+        addItem(String(localized: "Next Song"), #selector(playNext), isEnabled: player.order.hasNext, to: menu)
         addItem(
             String(localized: "Previous Song"),
             #selector(playPrevious),
