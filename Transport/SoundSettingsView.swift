@@ -1,35 +1,31 @@
 import SwiftUI
 
-/// The toolbar popover: how the loaded song sounds.
-struct SongSoundSettingsView: View {
+/// Rows for the Song Settings popover: how the loaded song sounds.
+struct SongSoundSettingsRows: View {
     let player: QueuePlayer
 
     var body: some View {
-        Form {
-            Picker("Stereo:", selection: hasOwnSeparation) {
-                Text("Default").tag(false)
-                Text("Just This Song").tag(true)
-            }
-            .pickerStyle(.segmented)
-            if let separation = player.songStereoSeparation {
-                StereoSeparationSlider(separation: Binding(
-                    get: { separation },
-                    set: { player.songStereoSeparation = $0 }
-                ))
-            } else {
-                LabeledContent("Separation:") {
-                    Text(player.defaultStereoSeparation, format: .percent)
-                        .monospacedDigit()
-                }
-                ChangeDefaultButton(tab: .sound)
-            }
-            VolumeOffsetSlider(offset: Binding(
-                get: { player.songVolumeOffset },
-                set: { player.songVolumeOffset = $0 }
-            ))
+        Picker("Stereo:", selection: hasOwnSeparation) {
+            Text("Default").tag(false)
+            Text("Just This Song").tag(true)
         }
-        .padding()
-        .frame(width: 380)
+        .pickerStyle(.segmented)
+        if let separation = player.songStereoSeparation {
+            StereoSeparationSlider(separation: Binding(
+                get: { separation },
+                set: { player.songStereoSeparation = $0 }
+            ))
+        } else {
+            LabeledContent("Separation:") {
+                Text(player.defaultStereoSeparation, format: .percent)
+                    .monospacedDigit()
+            }
+            ChangeDefaultButton(tab: .sound)
+        }
+        VolumeOffsetSlider(offset: Binding(
+            get: { player.songVolumeOffset },
+            set: { player.songVolumeOffset = $0 }
+        ))
     }
 
     private var hasOwnSeparation: Binding<Bool> {
@@ -50,7 +46,7 @@ struct DefaultSoundSettingsView: View {
         Form {
             Toggle("Play songs at similar volumes", isOn: $player.isLevelingVolume)
             StereoSeparationSlider(separation: $player.defaultStereoSeparation)
-            Text("Many older songs put each channel all the way to the left or right, which can be tiring on headphones. At 100%, songs play as they were written. You can change any song from the Sound button in the toolbar.")
+            Text("Many older songs put each channel all the way to the left or right, which can be tiring on headphones. At 100%, songs play as they were written. You can change any song from the Song Settings button in the toolbar.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

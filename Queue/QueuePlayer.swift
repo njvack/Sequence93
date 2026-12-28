@@ -26,8 +26,6 @@ final class QueuePlayer {
             applyLooping()
         }
     }
-    /// Whether the toolbar's loop settings are open.
-    var isShowingLoopSettings = false
 
     /// Stereo separation in percent for songs that don't have their own.
     var defaultStereoSeparation: Int {
@@ -44,8 +42,8 @@ final class QueuePlayer {
             measureLoudness()
         }
     }
-    /// Whether the toolbar's sound settings are open.
-    var isShowingSoundSettings = false
+    /// Whether the toolbar's song settings are open.
+    var isShowingSongSettings = false
 
     /// The most recent failure, for the UI to show. Set it to nil to dismiss.
     var error: AppError?
