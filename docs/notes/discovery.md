@@ -90,7 +90,22 @@ Two of these are special to modules:
 - **Shared samples.** Songs that use the same unusual sample often share a scene, a friend or a taste. Common sample disks like ST-01 are everywhere, so a match should count for more when the sample is rare.
 - **Greetings.** Authors name the people they admire in the sample text, which is a hand-written recommendation list. Matching handles to authors will be messy.
 
-For whole-sound similarity, a pretrained audio model could turn each song into a list of numbers to compare. Licenses vary: Essentia's models are non-commercial, while LAION-CLAP's weights are labeled CC0 on Hugging Face. Check the original release before using either. Such models learned from recorded music, so how well they handle a four-channel MOD is an open question.
+## Comparing whole songs as vectors
+
+A vector here is a list of numbers that describes a song, made so that similar songs end up close together. "More like this" then means finding the nearest neighbours. There are three ways to make one:
+
+| Made from | How | Strength | Weakness |
+| --- | --- | --- | --- |
+| Measurements | Take what's in the table above (tempo, density, brightness, effect use, how chip-like the samples are) and scale it so everything counts equally | Cheap, needs no model, and can say why two songs match | Knows only what we choose to measure |
+| Rendered audio | Run it through a pretrained music model such as CLAP or MuQ-MuLan | Picks up things we wouldn't think to measure. These two also link text to music, so "dreamy, slow, melodic" could be a search | Slower, can't explain itself, and learned mostly from ordinary recordings, so chiptunes may confuse it |
+| Notes | Convert the patterns for a model such as [CLaMP 3](https://arxiv.org/html/2502.10362v3), which reads written music | Compares melody and harmony, whatever the instruments | The most work, and the tuning problem above applies |
+
+[A 2026 study](https://arxiv.org/html/2601.19109v1) reports that CLAP and MuQ-MuLan match people's judgement of music similarity reasonably well without extra training. We'd still have to test them on modules.
+
+- **Compare parts of a song.** We can render channels separately, so we could match just the bass lines or just the drums.
+- **Learn from likes.** With a few dozen liked songs, a small model could learn which regions someone enjoys. Averaging the likes would work worse, because people like several different kinds of music.
+- **Size is no problem.** Vectors for 250,000 songs, at 512 numbers each, take about half a gigabyte. A Mac can search that directly.
+- **Licenses vary.** Essentia's models are non-commercial, while LAION-CLAP's weights are labeled CC0 on Hugging Face. We haven't checked MuQ-MuLan or CLaMP 3. Check the original release before using any of them.
 
 ## Ways to suggest songs
 
@@ -145,11 +160,11 @@ Look up Nate's own modules in songdb, then list unheard songs from the same auth
 
 ### 2. Does "sounds similar" find songs worth hearing?
 
-Measure a few thousand modules with OpenMPTKit: tempo, note density, effect use, sample character and shared samples. Nate picks five favourites and gets a shuffled list of 20 songs: 10 close matches and 10 random ones of the same format. He rates them without knowing which is which.
+Make two sets of vectors for a few thousand modules: one from measurements taken with OpenMPTKit, one from a pretrained audio model. Nate picks five favourites and gets a shuffled list of 30 songs: 10 close matches from each set, and 10 random songs of the same format. Nate rates them without knowing which is which.
 
 - **Needs:** modules from the torrents. Nate is leaning towards the whole Mod Archive (about 52 GiB up to 2022). The scripts can be built on one year's torrent while the rest downloads.
-- **Tells us:** whether measurements beat chance, and how long a full archive would take to process.
-- **Worth continuing if:** Nate keeps clearly more of the matches than of the random songs. With 20 songs this is a hint, not proof.
+- **Tells us:** whether either kind of vector beats chance, whether the audio model is worth its extra cost, and how long a full archive would take to process.
+- **Worth continuing if:** Nate keeps clearly more of the matches than of the random songs. With 30 songs this is a hint, not proof.
 
 The first is cheaper, and its suggestions give the second something better than chance to beat. The second is closer to the real goal.
 
