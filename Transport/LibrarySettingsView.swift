@@ -30,10 +30,10 @@ struct LibrarySettingsView: View {
             explanation("\(Image(systemName: SongRow.inFolderSymbol)) marks songs that are in the folder.")
             if let folder = player.library.folder {
                 LabeledContent("Space used:") {
-                    Text("\(folder.size, format: .byteCount(style: .file)) for ^[\(folder.songs.count) song](inflect: true)")
+                    Text("\(folder.size, format: .byteCount(style: .file)) for ^[\(folder.songCount) song](inflect: true)")
                 }
-                if folder.pendingCount > 0 {
-                    explanation("Waiting for ^[\(folder.pendingCount) file](inflect: true) to download.")
+                if !folder.unidentified.isEmpty {
+                    explanation("^[\(folder.unidentified.count) more file](inflect: true) not downloaded to this Mac.")
                 }
                 if !player.isCopyingSongs {
                     clearButton(for: folder)

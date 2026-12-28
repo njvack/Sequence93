@@ -517,11 +517,13 @@ private extension QueuePlayer {
             return .missingFile(name: "")
         }
         do {
-            try session.load(try library.data(for: file))
+            try session.load(try library.data(for: file, downloads: true))
         } catch {
             return failure(error, for: file)
         }
         missingFiles.remove(file.contentHash)
+        // It may only have been waiting for its download.
+        unmeasurableFiles.remove(file.contentHash)
         currentFile = file
         order.setCurrent(entry, in: list, isGoingBack: isGoingBack)
         applyLooping()
@@ -587,8 +589,9 @@ private extension QueuePlayer {
         session.gain = leveling + Double(songVolumeOffset)
     }
 
-    /// Measures every song that hasn't been: the loaded one first, then the rest
-    /// of the list that's playing, then the other lists.
+    /// Measures songs that haven't been: the loaded one first, then the rest of
+    /// the list that's playing, then the queue. Not the other playlists, because
+    /// measuring means playing the whole song and there can be thousands.
     /// Doing them ahead of time means a song doesn't change volume after it
     /// starts. Each file is only ever measured once.
     func measureLoudness() {
@@ -598,7 +601,7 @@ private extension QueuePlayer {
         loudnessTask = Task(priority: .utility) {
             while isLevelingVolume, let file = nextUnmeasuredFile {
                 do {
-                    let loudness = try await Loudness.measure(try library.data(for: file))
+                    let loudness = try await Loudness.measure(try library.data(for: file, downloads: false))
                     library.setLoudness(loudness, in: file)
                     if file === currentFile {
                         applyGain()
@@ -619,7 +622,7 @@ private extension QueuePlayer {
         if let currentFile, isUnmeasured(currentFile) {
             return currentFile
         }
-        return ([order.list] + playlists.all).lazy
+        return [order.list, playlists.queue].lazy
             .flatMap(\.entries)
             .compactMap(\.trackerFile)
             .first(where: isUnmeasured)

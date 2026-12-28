@@ -120,10 +120,7 @@ final class TrackLibrary {
                     Self.logger.error("Not copying a file that has changed since it was added")
                     continue
                 }
-                guard try await folder.add(data, contentHash: file.contentHash, name: file.displayName) else {
-                    // The rest would have to wait too.
-                    return []
-                }
+                try await folder.add(data, contentHash: file.contentHash, name: file.displayName)
             } catch {
                 Self.logger.error("Couldn't copy a song: \(error)")
             }
@@ -140,7 +137,7 @@ final class TrackLibrary {
             return nil
         }
         defer { folder.saveIndex() }
-        for hash in Set(folder.copies.map(\.contentHash)) {
+        for (hash, songs) in Dictionary(grouping: folder.copies, by: \.contentHash) {
             var original: Data?
             if let file = try file(for: hash),
                let url = try? originalURL(for: file, options: [.withoutUI, .withoutMounting]),
@@ -151,7 +148,7 @@ final class TrackLibrary {
                 return nil
             }
             if original != nil {
-                try folder.trashCopies(of: hash)
+                try songs.forEach(folder.trash)
             }
         }
         return folder.copies.count
@@ -182,11 +179,13 @@ final class TrackLibrary {
         return result
     }
 
-    /// The module itself, from the folder or else from where it was added.
-    func data(for file: TrackerFile) throws -> Data {
+    /// The module itself, from the folder or else from where it was added. If
+    /// it's in the folder but not on this Mac, throws, after asking for it to be
+    /// downloaded if `downloads` is true.
+    func data(for file: TrackerFile, downloads: Bool) throws -> Data {
         var folderError: (any Error)?
         do {
-            if let data = try folder?.data(for: file.contentHash) {
+            if let data = try folder?.data(for: file.contentHash, downloads: downloads) {
                 return data
             }
         } catch {

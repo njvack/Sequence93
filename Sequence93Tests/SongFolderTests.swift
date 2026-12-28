@@ -108,7 +108,7 @@ struct SongFolderTests {
         player.playNext()
 
         #expect(player.songTitle == "two")
-        #expect(player.library.folder?.songs.count == 2)
+        #expect(player.library.folder?.songCount == 2)
     }
 
     /// A file that has been changed is a different song, and must not be played

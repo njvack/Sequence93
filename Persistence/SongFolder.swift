@@ -21,16 +21,16 @@ final class SongFolder {
     nonisolated static let songsFolderName = "Songs"
 
     let root: URL
-    private(set) var songs: [Song] {
-        didSet { pathsByHash = Self.pathsByHash(songs) }
-    }
-    /// Files that haven't been downloaded to this Mac, so we don't know yet
-    /// which songs they are.
-    private(set) var pendingCount = 0
+    /// Files that haven't been downloaded to this Mac, so we don't know which
+    /// songs they are.
+    private(set) var unidentified: [Song] = []
     /// False while the folder can't be read, such as when its disk is ejected.
     private(set) var isReachable = true
 
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "folder")
+    /// Changed one by one while songs are copied in, because rebuilding them
+    /// each time would be slow with thousands of songs.
+    private var songsByPath: [String: Song]
     private var pathsByHash: [String: String]
     /// Remembers what's in each file, so that only new and changed ones have to
     /// be read. It's only a cache; without it, everything is read again.
@@ -49,7 +49,7 @@ final class SongFolder {
         self.indexURL = indexURL
         let index = (try? Data(contentsOf: indexURL)).flatMap { try? JSONDecoder().decode(Index.self, from: $0) }
         let songs = index?.root == root.path ? index?.songs ?? [] : []
-        self.songs = songs
+        songsByPath = Self.songsByPath(songs)
         pathsByHash = Self.pathsByHash(songs)
     }
 
@@ -59,8 +59,10 @@ final class SongFolder {
         }
     }
 
+    var songCount: Int { songsByPath.count }
+
     /// Bytes in all the songs.
-    var size: Int { songs.reduce(0) { $0 + $1.size } }
+    var size: Int { songsByPath.values.reduce(0) { $0 + $1.size } }
 
     func hasSong(_ contentHash: String) -> Bool {
         pathsByHash[contentHash] != nil
@@ -75,14 +77,16 @@ final class SongFolder {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    /// The song's data, or nil if it isn't here any more. Throws rather than
-    /// waits if it has to be downloaded first.
-    func data(for contentHash: String) throws -> Data? {
+    /// The song's data, or nil if it isn't here any more. If it's not on this
+    /// Mac, throws rather than waits, after asking for it if `downloads` is true.
+    func data(for contentHash: String, downloads: Bool) throws -> Data? {
         guard let url = url(for: contentHash) else {
             return nil
         }
         guard FolderScan.isDownloaded(url) else {
-            try FileManager.default.startDownloadingUbiquitousItem(at: url)
+            if downloads {
+                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+            }
             throw AppError.notDownloaded(name: url.lastPathComponent)
         }
         let data = try Data(contentsOf: url)
@@ -102,17 +106,16 @@ final class SongFolder {
         let task = Task {
             addedDuringScan = []
             do {
-                let known = Dictionary(songs.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-                let scan = try await FolderScan.scan(root, known: known)
-                let added = Set(addedDuringScan.map(\.path))
-                let found = scan.songs.filter { !added.contains($0.path) } + addedDuringScan
-                if found != songs {
-                    songs = found
+                let scan = try await FolderScan.scan(root, known: songsByPath)
+                let found = Self.songsByPath(scan.songs + addedDuringScan)
+                if found != songsByPath {
+                    songsByPath = found
+                    pathsByHash = Self.pathsByHash(found.values)
+                    saveIndex()
                 }
-                pendingCount = scan.pendingCount
+                unidentified = scan.unidentified
                 isReachable = true
                 hasScanned = true
-                saveIndex()
             } catch {
                 // Keep what we knew. It may only be a disk that's ejected.
                 Self.logger.error("Couldn't read the folder: \(error)")
@@ -125,8 +128,8 @@ final class SongFolder {
     }
 
     /// Writes a song into the folder, unless it's in there already. Returns
-    /// false if it has to wait: until everything has been downloaded, there's no
-    /// telling whether it's there. Call `saveIndex()` after adding some.
+    /// false if it has to wait because a file of the same size, which could be
+    /// this song, hasn't been downloaded. Call `saveIndex()` after adding some.
     @discardableResult
     func add(_ data: Data, contentHash: String, name: String) async throws -> Bool {
         if !hasScanned {
@@ -135,7 +138,14 @@ final class SongFolder {
         if hasSong(contentHash) {
             return true
         }
-        guard isReachable, pendingCount == 0, adding.insert(contentHash).inserted else {
+        let candidates = unidentified.filter { $0.size == data.count }
+        guard candidates.isEmpty else {
+            for candidate in candidates {
+                try FileManager.default.startDownloadingUbiquitousItem(at: root.appending(path: candidate.path))
+            }
+            return false
+        }
+        guard isReachable, adding.insert(contentHash).inserted else {
             return false
         }
         defer { adding.remove(contentHash) }
@@ -149,22 +159,23 @@ final class SongFolder {
         include(try FolderScan.song(at: path, in: root, contentHash: contentHash))
     }
 
-    /// Moves the copies of a song that the app would have made to the Trash,
-    /// leaving any the user has put elsewhere in the folder.
-    func trashCopies(of contentHash: String) throws {
-        for song in songs where song.contentHash == contentHash && Self.isInSongsFolder(song) {
-            try FileManager.default.trashItem(at: root.appending(path: song.path), resultingItemURL: nil)
-            songs.removeAll { $0.path == song.path }
+    func trash(_ song: Song) throws {
+        try FileManager.default.trashItem(at: root.appending(path: song.path), resultingItemURL: nil)
+        songsByPath[song.path] = nil
+        if pathsByHash[song.contentHash] == song.path {
+            // There may be another file of it.
+            pathsByHash[song.contentHash] = songsByPath.values.first { $0.contentHash == song.contentHash }?.path
         }
     }
 
-    /// Songs in the subfolder that the app copies to.
-    var copies: [Song] { songs.filter(Self.isInSongsFolder) }
+    /// Songs in the subfolder that the app copies to. The user can have put
+    /// others elsewhere in the folder.
+    var copies: [Song] { songsByPath.values.filter { $0.path.hasPrefix(Self.songsFolderName + "/") } }
 
     func saveIndex() {
         do {
             try FileManager.default.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Index(root: root.path, songs: songs)).write(to: indexURL, options: .atomic)
+            try JSONEncoder().encode(Index(root: root.path, songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
         } catch {
             Self.logger.error("Couldn't save the folder's index: \(error)")
         }
@@ -192,17 +203,17 @@ private extension SongFolder {
         let songs: [Song]
     }
 
-    static func pathsByHash(_ songs: [Song]) -> [String: String] {
-        Dictionary(songs.map { ($0.contentHash, $0.path) }, uniquingKeysWith: { first, _ in first })
+    static func songsByPath(_ songs: [Song]) -> [String: Song] {
+        Dictionary(songs.map { ($0.path, $0) }, uniquingKeysWith: { _, last in last })
     }
 
-    static func isInSongsFolder(_ song: Song) -> Bool {
-        song.path.hasPrefix(songsFolderName + "/")
+    static func pathsByHash(_ songs: some Sequence<Song>) -> [String: String] {
+        Dictionary(songs.map { ($0.contentHash, $0.path) }, uniquingKeysWith: { min($0, $1) })
     }
 
     func include(_ song: Song) {
-        songs.removeAll { $0.path == song.path }
-        songs.append(song)
+        songsByPath[song.path] = song
+        pathsByHash[song.contentHash] = song.path
         addedDuringScan.append(song)
     }
 }

@@ -4,23 +4,20 @@ import Foundation
 /// there can be thousands and the folder may be on a slow disk.
 nonisolated struct FolderScan: Sendable {
     let songs: [SongFolder.Song]
-    /// Files that haven't been downloaded, so their contents aren't known.
-    let pendingCount: Int
-
-    /// Files bigger than this aren't downloaded just to see what they are. Some
-    /// video cameras name their files .mod too.
-    private static let maxDownloadSize = 64_000_000
+    /// Files that haven't been downloaded, so their contents aren't known. They
+    /// have no hash.
+    let unidentified: [SongFolder.Song]
 
     /// Lists the modules in `root`, reading only those that aren't in `known`
-    /// (by path) or have changed since. Asks for files that aren't on this Mac
-    /// to be downloaded.
+    /// (by path) or have changed since. Never downloads a file just to see
+    /// what it is.
     @concurrent
     static func scan(_ root: URL, known: [String: SongFolder.Song]) async throws -> FolderScan {
         guard try root.checkResourceIsReachable(), let enumerator = FileManager.default.enumerator(atPath: root.path) else {
             throw CocoaError(.fileReadUnknown)
         }
         var songs: [SongFolder.Song] = []
-        var pendingCount = 0
+        var unidentified: [SongFolder.Song] = []
         while let path = enumerator.nextObject() as? String {
             let url = root.appending(path: path)
             if url.lastPathComponent.hasPrefix(".") {
@@ -34,10 +31,7 @@ nonisolated struct FolderScan: Sendable {
             if let old = known[path], old.size == found.size, old.modified == found.modified {
                 songs.append(old)
             } else if !isDownloaded(url) {
-                if found.size <= maxDownloadSize {
-                    try? FileManager.default.startDownloadingUbiquitousItem(at: url)
-                    pendingCount += 1
-                }
+                unidentified.append(found)
             } else if let data = try? Data(contentsOf: url) {
                 songs.append(SongFolder.Song(
                     path: path,
@@ -47,7 +41,7 @@ nonisolated struct FolderScan: Sendable {
                 ))
             }
         }
-        return FolderScan(songs: songs.sorted { $0.path < $1.path }, pendingCount: pendingCount)
+        return FolderScan(songs: songs, unidentified: unidentified)
     }
 
     /// Describes the file at `path`. Throws if it isn't a file.
