@@ -11,6 +11,7 @@ Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Playe
 Queue/                    PlayQueue (contents and order), QueuePlayer (plays it; every control goes through here), sidebar
 Transport/                Toolbar, scrubber, loop settings, subsong picker, Playback and Queue menus, media keys, order navigation
 Inspector/                Song inspector (samples, instruments, message)
+PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
 Persistence/              SwiftData models, VersionedSchema, two-store config, TrackLibrary (import, bookmarks, last position)
 Design/                   Palette, colors, typography, glass materials
@@ -22,7 +23,7 @@ DESIGN.md                 Product and architecture design document
 docs/notes/               Design notes on open problems
 ```
 
-`Queue/`, `Transport/`, `Inspector/`, `Sequence93/` and the test folders are Xcode synchronized folders, so new files there join the target without editing the project file. The other folders list their files one by one.
+`Queue/`, `Transport/`, `Inspector/`, `PlayerState/`, `Sequence93/` and the test folders are Xcode synchronized folders, so new files there join the target without editing the project file. The other folders list their files one by one.
 
 The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
 
