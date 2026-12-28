@@ -1,23 +1,35 @@
 import SwiftUI
 import OpenMPTKit
 
+/// Above each column of the tracker grid: the sample the channel last played,
+/// its effect in words, and its visuals.
 struct ChannelHeaderView: View {
     let info: ModuleInfo
+    /// By 1-based sample number.
+    let waveforms: [Int: [Float]]
+    let showsScopes: Bool
+    let showsMeters: Bool
     @Environment(PlayerSession.self) private var player
 
     var body: some View {
-        HStack(spacing: 1) {
+        HStack(spacing: 0) {
             ForEach(0..<info.numChannels, id: \.self) { ch in
                 ChannelCell(
                     index: ch,
-                    effectLabel: effectLabel(for: ch),
+                    effect: EffectReadout(info: info, pattern: player.patternIndex, row: player.rowIndex, channel: ch),
                     lastInstrument: player.lastInstrumentPerChannel.indices.contains(ch)
                         ? player.lastInstrumentPerChannel[ch]
                         : nil,
-                    info: info
+                    info: info,
+                    waveforms: waveforms,
+                    showsScope: showsScopes,
+                    showsMeter: showsMeters,
+                    session: player
                 )
             }
         }
+        // Line up with the grid's columns.
+        .padding(.leading, PatternGridNSView.rowNumWidth)
         .background(SemanticColors.surface)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -25,32 +37,17 @@ struct ChannelHeaderView: View {
                 .foregroundStyle(SemanticColors.divider)
         }
     }
-
-    // TODO: replace with EffectFormatter once that type exists — will be format-aware
-    // (MOD, S3M, XM, IT each have different effect sets).
-    private func effectLabel(for channel: Int) -> String {
-        let effect = info.cellFormatted(
-            pattern: player.patternIndex,
-            row: player.rowIndex,
-            channel: channel,
-            field: .effect
-        ).trimmingCharacters(in: .whitespaces)
-        let param = info.cellFormatted(
-            pattern: player.patternIndex,
-            row: player.rowIndex,
-            channel: channel,
-            field: .parameter
-        ).trimmingCharacters(in: .whitespaces)
-        guard !effect.isEmpty, effect != "." else { return "·" }
-        return param.isEmpty ? effect : "\(effect)\(param)"
-    }
 }
 
 private struct ChannelCell: View {
     let index: Int
-    let effectLabel: String
+    let effect: EffectReadout?
     let lastInstrument: Int?
     let info: ModuleInfo
+    let waveforms: [Int: [Float]]
+    let showsScope: Bool
+    let showsMeter: Bool
+    let session: PlayerSession
 
     var body: some View {
         let color = SemanticColors.channel(index)
@@ -63,10 +60,21 @@ private struct ChannelCell: View {
                 .foregroundStyle(SemanticColors.cellSample)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Text(effectLabel)
+                .help(sampleName)
+            Text(effect?.text ?? "·")
                 .font(.system(size: 10, weight: .regular, design: .monospaced))
-                .foregroundStyle(SemanticColors.cellEffect)
+                .foregroundStyle(SemanticColors.cellEffect.opacity(effect?.isCurrent == true ? 1 : 0.6))
                 .lineLimit(1)
+            if showsScope || showsMeter {
+                ChannelVisualView(
+                    channel: index,
+                    waveforms: waveforms,
+                    showsScope: showsScope,
+                    showsMeter: showsMeter,
+                    session: session
+                )
+                .frame(height: ChannelVisualView.height)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -88,58 +96,3 @@ private struct ChannelCell: View {
         return name.isEmpty ? "sample \(idx)" : name
     }
 }
-
-// MARK: - Effect label strings
-//
-// Preserved from the SwiftMod era. Will be revived as a proper EffectFormatter
-// protocol with per-format implementations (MOD/ProTracker, S3M, XM, IT).
-// Each format family has a different effect set so a single switch won't suffice.
-//
-// private func effectLabelString(_ effect: Effect?) -> String {
-//     switch effect {
-//     case .none:                             return "·"
-//     case .arpeggio(let x, let y):           return "arp \(x)/\(y)"
-//     case .slideUp:                          return "slide ↑"
-//     case .slideDown:                        return "slide ↓"
-//     case .tonePortamento:                   return "porta →"
-//     case .vibrato:                          return "vibrato"
-//     case .tonePortamentoVolumeSlide:        return "porta+vol"
-//     case .vibratoVolumeSlide:               return "vib+vol"
-//     case .tremolo:                          return "tremolo"
-//     case .setPanning(let v):                return "pan \(v)"
-//     case .sampleOffset:                     return "offset"
-//     case .volumeSlide:                      return "vol slide"
-//     case .positionJump(let o):              return "jump \(o)"
-//     case .setVolume(let v):                 return "vol \(v)"
-//     case .patternBreak(let r):              return "break \(r)"
-//     case .setSpeed(let s):                  return "speed \(s)"
-//     case .setTempo(let b):                  return "BPM \(b)"
-//     case .setFilter:                        return "filter"
-//     case .fineSlideUp:                      return "fine ↑"
-//     case .fineSlideDown:                    return "fine ↓"
-//     case .glissandoControl:                 return "glissando"
-//     case .setVibratoWaveform:               return "vib wave"
-//     case .setFinetune:                      return "finetune"
-//     case .patternLoop:                      return "loop"
-//     case .setTremoloWaveform:               return "trem wave"
-//     case .retrigNote:                       return "retrig"
-//     case .fineVolumeSlideUp:                return "fine vol ↑"
-//     case .fineVolumeSlideDown:              return "fine vol ↓"
-//     case .noteCut:                          return "cut"
-//     case .noteDelay:                        return "delay"
-//     case .patternDelay:                     return "row delay"
-//     case .setGlobalVolume(let v):           return "gvol \(v)"
-//     case .globalVolumeSlide:               return "gvol slide"
-//     case .panningSlide:                     return "pan slide"
-//     case .retrigVolumeSlide:                return "retrig+vol"
-//     case .tremor:                           return "tremor"
-//     case .setChannelVolume(let v):          return "ch vol \(v)"
-//     case .channelVolumeSlide:               return "ch vol sl"
-//     case .extraFinePortaUp:                 return "xfine ↑"
-//     case .extraFinePortaDown:               return "xfine ↓"
-//     case .panbrello:                        return "panbrello"
-//     case .setEnvelopePosition:              return "env pos"
-//     case .setFilterCutoff(let v):           return "cut \(v)"
-//     case .setFilterResonance(let v):        return "res \(v)"
-//     }
-// }

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// View menu items for the pattern display: layout choice and timeline zoom.
+/// View menu items for the pattern display: layout choice, visuals and
+/// timeline zoom.
 struct PatternViewCommands: Commands {
     @AppStorage(PatternLayoutPreference.storageKey) private var preference = PatternLayoutPreference.automatic
     @AppStorage(TimelineLayout.zoomStorageKey) private var zoom = TimelineLayout.defaultZoom
@@ -13,6 +14,7 @@ struct PatternViewCommands: Commands {
                 Text("Tracker").tag(PatternLayoutPreference.tracker)
                 Text("Timeline").tag(PatternLayoutPreference.timeline)
             }
+            VisualsMenu()
             Button("Zoom In") {
                 zoom = TimelineLayout.zoomedIn(from: zoom)
             }

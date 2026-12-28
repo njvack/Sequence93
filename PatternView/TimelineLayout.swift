@@ -22,6 +22,20 @@ enum TimelineLayout {
         let contentHeight: CGFloat
     }
 
+    /// Where things go in one lane's gutter, measured from the lane's top left.
+    struct Gutter: Equatable {
+        /// The channel number and effect on one line, and the sample name
+        /// below with the whole width. Short lanes have room for one line
+        /// with the number and name.
+        let hasTwoLines: Bool
+        /// Where text and the scope end.
+        let contentMaxX: CGFloat
+        let meter: CGRect?
+        /// Below the text in tall lanes, behind it in short ones.
+        let scope: CGRect?
+        let isScopeBehindText: Bool
+    }
+
     /// A point in the timeline: a row index plus how far through that row.
     struct Position: Equatable {
         let index: Int
@@ -38,6 +52,11 @@ enum TimelineLayout {
     static let minLaneHeight: CGFloat = 14
     static let maxLaneHeight: CGFloat = 120
     static let minStackedLaneHeight: CGFloat = 40
+    static let minTwoLineLaneHeight: CGFloat = 28
+    static let gutterPadding: CGFloat = 10
+    /// Baselines of the gutter's two lines, from the top of the lane.
+    static let gutterBaselines: (first: CGFloat, second: CGFloat) = (12, 24)
+    static let minScopeHeight: CGFloat = 14
     static let columnPadding: CGFloat = 8
 
     static let zoomRange: ClosedRange<Double> = 0.25...2.5
@@ -81,6 +100,36 @@ enum TimelineLayout {
 
     static func zoomedOut(from zoom: Double) -> Double {
         max(zoom / zoomStep, zoomRange.lowerBound)
+    }
+
+    // MARK: - Gutter
+
+    static func gutter(laneHeight: CGFloat, showsScopes: Bool, showsMeters: Bool) -> Gutter {
+        let hasTwoLines = laneHeight >= minTwoLineLaneHeight
+        var meter: CGRect?
+        if showsMeters {
+            meter = hasTwoLines
+                ? CGRect(x: gutterWidth - 16, y: 5, width: 5, height: laneHeight - 10)
+                : CGRect(x: gutterWidth - 34, y: laneHeight / 2 - 2, width: 26, height: 4)
+        }
+        let contentMaxX = (meter?.minX ?? gutterWidth) - 6
+
+        var scope: CGRect?
+        var isScopeBehindText = false
+        if showsScopes {
+            let textBottom = gutterBaselines.second + 5
+            let bottom = laneHeight - 4
+            isScopeBehindText = !hasTwoLines || bottom - textBottom < minScopeHeight
+            let top = isScopeBehindText ? 2 : textBottom
+            scope = CGRect(x: gutterPadding, y: top, width: contentMaxX - gutterPadding, height: bottom - top)
+        }
+        return Gutter(
+            hasTwoLines: hasTwoLines,
+            contentMaxX: contentMaxX,
+            meter: meter,
+            scope: scope,
+            isScopeBehindText: isScopeBehindText
+        )
     }
 
     // MARK: - Playhead

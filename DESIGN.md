@@ -128,7 +128,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 - **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips". When the pane is wider than 240 points, samples are in two columns, numbered down the first and then the second; narrower, they're in one.
 - **Bottom strip**: visualization.
 
-**Channel headers** get meaningful real estate (~60-80px): a scope or level meter, abbreviated current sample name, and current effect as readable text rather than hex (e.g. "slide ↑" rather than `1F3`). Effects that persist across rows should remain visible. This strip is the most visually lively part of the player.
+**Channel headers** show the sample the channel last played, its effect as readable text rather than hex (e.g. "slide ↑ 3" rather than `103`), a scope and a level meter. An effect stays, dimmed, until the channel's next note. This strip is the most visually lively part of the player.
 
 **Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). S3M/XM/IT can have 32–64 channels, which the vertical grid can't show legibly. For those there's a second layout, the **timeline**: time runs left to right like Logic or GarageBand, one lane per channel, music scrolling past a fixed playhead, so every channel stays on screen without navigating. See "Timeline layout" below and `docs/notes/multichannel-display.md`.
 
@@ -154,13 +154,15 @@ The second pattern layout (`PatternView/TimelinePatternView.swift`), chosen in t
 - **Cells**: each row is a column of real tracker cells, not a piano roll. Tall lanes stack note / instrument / effect in the usual colors; short lanes show the note with a dot for an effect. Zoom (⌘= / ⌘− / ⌘0) changes column width; columns too narrow for text show a mark per note.
 - **Playhead**: fixed 30% from the left, moving smoothly between rows from tick progress (snapping to rows with Reduce Motion). Played columns dim.
 - **Order**: columns follow the song's real play order from OpenMPTKit's `SongTimeline` (breaks, jumps and pattern loops applied), so the view shows what's coming, not just the current pattern. Order boundaries get a line and an `Order 3 · Pattern 6` label in the ruler, with alternating tints.
-- **Gutter**: channel number, current sample name and a level meter on the left of each lane, replacing the top channel headers.
+- **Gutter**: the same things as the channel headers, on the left of each lane. Lanes of 28 pt or more give the sample name its own line, with the channel number and effect above it; shorter ones have one line with the number and name. The scope is below the text where there's room (47 pt or more), otherwise faint and behind it.
 
 ### Visualizations
 
 All visualizations are drawn per frame (via `CADisplayLink`) from `Player.state` — per-channel VU and per-voice state — plus the stereo output.
 
-**Channel headers** (per-channel, square-ish column): MVP is a small oscilloscope showing the channel's audio output. The more interesting later option is a **per-sample waveform with playhead** — draw the full PCM waveform of whichever sample is currently playing on that channel, with a marker showing the current read position. Playhead moves as the sample plays, jumps on loop, snaps to start on a new note trigger. Two rendering options:
+**Turning visuals off**: channel scopes, level meters and sample spectrograms each have a toggle in the toolbar's Visuals menu and in View > Visuals. All are on by default, and the choice applies to every song. New visuals get a toggle there too.
+
+**Channel scopes** (`PatternView/ScopeTrace.swift`): the next 20 ms of what the channel's voices play, starting where the wave rises through zero so steady notes stand still. The player only has the mixed output, so this reads the samples from each voice's position, pitch and volume. Filters aren't in it, and AdLib voices show a flat line. A more interesting later option is a **per-sample waveform with playhead** — draw the full PCM waveform of whichever sample is currently playing on that channel, with a marker showing the current read position. Playhead moves as the sample plays, jumps on loop, snaps to start on a new note trigger. Two rendering options:
 - *Linear*: left-to-right waveform with a vertical playhead line
 - *Radial*: waveform plotted around a circle (amplitude as radius deviation, angle as position in the sample), playhead as a radial line. Fits a square column well and is visually distinctive. Radial is just polar coordinate conversion on top of linear.
 

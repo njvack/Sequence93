@@ -118,4 +118,35 @@ struct TimelineLayoutTests {
         #expect(PatternLayoutPreference.timeline.showsTimeline(channelCount: 4))
         #expect(!PatternLayoutPreference.tracker.showsTimeline(channelCount: 64))
     }
+
+    // MARK: - Gutter
+
+    @Test func tallLanesPutTheScopeBelowTheText() throws {
+        let gutter = TimelineLayout.gutter(laneHeight: 100, showsScopes: true, showsMeters: true)
+        let scope = try #require(gutter.scope)
+        let meter = try #require(gutter.meter)
+        #expect(gutter.hasTwoLines)
+        #expect(!gutter.isScopeBehindText)
+        #expect(scope.minY > TimelineLayout.gutterBaselines.second)
+        #expect(scope.maxY < 100)
+        #expect(scope.maxX < meter.minX)
+    }
+
+    @Test func shortLanesPutTheScopeBehindTheText() {
+        let twoLines = TimelineLayout.gutter(laneHeight: 40, showsScopes: true, showsMeters: true)
+        #expect(twoLines.hasTwoLines)
+        #expect(twoLines.isScopeBehindText)
+        let oneLine = TimelineLayout.gutter(laneHeight: TimelineLayout.minLaneHeight, showsScopes: true, showsMeters: true)
+        #expect(!oneLine.hasTwoLines)
+        #expect(oneLine.isScopeBehindText)
+        #expect((oneLine.scope?.height ?? 0) > 0)
+    }
+
+    @Test func hiddenVisualsLeaveRoomForText() {
+        let shown = TimelineLayout.gutter(laneHeight: 20, showsScopes: true, showsMeters: true)
+        let hidden = TimelineLayout.gutter(laneHeight: 20, showsScopes: false, showsMeters: false)
+        #expect(hidden.scope == nil)
+        #expect(hidden.meter == nil)
+        #expect(hidden.contentMaxX > shown.contentMaxX)
+    }
 }
