@@ -20,13 +20,20 @@ final class AudioSession {
         }
         // These observers stay as long as the app does.
         let center = NotificationCenter.default
-        _ = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
-            let type = (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
-                .flatMap(AVAudioSession.InterruptionType.init)
-            let options = (notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
-                .map(AVAudioSession.InterruptionOptions.init)
+        _ = center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification, object: nil, queue: .main) { [weak self] notification in
+            let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
+            guard context?.source == .system else {
+                return
+            }
             MainActor.assumeIsolated {
-                self?.handleInterruption(type, shouldResume: options?.contains(.shouldResume) == true)
+                self?.interrupt()
+            }
+        }
+        _ = center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: nil, queue: .main) { [weak self] notification in
+            let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
+            let shouldResume = context?.recommendation == .shouldResume
+            MainActor.assumeIsolated {
+                self?.endInterruption(shouldResume: shouldResume)
             }
         }
         _ = center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] notification in
@@ -51,24 +58,18 @@ final class AudioSession {
 // MARK: - Private
 
 private extension AudioSession {
-    func handleInterruption(_ type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
-        guard let player else {
-            return
+    func interrupt() {
+        if let player, player.session.isPlaying {
+            player.pause()
+            wasInterrupted = true
         }
-        switch type {
-        case .began:
-            if player.session.isPlaying {
-                player.pause()
-                wasInterrupted = true
-            }
-        case .ended:
-            if wasInterrupted, shouldResume {
-                player.play()
-            }
-            wasInterrupted = false
-        default:
-            break
+    }
+
+    func endInterruption(shouldResume: Bool) {
+        if wasInterrupted, shouldResume {
+            player?.play()
         }
+        wasInterrupted = false
     }
 
     /// When headphones go away, the music shouldn't carry on out loud.
