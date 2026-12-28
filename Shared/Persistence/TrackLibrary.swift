@@ -71,8 +71,10 @@ final class TrackLibrary {
 
     /// Uses `url` from now on. Songs in the last folder stay there.
     func setFolder(_ url: URL) throws {
+        // First, because a bookmark can only be made while the folder is open.
+        let folder = SongFolder(root: url, indexURL: folderIndexURL)
         defaults.set(try url.bookmarkData(options: BookmarkOptions.folder), forKey: Self.folderBookmarkKey)
-        folder = SongFolder(root: url, indexURL: folderIndexURL)
+        self.folder = folder
         isFolderMissing = false
     }
 

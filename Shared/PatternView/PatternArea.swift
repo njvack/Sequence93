@@ -7,6 +7,8 @@ import SwiftUI
 struct PatternArea: View {
     let info: ModuleInfo
     let subsong: Int
+    /// With more channels than this, the automatic layout is the timeline.
+    var maxTrackerChannels = TimelineLayout.automaticTimelineChannelThreshold
     @AppStorage(PatternLayoutPreference.storageKey) private var preference = PatternLayoutPreference.automatic
     @AppStorage(TimelineLayout.zoomStorageKey) private var zoom = TimelineLayout.defaultZoom
     @AppStorage(VisualsPreference.channelScopesKey) private var showsScopes = true
@@ -20,7 +22,10 @@ struct PatternArea: View {
     }
 
     var body: some View {
-        let showsTimeline = preference.showsTimeline(channelCount: info.numChannels)
+        let showsTimeline = preference.showsTimeline(
+            channelCount: info.numChannels,
+            maxTrackerChannels: maxTrackerChannels
+        )
         Group {
             if showsTimeline {
                 TimelinePatternView(

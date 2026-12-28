@@ -14,10 +14,13 @@ enum PatternLayoutPreference: String, CaseIterable, Identifiable {
     /// Whether a module with `channelCount` channels shows the timeline.
     /// Automatic picks it for modules with more channels than the tracker
     /// grid can show legibly.
-    func showsTimeline(channelCount: Int) -> Bool {
+    func showsTimeline(
+        channelCount: Int,
+        maxTrackerChannels: Int = TimelineLayout.automaticTimelineChannelThreshold
+    ) -> Bool {
         switch self {
         case .automatic:
-            channelCount > TimelineLayout.automaticTimelineChannelThreshold
+            channelCount > maxTrackerChannels
         case .tracker:
             false
         case .timeline:
