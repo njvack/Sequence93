@@ -70,7 +70,7 @@ nonisolated enum AppError: LocalizedError {
         case .missingFile:
             String(localized: "It may have been deleted, or be on a disk that isn’t connected.")
         case .libraryNotOpened(let folder):
-            String(localized: "Sequence93 started a new, empty one. The old one may be from a newer version, and is in \(folder.path(percentEncoded: false)). Your song files haven’t been touched.")
+            String(localized: "Sequence93 started a new, empty one. The old one is in \(folder.path(percentEncoded: false)). Your song files haven’t been touched.")
         case .notDownloaded:
             String(localized: "Try again in a moment.")
         }

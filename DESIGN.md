@@ -93,11 +93,11 @@ File identity resolution: a song plays from the songs folder if it's there, foun
 - The Library tab shows how much space the folder's songs take. When copying is off, Clear Saved Songs moves the app's copies to the Trash, except where no other file with the same contents can be found.
 - Copies stay when a song is removed from every list. That's on purpose.
 
-**Schema versioning**: Use `VersionedSchema` and `SchemaMigrationPlan` from day one, even before the first migration is needed. Data outlives code — unversioned schemas become a liability the moment real user data exists. Lightweight migrations (adding optional properties) are handled automatically; structural changes need explicit migration stages with `willMigrate`/`didMigrate`. See: https://azamsharp.com/2026/02/14/if-you-are-not-versioning-your-swiftdata-schema.html
+**Schema versioning**: none until 1.0 is tagged, which is when we expect the database to be stable. Until then models change freely. From 1.0 on, use `VersionedSchema` and `SchemaMigrationPlan`.
 
-If the library can't be opened, such as one from a newer build, the app moves it to a folder beside it, starts an empty one and says where the old one is.
+If the library can't be opened, the app moves it to a folder beside it, starts an empty one and says where the old one is.
 
-**Two-store split**: Use separate `ModelConfiguration` instances for synced data (metadata, settings, playlists) and local-only data (bookmarks, device-specific state — never synced). It was made for CloudKit, which we no longer plan to use; it's harmless, and changing it would need a migration.
+**Two-store split**: Use separate `ModelConfiguration` instances for synced data (metadata, settings, playlists) and local-only data (bookmarks, device-specific state — never synced). It was made for CloudKit, which we no longer plan to use; it's harmless.
 
 Playlist ordering requires an explicit `position: Int` on a join model, because SwiftData doesn't preserve the order of relationships.
 

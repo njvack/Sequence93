@@ -13,7 +13,7 @@ Transport/                Toolbar, scrubber, loop and sound settings, Settings w
 Inspector/                Song inspector (samples, instruments, message)
 PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
-Persistence/              SwiftData models, VersionedSchema, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks)
+Persistence/              SwiftData models, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks)
 Design/                   Palette, colors, typography, glass materials
 Sequence93/               Asset catalog
 Sequence93Tests/          Swift Testing unit tests
@@ -82,7 +82,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
-- **`VersionedSchema` + `SchemaMigrationPlan`** from day one. Before changing a model, copy its current form into the old schema version (see `SchemaV1`) and add a migration stage, or existing libraries won't open
+- **No migrations until 1.0 is tagged.** Change models freely: no `VersionedSchema`, no migration plan, no tests of old libraries. If a library can't be opened, the app puts it aside, starts a new one and says so (`AppSchema.swift`). Keep that working: it must never crash at launch or delete the old one
 - Syncing is through the files in the songs folder, not the database: see `docs/library-folder.md`
 
 ### Pattern View
