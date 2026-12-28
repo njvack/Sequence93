@@ -95,20 +95,49 @@ struct PlayerStateTests {
 
     // MARK: - Table
 
-    @Test func rowsLineUpWithTheirTitles() async throws {
+    private func table() async throws -> VoiceTable {
         let info = try ModuleInfo(data: songData)
-        let table = VoiceTable(info: info, sampleAddresses: await PaulaRegisters.sampleAddresses(in: info))
-        var voice = try voice()
-        #expect(table.isPaula)
-        #expect(table.mixerLine(voice).count == table.mixerTitles.count)
-        #expect(table.registerLine(voice, index: 0) == "00000 0FA0 01AC  40   00000 0FA0")
-        #expect(table.oplLine(voice).count == table.oplTitles.count)
-        #expect(table.channelName(voice) == "1  ")
+        return VoiceTable(info: info, sampleAddresses: await PaulaRegisters.sampleAddresses(in: info))
+    }
 
-        voice.flags.remove(.active)
-        #expect(table.mixerLine(voice).count == table.mixerTitles.count)
-        #expect(table.registerLine(voice, index: 0).count == table.registerTitles.count)
-        voice.flags.insert(.background)
-        #expect(table.channelName(voice) == "1+ ")
+    @Test func linesAreAsWideAsTheirTitles() async throws {
+        let table = try await table()
+        let rows = table.rows(for: [try voice()])
+        #expect(table.isPaula)
+        #expect(table.registerLine(rows[0]) == "00000 0FA0 01AC  40   00000 0FA0")
+        for row in rows {
+            #expect(row.name.count == table.channelTitle.count)
+            #expect(table.mixerLine(row).count == table.mixerTitles.count)
+            #expect(table.registerLine(row).count == table.registerTitles.count)
+            #expect(table.oplLine(row).count == table.oplTitles.count)
+        }
+    }
+
+    @Test func everyChannelAlwaysHasTwoRows() async throws {
+        let table = try await table()
+        let names = ["1", "1+", "2", "2+", "3", "3+", "4", "4+"]
+        let silent = table.rows(for: [])
+        #expect(silent.map { $0.name.trimmingCharacters(in: .whitespaces) } == names)
+        #expect(silent.allSatisfy { $0.voice == nil })
+        let playing = table.rows(for: [try voice()])
+        #expect(playing.map(\.id) == silent.map(\.id))
+        #expect(playing.map { $0.voice != nil } == [true] + Array(repeating: false, count: 7))
+    }
+
+    @Test func thePlusRowShowsTheLoudestEarlierNote() async throws {
+        let current = try voice()
+        var quiet = current
+        quiet.flags.insert(.background)
+        quiet.finalVolume = 100
+        var loud = quiet
+        loud.finalVolume = 200
+        let table = try await table()
+        #expect(table.rows(for: [current, quiet])[1].name == "1+     ")
+
+        let rows = table.rows(for: [current, quiet, loud])
+        #expect(rows[0].voice == current)
+        #expect(rows[1].voice == loud)
+        #expect(rows[1].voiceIndex == 2)
+        #expect(rows[1].name == "1+ ×2  ")
     }
 }
