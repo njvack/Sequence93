@@ -83,7 +83,7 @@ OpenMPTKit already exposes everything in this table except the last row's analys
 | Notes | Key, chords, melodic range | A sample can be tuned to anything or be a whole chord, so a written C may not sound as C. Needs pitch detection on each sample |
 | Sample waveforms | Chiptune or sampled, bright or dark, and which songs share a sample | Copies get trimmed, amplified and converted, so exact matching will miss some |
 | Sample and message text | Author, group, greetings, dates, "sample from…" | Free text, often jokes or ASCII art |
-| Rendered audio | Overall sound, energy, mood | The slowest step, and needs analysis code or a model |
+| Rendered audio | Overall sound, energy, mood | Needs analysis code or a model |
 
 Two of these are special to modules:
 
@@ -98,7 +98,11 @@ A vector here is a list of numbers that describes a song, made so that similar s
 | --- | --- | --- | --- |
 | Measurements | Take what's in the table above (tempo, density, brightness, effect use, how chip-like the samples are) and scale it so everything counts equally | Cheap, needs no model, and can say why two songs match | Knows only what we choose to measure |
 | Rendered audio | Run it through a pretrained music model such as CLAP or MuQ-MuLan | Picks up things we wouldn't think to measure. These two also link text to music, so "dreamy, slow, melodic" could be a search | Slower, can't explain itself, and learned mostly from ordinary recordings, so chiptunes may confuse it |
-| Notes | Convert the patterns for a model such as [CLaMP 3](https://arxiv.org/html/2502.10362v3), which reads written music | Compares melody and harmony, whatever the instruments | The most work, and the tuning problem above applies |
+| Notes | Convert the patterns for a model such as [CLaMP 3](https://arxiv.org/html/2502.10362v3), which reads written music | Compares melody and harmony, whatever the instruments | The most work, and samples that are whole chords or loops break it |
+
+**We're going with rendered audio, plus the measurements, and leaving note matching aside.** In a module, one written note can play a chord, a drum loop or a vocal, so the notes alone often don't say what the music sounds like. Rendering settles all of that.
+
+Rendering is quick enough to do for a whole archive. In a rough test, OpenMPTKit rendered a busy 8-channel MOD about 780 times faster than real time on one core of a cloud machine. At an average of three minutes a song (a guess), 250,000 songs would take about 16 hours on one core, and less when spread over several. Songs with many channels take longer. The audio model will probably be the slower step, and we haven't timed one.
 
 [A 2026 study](https://arxiv.org/html/2601.19109v1) reports that CLAP and MuQ-MuLan match people's judgement of music similarity reasonably well without extra training. We'd still have to test them on modules.
 
