@@ -76,6 +76,27 @@ struct MigrationTests {
         #expect(file.stereoSeparation == 40)
     }
 
+    /// A library written before volume adjustment existed has to keep each
+    /// song's settings.
+    @Test func versionFourLibrariesStillOpen() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let localURL = folder.appending(path: "local.store")
+        try writeVersionFour(synced: syncedURL, local: localURL)
+
+        let container = try openCurrent(synced: syncedURL, local: localURL)
+        let context = container.mainContext
+
+        let playlist = try #require(try context.fetch(FetchDescriptor<Playlist>()).first)
+        let file = try #require(playlist.entries.first?.trackerFile)
+        #expect(file.loopSettings == LoopSettings(repeats: 5, fadeSeconds: 3))
+        #expect(file.stereoSeparation == 40)
+        #expect(file.loudness == nil)
+        #expect(file.volumeOffset == nil)
+        let local = try #require(try context.fetch(FetchDescriptor<TrackerFileLocal>()).first)
+        #expect(local.bookmarkData == Data([1, 2, 3]))
+    }
+
     private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
         try ModelContainer.appContainer(
             synced: ModelConfiguration(
@@ -91,6 +112,33 @@ struct MigrationTests {
                 cloudKitDatabase: .none
             )
         )
+    }
+
+    private func writeVersionFour(synced: URL, local: URL) throws {
+        let container = try ModelContainer(
+            for: SchemaV4.TrackerFile.self, SchemaV4.Playlist.self, SchemaV4.PlaylistEntry.self, TrackerFileLocal.self,
+            configurations: ModelConfiguration(
+                "synced",
+                schema: Schema([SchemaV4.TrackerFile.self, SchemaV4.Playlist.self, SchemaV4.PlaylistEntry.self]),
+                url: synced,
+                cloudKitDatabase: .none
+            ),
+            ModelConfiguration("local", schema: Schema([TrackerFileLocal.self]), url: local, cloudKitDatabase: .none)
+        )
+        let context = container.mainContext
+        let playlist = SchemaV4.Playlist()
+        context.insert(playlist)
+        let file = SchemaV4.TrackerFile(contentHash: "a.mod", displayName: "a.mod")
+        file.loopsForever = false
+        file.loopRepeats = 5
+        file.loopFadeSeconds = 3
+        file.stereoSeparation = 40
+        context.insert(file)
+        let entry = SchemaV4.PlaylistEntry(position: 0, trackerFile: file)
+        context.insert(entry)
+        entry.playlist = playlist
+        context.insert(TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3])))
+        try context.save()
     }
 
     private func writeVersionThree(synced: URL, local: URL) throws {

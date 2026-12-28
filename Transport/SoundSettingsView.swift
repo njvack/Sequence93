@@ -23,6 +23,10 @@ struct SongSoundSettingsView: View {
                 }
                 ChangeDefaultButton(tab: .sound)
             }
+            VolumeOffsetSlider(offset: Binding(
+                get: { player.songVolumeOffset },
+                set: { player.songVolumeOffset = $0 }
+            ))
         }
         .padding()
         .frame(width: 380)
@@ -44,6 +48,7 @@ struct DefaultSoundSettingsView: View {
     var body: some View {
         @Bindable var player = player
         Form {
+            Toggle("Play songs at similar volumes", isOn: $player.isLevelingVolume)
             StereoSeparationSlider(separation: $player.defaultStereoSeparation)
             Text("Many older songs put each channel all the way to the left or right, which can be tiring on headphones. At 100%, songs play as they were written. You can change any song from the Sound button in the toolbar.")
                 .font(.callout)
@@ -52,6 +57,45 @@ struct DefaultSoundSettingsView: View {
         }
         .padding(20)
         .frame(width: 420)
+    }
+}
+
+/// Makes one song louder or quieter, on top of any leveling.
+private struct VolumeOffsetSlider: View {
+    @Binding var offset: Int
+
+    private static let bounds = -12.0...12.0
+
+    var body: some View {
+        LabeledContent("Volume:") {
+            HStack {
+                Slider(value: steppedValue, in: Self.bounds) {
+                    Text("Volume Adjustment")
+                }
+                .labelsHidden()
+                .accessibilityValue(label)
+                label
+                    .monospacedDigit()
+                    .frame(width: 56, alignment: .trailing)
+            }
+        }
+    }
+
+    private var label: Text {
+        Text("\(offset, format: .number.sign(strategy: .always(includingZero: false))) dB")
+    }
+
+    /// In whole decibels, so zero is easy to get back to.
+    private var steppedValue: Binding<Double> {
+        Binding(
+            get: { Double(offset) },
+            set: { value in
+                let rounded = Int(value.rounded())
+                if rounded != offset {
+                    offset = rounded
+                }
+            }
+        )
     }
 }
 

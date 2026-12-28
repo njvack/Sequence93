@@ -7,7 +7,7 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 ```
 Sequence93.xcodeproj/     Xcode project (repo root is the project root)
 App/                      App entry point, AppDelegate (Finder opens, Dock menu), ContentView, file commands, errors
-Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state)
+Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state), loudness measurement
 Queue/                    PlayQueue (contents and order), QueuePlayer (plays it; every control goes through here), sidebar
 Transport/                Toolbar, scrubber, loop and sound settings, Settings window, subsong picker, Playback and Queue menus, media keys, order navigation
 Inspector/                Song inspector (samples, instruments, message)
@@ -76,7 +76,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - Types that own the render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer main-actor isolation for the render closure
 
 ### Data Model and Persistence
-- **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings and stereo separation — synced store
+- **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store
 - **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played subsong/order/row — local store
 - **`Playlist`** / **`PlaylistEntry`**: ordered via explicit `position: Int`; MVP = single unnamed instance
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)

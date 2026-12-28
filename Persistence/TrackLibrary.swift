@@ -96,6 +96,17 @@ final class TrackLibrary {
         file.stereoSeparation = percent
         save()
     }
+
+    /// Nil removes the adjustment.
+    func setVolumeOffset(_ decibels: Int?, in file: TrackerFile) {
+        file.volumeOffset = decibels
+        save()
+    }
+
+    func setLoudness(_ loudness: Loudness, in file: TrackerFile) {
+        file.loudness = loudness
+        save()
+    }
 }
 
 // MARK: - Private

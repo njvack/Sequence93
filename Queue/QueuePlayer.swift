@@ -36,6 +36,14 @@ final class QueuePlayer {
             applyStereoSeparation()
         }
     }
+    /// Whether songs are brought to about the same volume.
+    var isLevelingVolume: Bool {
+        didSet {
+            defaults.set(isLevelingVolume, forKey: Self.isLevelingVolumeKey)
+            applyGain()
+            measureLoudness()
+        }
+    }
     /// Whether the toolbar's sound settings are open.
     var isShowingSoundSettings = false
 
@@ -47,6 +55,12 @@ final class QueuePlayer {
     private static let restartThreshold = 3
     private static let defaultLoopSettingsKey = "defaultLoopSettings"
     private static let defaultStereoSeparationKey = "defaultStereoSeparation"
+    private static let isLevelingVolumeKey = "isLevelingVolume"
+
+    /// Measures the queue's songs, one at a time. Nil when there's nothing to do.
+    @ObservationIgnored private(set) var loudnessTask: Task<Void, Never>?
+    /// Files that couldn't be measured, so they aren't tried over and over.
+    @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
@@ -67,6 +81,7 @@ final class QueuePlayer {
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
         defaultStereoSeparation = defaults.object(forKey: Self.defaultStereoSeparationKey) as? Int
             ?? StereoSeparation.standard
+        isLevelingVolume = defaults.object(forKey: Self.isLevelingVolumeKey) as? Bool ?? true
         session.delegate = self
         applyLooping()
         applyStereoSeparation()
@@ -123,6 +138,7 @@ final class QueuePlayer {
         if !session.isPlaying {
             play(first)
         }
+        measureLoudness()
     }
 
     func clearRecentURLs() {
@@ -261,6 +277,18 @@ final class QueuePlayer {
         }
     }
 
+    /// Decibels the user has added to the loaded song.
+    var songVolumeOffset: Int {
+        get { currentFile?.volumeOffset ?? 0 }
+        set {
+            guard let currentFile else {
+                return
+            }
+            library.setVolumeOffset(newValue == 0 ? nil : newValue, in: currentFile)
+            applyGain()
+        }
+    }
+
     /// Remembers where this song is, to pick up from there next launch.
     func saveLastPosition() {
         guard let currentFile else {
@@ -352,6 +380,8 @@ private extension QueuePlayer {
         queue.setCurrent(entry, isGoingBack: isGoingBack)
         applyLooping()
         applyStereoSeparation()
+        applyGain()
+        measureLoudness()
         return nil
     }
 
@@ -404,6 +434,45 @@ private extension QueuePlayer {
 
     func applyStereoSeparation() {
         session.stereoSeparation = songStereoSeparation ?? defaultStereoSeparation
+    }
+
+    func applyGain() {
+        let leveling = isLevelingVolume ? currentFile?.loudness?.levelingGain ?? 0 : 0
+        session.gain = leveling + Double(songVolumeOffset)
+    }
+
+    /// Measures every song in the queue that hasn't been, the loaded one first.
+    /// Doing them ahead of time means a song doesn't change volume after it
+    /// starts. Each file is only ever measured once.
+    func measureLoudness() {
+        guard isLevelingVolume, loudnessTask == nil else {
+            return
+        }
+        loudnessTask = Task(priority: .utility) {
+            while isLevelingVolume, let file = nextUnmeasuredFile {
+                do {
+                    let loudness = try await Loudness.measure(try library.url(for: file))
+                    library.setLoudness(loudness, in: file)
+                    if file === currentFile {
+                        applyGain()
+                    }
+                } catch {
+                    Self.logger.error("Couldn't measure a song: \(error)")
+                    unmeasurableFiles.insert(file.contentHash)
+                }
+            }
+            loudnessTask = nil
+        }
+    }
+
+    var nextUnmeasuredFile: TrackerFile? {
+        func isUnmeasured(_ file: TrackerFile) -> Bool {
+            file.loudness == nil && !unmeasurableFiles.contains(file.contentHash)
+        }
+        if let currentFile, isUnmeasured(currentFile) {
+            return currentFile
+        }
+        return queue.entries.lazy.compactMap(\.trackerFile).first(where: isUnmeasured)
     }
 
     func saveDefaultLoopSettings() {
