@@ -149,7 +149,7 @@ Drawn directly, not composed from SwiftUI subviews: the view redraws on every CA
 
 **Order boundaries**: marked with a thin divider row showing order number and pattern number (e.g. `Order 3 · Pattern 7`). The divider is purely visual — it takes no temporal space in the scrolling timeline.
 
-**Order visual distinction**: subtle alternating background tint between orders so you can orient yourself at a glance.
+**Order visual distinction**: every other order has a very dark grey background, so you can see where one pattern ends and the next begins. The tracker grid, like the timeline, follows the song's real play order (`PatternView/TrackerRows.swift`), so the rows above and below a boundary are the ones that play before and after it.
 
 ### Timeline layout
 

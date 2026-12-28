@@ -5,14 +5,15 @@ import QuartzCore
 
 struct PatternGridView: NSViewRepresentable {
     let info: ModuleInfo
+    let subsong: Int
     @Environment(PlayerSession.self) private var player
 
     func makeNSView(context: Context) -> PatternGridNSView {
-        PatternGridNSView(info: info, player: player)
+        PatternGridNSView(info: info, subsong: subsong, player: player)
     }
 
     func updateNSView(_ nsView: PatternGridNSView, context: Context) {
-        nsView.info = info
+        nsView.update(info: info, subsong: subsong)
     }
 
     static func dismantleNSView(_ nsView: PatternGridNSView, coordinator: ()) {
@@ -21,8 +22,10 @@ struct PatternGridView: NSViewRepresentable {
 }
 
 final class PatternGridNSView: NSView {
-    var info: ModuleInfo
-    var player: PlayerSession
+    private var info: ModuleInfo
+    private var subsong: Int
+    private let player: PlayerSession
+    private var rows: TrackerRows
     private var frameLink: CADisplayLink?
 
     private static let rowHeight: CGFloat = 18
@@ -32,14 +35,26 @@ final class PatternGridNSView: NSView {
     private static let cellPadding: CGFloat = 10
     private static let cellGap: CGFloat = 6
 
-    init(info: ModuleInfo, player: PlayerSession) {
+    init(info: ModuleInfo, subsong: Int, player: PlayerSession) {
         self.info = info
+        self.subsong = subsong
         self.player = player
+        rows = TrackerRows(timeline: info.timeline(subsong: subsong))
         super.init(frame: .zero)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    func update(info: ModuleInfo, subsong: Int) {
+        guard info !== self.info || subsong != self.subsong else {
+            return
+        }
+        self.info = info
+        self.subsong = subsong
+        rows = TrackerRows(timeline: info.timeline(subsong: subsong))
+        needsDisplay = true
+    }
 
     // A view's display link follows whichever screen the window is on, so the
     // grid redraws at that display's refresh rate after a window move.
@@ -73,11 +88,8 @@ final class PatternGridNSView: NSView {
         ctx.setFillColor(NSColor(SemanticColors.bg).cgColor)
         ctx.fill(bounds)
 
-        let patIdx = player.patternIndex
-        let totalRowsInPattern = info.rowsInPattern(patIdx)
-        guard totalRowsInPattern > 0 else { return }
+        rows.setPosition(order: player.orderIndex, pattern: player.patternIndex, row: player.rowIndex)
 
-        let currentRow = player.rowIndex
         let rowHeight = Self.rowHeight
         let rowsAbove = Self.rowsAbove
         let totalRows = Int(ceil(bounds.height / rowHeight)) + 1
@@ -92,21 +104,30 @@ final class PatternGridNSView: NSView {
         let channelWidth = contentWidth / CGFloat(channelCount)
 
         for i in 0..<totalRows {
-            let row = currentRow - rowsAbove + i
+            let isCurrent = i == rowsAbove
             let y = CGFloat(i) * rowHeight
+            let songRow = rows.row(at: i - rowsAbove)
 
-            if row == currentRow {
+            if let songRow, songRow.isShaded {
+                ctx.setFillColor(NSColor(SemanticColors.patternShade).cgColor)
+                ctx.fill(CGRect(x: 0, y: y, width: bounds.width, height: rowHeight))
+            }
+
+            if isCurrent {
                 ctx.setFillColor(NSColor(GlassMaterials.accentBase).cgColor)
                 ctx.fill(CGRect(x: 0, y: y, width: bounds.width, height: rowHeight))
             }
 
             let textY = y + (rowHeight - font.pointSize) / 2 - 1
 
-            guard row >= 0, row < totalRowsInPattern else { continue }
+            guard let songRow, songRow.row < info.rowsInPattern(songRow.pattern) else {
+                continue
+            }
+            let row = songRow.row
 
             // Row number
             let rowNumStr = String(format: "%02X", row)
-            let rowNumColor = row == currentRow
+            let rowNumColor = isCurrent
                 ? NSColor(SemanticColors.accent)
                 : NSColor(SemanticColors.textTertiary)
             NSAttributedString(string: rowNumStr, attributes: [.font: font, .foregroundColor: rowNumColor])
@@ -125,7 +146,7 @@ final class PatternGridNSView: NSView {
                 }
 
                 // Note
-                let noteStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .note)
+                let noteStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .note)
                     .trimmingCharacters(in: .whitespaces)
                 let noteEmpty = noteStr.isEmpty || noteStr == "..."
                 let noteColor = noteEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellNote)
@@ -135,7 +156,7 @@ final class PatternGridNSView: NSView {
                 ).draw(at: NSPoint(x: cellX, y: textY))
 
                 // Sample/instrument number
-                let sampleStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .instrument)
+                let sampleStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .instrument)
                     .trimmingCharacters(in: .whitespaces)
                 let sampleEmpty = sampleStr.isEmpty || sampleStr == ".."
                 let sampleColor = sampleEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellSample)
@@ -145,9 +166,9 @@ final class PatternGridNSView: NSView {
                 ).draw(at: NSPoint(x: cellX + noteWidth + gap, y: textY))
 
                 // Effect + parameter
-                let effectStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .effect)
+                let effectStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .effect)
                     .trimmingCharacters(in: .whitespaces)
-                let paramStr = info.cellFormatted(pattern: patIdx, row: row, channel: ch, field: .parameter)
+                let paramStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .parameter)
                     .trimmingCharacters(in: .whitespaces)
                 let effectEmpty = effectStr.isEmpty || effectStr == "."
                 let effectDisplay = effectEmpty ? "---" : "\(effectStr)\(paramStr)"

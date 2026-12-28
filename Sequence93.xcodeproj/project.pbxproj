@@ -28,6 +28,7 @@
 		4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */; };
 		4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */; };
 		4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */; };
+		4C7E51B0A7D24E6F93C8D101 /* TrackerRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */; };
 		4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */; };
 		4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */; };
 		4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */; };
@@ -87,6 +88,7 @@
 		4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternViewCommands.swift; sourceTree = "<group>"; };
 		4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FocusedValues+PatternView.swift"; sourceTree = "<group>"; };
 		4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
+		4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerRows.swift; sourceTree = "<group>"; };
 		4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCellCache.swift; sourceTree = "<group>"; };
 		4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackState+Level.swift"; sourceTree = "<group>"; };
 		4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelVisualView.swift; sourceTree = "<group>"; };
@@ -233,6 +235,7 @@
 				4C7E2357A2FED8742A5C268C /* PatternViewCommands.swift */,
 				4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */,
 				4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */,
+				4C7E51B0A7D24E6F93C8D102 /* TrackerRows.swift */,
 				4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */,
 				4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */,
 				4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */,
@@ -456,6 +459,7 @@
 				4C7E1A85411B97FE6E22E0D2 /* PatternViewCommands.swift in Sources */,
 				4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */,
 				4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */,
+				4C7E51B0A7D24E6F93C8D101 /* TrackerRows.swift in Sources */,
 				4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */,
 				4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */,
 				4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */,

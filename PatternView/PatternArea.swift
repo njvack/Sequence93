@@ -40,7 +40,7 @@ struct PatternArea: View {
                         showsMeters: showsMeters
                     )
                     .fixedSize(horizontal: false, vertical: true)
-                    PatternGridView(info: info)
+                    PatternGridView(info: info, subsong: subsong)
                 }
             }
         }
