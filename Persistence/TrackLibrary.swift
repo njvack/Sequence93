@@ -228,6 +228,35 @@ final class TrackLibrary {
         return url
     }
 
+    func file(for hash: String) throws -> TrackerFile? {
+        var descriptor = FetchDescriptor<TrackerFile>(predicate: #Predicate { $0.contentHash == hash })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    /// The song with `hash`, or a new record of it if a playlist from another
+    /// device has a song that was never added here.
+    func file(for hash: String, orNewNamed name: String, title: String?) throws -> TrackerFile {
+        if let file = try file(for: hash) {
+            return file
+        }
+        let file = TrackerFile(contentHash: hash, displayName: name, moduleTitle: title)
+        context.insert(file)
+        return file
+    }
+
+    func save() {
+        do {
+            try context.save()
+        } catch {
+            Self.logger.error("Couldn't save the library: \(error)")
+        }
+    }
+
+    func allFiles() throws -> [TrackerFile] {
+        try context.fetch(FetchDescriptor<TrackerFile>())
+    }
+
     func lastPosition(in file: TrackerFile) -> Position? {
         guard let local = try? local(for: file.contentHash) else {
             return nil
@@ -248,18 +277,21 @@ final class TrackLibrary {
     /// Nil goes back to the default.
     func setLoopSettings(_ settings: LoopSettings?, in file: TrackerFile) {
         file.loopSettings = settings
+        file.loopChanged = changeDate(after: file.loopChanged)
         save()
     }
 
     /// Nil goes back to the default.
     func setStereoSeparation(_ percent: Int?, in file: TrackerFile) {
         file.stereoSeparation = percent
+        file.stereoSeparationChanged = changeDate(after: file.stereoSeparationChanged)
         save()
     }
 
     /// Nil removes the adjustment.
     func setVolumeOffset(_ decibels: Int?, in file: TrackerFile) {
         file.volumeOffset = decibels
+        file.volumeOffsetChanged = changeDate(after: file.volumeOffsetChanged)
         save()
     }
 
@@ -314,10 +346,11 @@ private extension TrackLibrary {
         }
     }
 
-    func file(for hash: String) throws -> TrackerFile? {
-        var descriptor = FetchDescriptor<TrackerFile>(predicate: #Predicate { $0.contentHash == hash })
-        descriptor.fetchLimit = 1
-        return try context.fetch(descriptor).first
+    /// Now, in whole seconds as in the files, but always later than the last
+    /// change, even if that was made on a device whose clock is ahead.
+    func changeDate(after last: Date?) -> Date {
+        let now = Date(timeIntervalSinceReferenceDate: Date().timeIntervalSinceReferenceDate.rounded(.down))
+        return last.map { max(now, $0 + 1) } ?? now
     }
 
     func local(for hash: String) throws -> TrackerFileLocal? {
@@ -326,11 +359,4 @@ private extension TrackLibrary {
         return try context.fetch(descriptor).first
     }
 
-    func save() {
-        do {
-            try context.save()
-        } catch {
-            Self.logger.error("Couldn't save the library: \(error)")
-        }
-    }
 }

@@ -8,6 +8,9 @@ nonisolated struct Loudness: Hashable, Sendable {
     /// The highest sample, where 1 is full scale.
     let peak: Double
 
+    /// Decibels that the user can add to a song.
+    static let offsetRange = -12...12
+
     /// What songs are brought to, the same as ReplayGain 2.
     private static let target = -18.0
     private static let maxBoost = 12.0

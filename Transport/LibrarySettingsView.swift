@@ -37,7 +37,7 @@ struct LibrarySettingsView: View {
                 }
             }
         }
-        explanation("Songs in this folder play even if you move or delete the files they came from. Choose one in iCloud Drive, or anywhere else that syncs, to have it on your other devices.")
+        explanation("Keeps your songs, playlists and song settings as ordinary files. Choose a folder in iCloud Drive, or anywhere else that syncs, to have them on your other devices.")
     }
 
     @ViewBuilder

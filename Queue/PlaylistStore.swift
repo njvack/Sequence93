@@ -2,6 +2,13 @@ import Foundation
 import Observation
 import SwiftData
 
+/// Told when saved playlists change, so that they can be written to the songs
+/// folder.
+protocol PlaylistStoreDelegate: AnyObject {
+    func playlistStoreDidSave(_ store: PlaylistStore)
+    func playlistStore(_ store: PlaylistStore, didDelete list: SongList)
+}
+
 /// The queue and the named playlists, and which of them is on screen.
 @Observable
 final class PlaylistStore {
@@ -17,6 +24,8 @@ final class PlaylistStore {
 
     /// The window's undo manager.
     @ObservationIgnored weak var undoManager: UndoManager?
+
+    @ObservationIgnored weak var delegate: (any PlaylistStoreDelegate)?
 
     private static let shownKey = "shownPlaylist"
     @ObservationIgnored private let context: ModelContext
@@ -56,7 +65,26 @@ final class PlaylistStore {
     /// Makes a playlist of `files`, already saved, and shows it.
     @discardableResult
     func create(named name: String, files: [TrackerFile] = []) throws -> SongList {
+        let list = try insert(Playlist(name: name), files: files)
+        shown = list
+        didSave()
+        return list
+    }
+
+    /// Adds a playlist that was made on another device.
+    func add(id: SongList.ID, named name: String, files: [TrackerFile]) throws {
         let playlist = Playlist(name: name)
+        playlist.identifier = id
+        try insert(playlist, files: files)
+    }
+
+    /// Lists call this when they save.
+    func didSave() {
+        delegate?.playlistStoreDidSave(self)
+    }
+
+    @discardableResult
+    private func insert(_ playlist: Playlist, files: [TrackerFile]) throws -> SongList {
         context.insert(playlist)
         for (position, file) in files.enumerated() {
             let entry = PlaylistEntry(position: position, trackerFile: file)
@@ -68,7 +96,6 @@ final class PlaylistStore {
         list.store = self
         playlists.append(list)
         sort()
-        shown = list
         return list
     }
 
@@ -78,6 +105,7 @@ final class PlaylistStore {
         }
         list.setName(name)
         sort()
+        didSave()
     }
 
     /// Deletes a playlist for good. Its files stay where they are.
@@ -91,6 +119,7 @@ final class PlaylistStore {
         }
         undoManager?.removeAllActions(withTarget: list)
         list.delete()
+        delegate?.playlistStore(self, didDelete: list)
     }
 }
 

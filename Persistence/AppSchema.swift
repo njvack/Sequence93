@@ -54,9 +54,23 @@ extension ModelContainer {
 
     /// Opens the two stores.
     static func appContainer(synced: ModelConfiguration, local: ModelConfiguration) throws -> ModelContainer {
-        try ModelContainer(
+        let container = try ModelContainer(
             for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
             configurations: synced, local
         )
+        guard try !hasOldHashes(ModelContext(container)) else {
+            throw OldHashes()
+        }
+        return container
     }
+
+    /// Songs used to be identified by SHA-256. A library from then opens, but
+    /// none of its songs would ever be found.
+    private static func hasOldHashes(_ context: ModelContext) throws -> Bool {
+        try context.fetch(FetchDescriptor<TrackerFile>()).contains { file in
+            file.contentHash.count == 64 && file.contentHash.allSatisfy(\.isHexDigit)
+        }
+    }
+
+    private struct OldHashes: Error {}
 }

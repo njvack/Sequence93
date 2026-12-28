@@ -9,13 +9,11 @@ Sequence93/                    any name, anywhere
   Settings/Mac C1B7F0E2.json   one per device: songs' own settings
 ```
 
-**Status:** the app reads and writes songs. Playlists and settings are designed here but not built yet.
-
 The app's database stays outside the folder, on each device, because file syncing can corrupt a live database. The queue, unsaved playlist edits, the place in each song and app-wide defaults aren't in the folder either.
 
 ## Songs
 
-- A song is identified by the SHA-256 of its file, in lower-case hex. Its name and place don't matter, so files can be renamed, rearranged or added by hand anywhere in the folder.
+- A song is identified by the MD5 of its file (unpacked, if it came in a zip), in lower-case hex. The Mod Archive and other module databases use the same. It tells songs apart and is not a security check. Its name and place don't matter, so files can be renamed, rearranged or added by hand anywhere in the folder.
 - The app writes to `Songs/`. If a different file has the name already, it adds a number: `song 2.mod`. It never overwrites or changes a song.
 - Files are written under a temporary name starting with a dot and moved into place, so half a file never syncs. Names starting with a dot are ignored when reading.
 - A song that can't be found isn't treated as deleted. It may not have arrived yet, or the disk may be ejected. It stays in its playlists.
@@ -33,15 +31,23 @@ Extended M3U in UTF-8. Paths are relative to the playlist and use `/`. Players t
 #SEQ93-VERSION:1
 #SEQ93-ID:7D0E3C52-6B1F-4C1E-9D0B-2E8E0A4B7F11
 #EXTINF:-1,Space Debris
-#SEQ93-SHA256:9f2c…
+#SEQ93-MD5:9f2c…
 ../Songs/space_debris.mod
 ```
 
-- The ID never changes, so a renamed file is still the same playlist. A playlist without one, from another player, gets one the first time the app saves it.
+- The ID never changes, so a renamed file is still the same playlist. A playlist without one, from another player, gets one the first time the app saves it. Until then the app makes one from the file's name, the same on every device.
 - The hash is on the line before the path. The app uses the hash if it's there, and the path if not.
 - Files are written when a playlist is saved, not on every edit.
 
-Conflicts are merged against the version each device last saw. Songs added or removed on either side are added or removed. If both sides reordered it, one order wins and the app says so.
+- The file's name is the playlist's name, so it can be renamed in Finder. `#PLAYLIST:` has the full name when it has characters that can't be in a file name. If two playlists have the same name, the second becomes "Favorites 2".
+- A song that isn't found stays in the playlist.
+
+Changes are merged against the version each device last saw, which it remembers in `folder-playlists.json` in Application Support:
+
+- Songs added or removed on either side are added or removed. If both sides reordered it, the file's order wins and the app says so. Unsaved edits are kept on top.
+- Conflicting versions kept by iCloud, and files named "conflicted copy" (Dropbox) or ".sync-conflict-" (Syncthing), are merged in and then removed. Any other file with the same ID is a duplicate the user made, and becomes a playlist of its own.
+- Deleting a playlist in the app moves its file to the Trash. On other devices the playlist goes when its file has been gone for a minute, and only if it has no changes there. If it was changed elsewhere since, it stays.
+- If every playlist disappears at once, the app takes that for a problem with the folder and writes them again.
 
 ## Settings
 
@@ -71,4 +77,4 @@ One file per device, rather than one per song, so that a large library doesn't m
 
 ## Versions
 
-An app that finds a version newer than it knows reads what it can and doesn't write to that file.
+An app that finds a version newer than it knows reads what it can and doesn't write to that file. For its own settings file, it starts a new one.

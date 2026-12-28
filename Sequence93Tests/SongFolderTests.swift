@@ -20,7 +20,7 @@ struct SongFolderTests {
         root = try Fixtures.folder()
         indexURL = try Fixtures.folder().appending(path: "index.json")
         container = try Fixtures.container()
-        player = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL)
+        player = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL, playlistStateURL: indexURL.appendingPathExtension("playlists"))
         player.session.volume = 0
     }
 
@@ -153,7 +153,7 @@ struct SongFolderTests {
         await player.open([try write("two")])
         #expect(isInFolder == [true, false])
 
-        let relaunched = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL)
+        let relaunched = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL, playlistStateURL: indexURL.appendingPathExtension("playlists"))
         #expect(!relaunched.isCopyingSongs)
         relaunched.library.openFolder()
         // From the index, before anything is scanned.
@@ -162,6 +162,19 @@ struct SongFolderTests {
         relaunched.library.forgetFolder()
         #expect(relaunched.library.folder == nil)
         #expect(try folderFiles == ["Songs/one.mod"])
+    }
+
+    /// An index from when songs had SHA-256 hashes looks like this. Using it
+    /// would leave every song in the folder unfindable.
+    @Test func anIndexWithOldHashesIsIgnored() throws {
+        _ = try write("one", in: root)
+        let index: [String: Any] = [
+            "root": root.path,
+            "songs": [["path": "one.mod", "contentHash": String(repeating: "ab", count: 32), "size": 1, "modified": 0]],
+        ]
+        try JSONSerialization.data(withJSONObject: index).write(to: indexURL)
+
+        #expect(SongFolder(root: root, indexURL: indexURL).songCount == 0)
     }
 
     /// Clearing must never remove the only file of a song, or files the user
