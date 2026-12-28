@@ -19,7 +19,8 @@ final class QueuePlayer {
     private(set) var currentFile: TrackerFile?
     /// Whether files are being read before they join a list.
     private(set) var isAdding = false
-    /// Files that couldn't be found the last time they were needed.
+    /// Songs with no copy in the library, whose files couldn't be found the
+    /// last time they were needed.
     private(set) var missingFiles: Set<String> = []
     private(set) var recentURLs: [URL] = []
 
@@ -99,6 +100,17 @@ final class QueuePlayer {
             self?.perform(command)
         }
         resumeLastSong()
+        Task { await copyOriginals() }
+    }
+
+    /// Gives the library its own copy of songs that were added before it kept
+    /// them, and marks the ones it can't find.
+    func copyOriginals() async {
+        do {
+            missingFiles.formUnion(try await library.copyOriginals().map(\.contentHash))
+        } catch {
+            Self.logger.error("Couldn't look for files to copy: \(error)")
+        }
     }
 
     var songTitle: String? {
@@ -163,11 +175,12 @@ final class QueuePlayer {
         recentURLs = []
     }
 
+    /// Shows the original. The song may still play if that's gone.
     func showInFinder(_ file: TrackerFile) {
         do {
             NSWorkspace.shared.activateFileViewerSelecting([try library.url(for: file)])
         } catch {
-            report(error, for: file)
+            self.error = .missingFile(name: file.displayName)
         }
     }
 
@@ -447,7 +460,7 @@ private extension QueuePlayer {
             return .missingFile(name: "")
         }
         do {
-            try session.load(try library.url(for: file))
+            try session.load(try library.data(for: file))
         } catch {
             return failure(error, for: file)
         }
@@ -459,10 +472,6 @@ private extension QueuePlayer {
         applyGain()
         measureLoudness()
         return nil
-    }
-
-    func report(_ error: any Error, for file: TrackerFile) {
-        self.error = failure(error, for: file)
     }
 
     func failure(_ error: any Error, for file: TrackerFile) -> AppError {
@@ -528,7 +537,7 @@ private extension QueuePlayer {
         loudnessTask = Task(priority: .utility) {
             while isLevelingVolume, let file = nextUnmeasuredFile {
                 do {
-                    let loudness = try await Loudness.measure(try library.url(for: file))
+                    let loudness = try await Loudness.measure(try library.data(for: file))
                     library.setLoudness(loudness, in: file)
                     if file === currentFile {
                         applyGain()

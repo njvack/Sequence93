@@ -220,9 +220,20 @@ enum SchemaV6: VersionedSchema {
     }
 }
 
+/// Adds copies of the files themselves to the synced store. The rest is as it
+/// was in version 6.
+enum SchemaV7: VersionedSchema {
+    static let versionIdentifier = Schema.Version(7, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        SchemaV6.models + [TrackerFileData.self]
+    }
+}
+
 enum AppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self]
+        [
+            SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self,
+        ]
     }
     static var stages: [MigrationStage] {
         [
@@ -231,6 +242,7 @@ enum AppMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
             .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
             .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
+            .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self),
         ]
     }
 }
@@ -239,7 +251,7 @@ extension ModelContainer {
     static func appContainer() throws -> ModelContainer {
         let syncedConfig = ModelConfiguration(
             "synced",
-            schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+            schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileData.self]),
             cloudKitDatabase: .none
         )
         let localConfig = ModelConfiguration(
@@ -253,7 +265,8 @@ extension ModelContainer {
     /// Opens the two stores, migrating them if they're from an older version.
     static func appContainer(synced: ModelConfiguration, local: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
+            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileData.self, TrackerFileLocal.self,
+            PlaylistDraft.self,
             migrationPlan: AppMigrationPlan.self,
             configurations: synced, local
         )

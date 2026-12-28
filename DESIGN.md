@@ -77,16 +77,22 @@ The audio render block runs on a real-time CoreAudio thread. The rule: never blo
 
 Core model types:
 
-- **`TrackerFile`** — a reference to a file on disk. Fields:
+- **`TrackerFile`** — a song in the library. Fields:
   - `contentHash: String` — SHA-256 of file contents. The stable, universal identity: same file on two devices has the same hash. Used as the CloudKit record key and foreign key for per-file settings.
   - `bookmark: Data` — security-scoped bookmark for sandbox-compatible file reopening. Device-local; each device stores its own.
   - `displayName: String` — for UI; derived from the file's internal name or filename.
   - `lastPlayedState` — last order/row, volume, etc.
+- **`TrackerFileData`** — the library's own copy of a file, found by content hash. It's a separate record so that listing songs doesn't read their data, and big ones are stored outside the database (SwiftData external storage), which CloudKit will sync as assets.
 - **`Playlist`** — ordered list of `TrackerFile` references, as last saved. The unnamed one is the queue. `identifier` is the same on every device.
 - **`PlaylistDraft`** — a named playlist's unsaved changes: its songs' content hashes, in order. It's in the local store, so when syncing arrives only saved changes will sync.
 - **`FileSettings`** *(phase 2)* — per-file compatibility and mixer settings, related to `TrackerFile` by hash.
 
-File identity resolution: bookmark is the primary handle for reopening (it follows the file if it moves); hash detects if the file has been replaced with different content. Path is display-only.
+Songs play from the library's copy, so moving, changing or deleting the original doesn't affect them. The bookmark says where the original is, for Show in Finder and exported playlists. Path is display-only.
+
+- Adding a file copies it in. Songs added before the library kept copies are copied in at launch.
+- A song with no copy whose original can't be found stays in the library and its lists, dimmed. It's tried again at each launch and when played, and adding the file again fixes it.
+- If an original was changed before it could be copied, the song plays the changed file, as it did before there were copies, but the library doesn't keep that as its copy.
+- Copies stay when a song is removed from every list, as its settings do. Nothing cleans them up yet.
 
 **Schema versioning**: Use `VersionedSchema` and `SchemaMigrationPlan` from day one, even before the first migration is needed. Data outlives code — unversioned schemas become a liability the moment real user data exists. Lightweight migrations (adding optional properties) are handled automatically; structural changes need explicit migration stages with `willMigrate`/`didMigrate`. See: https://azamsharp.com/2026/02/14/if-you-are-not-versioning-your-swiftdata-schema.html
 
@@ -95,7 +101,8 @@ File identity resolution: bookmark is the primary handle for reopening (it follo
 **Sync-ready model constraints**:
 - All synced model properties must be optional or have defaults (CloudKit records can arrive partially)
 - Playlist ordering requires an explicit `position: Int` on a join model — SwiftData's CloudKit sync does not preserve array ordering
-- Leave a clear attachment point on `TrackerFile` for the file data as a future `CKAsset` (files are small enough to sync; standard compression works well and is fast for MOD files)
+- No unique constraints. Two devices can each add the same song, so duplicates have to be merged by content hash
+- Relationships must be optional. `Playlist.entries` isn't yet
 
 ## Design Language
 
@@ -191,7 +198,7 @@ Sample position, loop points and increment per voice are already available in `P
 
 - Opening files (File > Open, Finder, the Dock icon, a drop on the window) appends them to the queue and shows it. If nothing is playing, the first one plays; otherwise the current song carries on. A drop on the songs in the sidebar goes into the list shown, where it lands. Folders add every module inside them.
 - There is no library view.
-- When a song ends, the next one plays. Files that can't be found are skipped and dimmed.
+- When a song ends, the next one plays. Songs with no copy in the library whose files can't be found are skipped and dimmed.
 - Repeat one goes around forever from the song's loop point, whatever its loop settings say.
 - Removing the playing song from the queue doesn't stop it.
 - On launch, the last song is loaded, paused, where it was.
@@ -206,7 +213,7 @@ Sample position, loop points and increment per voice are already available in `P
 - Save As makes the new playlist from what's on screen and leaves the original, with any unsaved changes, alone. On the queue it's how to turn the queue into a playlist.
 - Making, renaming and deleting a playlist happen at once, not on Save. Deleting asks first, because it can't be undone. The song that's playing carries on, and playback stops after it.
 - Undoing an edit shows the list it was made in.
-- Exported files have full paths, so they work on this Mac only. There's no import yet: the sandbox doesn't let the app open files just because a playlist names them.
+- Exported files have full paths to the originals, so songs whose originals are gone are left out and the playlist works on this Mac only. There's no import yet: the sandbox doesn't let the app open files just because a playlist names them.
 
 **Playback order**: ordered or shuffled. Repeat-the-list toggle. After playing all tracks, stop unless repeat is on.
 

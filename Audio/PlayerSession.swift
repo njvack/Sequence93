@@ -107,14 +107,8 @@ final class PlayerSession {
 
     /// Loads a module, stopped at the beginning. If it fails, whatever was
     /// loaded before is still there.
-    func load(_ url: URL) throws {
-        let isScoped = url.startAccessingSecurityScopedResource()
-        defer {
-            if isScoped {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
-        let newPlayer = try Player(url: url)
+    func load(_ data: Data) throws {
+        let newPlayer = try Player(data: data)
         try audioEngine.setPlayer(newPlayer)
         pendingSeeks = 0
         eventTask?.cancel()

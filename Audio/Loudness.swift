@@ -26,17 +26,11 @@ nonisolated struct Loudness: Hashable, Sendable {
         return min(gain, headroom, Self.maxBoost)
     }
 
-    /// Plays the file's main song through once, silently, as fast as it can.
+    /// Plays a module's main song through once, silently, as fast as it can.
     /// That's about a quarter of a second, so it's off the main actor.
     @concurrent
-    static func measure(_ url: URL) async throws -> Loudness {
-        let isScoped = url.startAccessingSecurityScopedResource()
-        defer {
-            if isScoped {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
-        let renderer = Renderer(module: try Module(data: try Data(contentsOf: url)), sampleRate: LoudnessMeter.sampleRate)
+    static func measure(_ data: Data) async throws -> Loudness {
+        let renderer = Renderer(module: try Module(data: data), sampleRate: LoudnessMeter.sampleRate)
         var meter = LoudnessMeter()
         var left = [Float](repeating: 0, count: framesPerRender)
         var right = left
