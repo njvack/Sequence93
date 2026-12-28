@@ -122,7 +122,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data.
+- **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data. When the main column is too narrow for all of it, the format, BPM and order are left out so the playback buttons stay visible.
 - **Left sidebar**: active playlist. `NavigationSplitView`.
 - **Main content**: pattern view with channel header strip above pattern rows.
 - **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips". When the pane is wider than 240 points, samples are in two columns, numbered down the first and then the second; narrower, they're in one.

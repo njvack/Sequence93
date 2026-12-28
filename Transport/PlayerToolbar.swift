@@ -4,13 +4,14 @@ import SwiftUI
 /// the right.
 struct PlayerToolbar: ToolbarContent {
     let player: QueuePlayer
+    let isCompact: Bool
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             TransportButtons(player: player)
         }
         ToolbarItem(placement: .principal) {
-            NowPlayingView(player: player)
+            NowPlayingView(player: player, isCompact: isCompact)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             PlaybackOptions(player: player)

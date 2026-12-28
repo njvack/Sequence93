@@ -6,6 +6,8 @@ import SwiftUI
 struct ContentView: View {
     let player: QueuePlayer
 
+    /// Whether the main column is too narrow for the whole toolbar.
+    @State private var isToolbarCompact = true
     @SceneStorage("isInspectorPresented") private var isInspectorPresented = true
 
     var body: some View {
@@ -21,8 +23,13 @@ struct ContentView: View {
                 }
             }
             .frame(minWidth: 400, minHeight: 300)
+            .onGeometryChange(for: Bool.self) { geometry in
+                geometry.size.width < NowPlayingView.fullLayoutWidth
+            } action: { isCompact in
+                isToolbarCompact = isCompact
+            }
             .toolbar {
-                PlayerToolbar(player: player)
+                PlayerToolbar(player: player, isCompact: isToolbarCompact)
                 PatternLayoutToolbar(channelCount: player.session.info?.numChannels)
             }
             .toolbar(removing: .title)
