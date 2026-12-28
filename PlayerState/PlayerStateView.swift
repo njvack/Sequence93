@@ -86,7 +86,7 @@ private struct SequencerStrip: View {
     }
 }
 
-/// One row per voice, with libopenmpt's state on the left and registers on
+/// Two rows per channel, with libopenmpt's state on the left and registers on
 /// the right.
 private struct VoiceTableView: View {
     let table: VoiceTable
@@ -97,8 +97,8 @@ private struct VoiceTableView: View {
         ScrollView([.horizontal, .vertical]) {
             LazyVStack(alignment: .leading, spacing: 2, pinnedViews: .sectionHeaders) {
                 Section {
-                    ForEach(Array(voices.enumerated()), id: \.element.slot) { index, voice in
-                        row(voice, index: index, hasOPL: hasOPL)
+                    ForEach(table.rows(for: voices)) { row in
+                        line(row, hasOPL: hasOPL)
                     }
                 } header: {
                     header(hasOPL: hasOPL)
@@ -112,7 +112,7 @@ private struct VoiceTableView: View {
 
     private func header(hasOPL: Bool) -> some View {
         HStack(alignment: .bottom, spacing: 24) {
-            title("", columns: "CH ")
+            title("", columns: table.channelTitle)
             title("Mixer", columns: table.mixerTitles)
             title(table.isPaula ? "Paula (derived)" : "Ultrasound (derived)", columns: table.registerTitles)
             if hasOPL {
@@ -133,21 +133,21 @@ private struct VoiceTableView: View {
         .fixedSize()
     }
 
-    private func row(_ voice: VoiceState, index: Int, hasOPL: Bool) -> some View {
+    private func line(_ row: VoiceTable.Row, hasOPL: Bool) -> some View {
         HStack(spacing: 24) {
-            Text(table.channelName(voice))
-                .foregroundStyle(voice.channel.map(SemanticColors.channel) ?? SemanticColors.textSecondary)
-            Text(table.mixerLine(voice))
+            Text(row.name)
+                .foregroundStyle(SemanticColors.channel(row.channel))
+            Text(table.mixerLine(row))
                 .foregroundStyle(SemanticColors.textPrimary)
-            Text(table.registerLine(voice, index: index))
+            Text(table.registerLine(row))
                 .foregroundStyle(SemanticColors.cellSample)
             if hasOPL {
-                Text(table.oplLine(voice))
+                Text(table.oplLine(row))
                     .foregroundStyle(SemanticColors.cellEffect)
             }
         }
         .fixedSize()
-        .opacity(voice.isActive ? 1 : 0.4)
+        .opacity(row.voice == nil ? 0.4 : 1)
         .accessibilityElement(children: .combine)
     }
 }
