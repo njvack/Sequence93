@@ -11,6 +11,8 @@ nonisolated enum AppError: LocalizedError {
     /// A file is in iCloud and hasn't been downloaded to this device.
     case notDownloaded(name: String)
     case folderNotUsable(url: URL, underlying: any Error)
+    /// The library couldn't be read, so it was put aside and a new one started.
+    case libraryNotOpened(movedTo: URL)
     case audioUnavailable(underlying: any Error)
     case playlistNotCreated(name: String, underlying: any Error)
     case exportFailed(name: String, underlying: any Error)
@@ -30,6 +32,8 @@ nonisolated enum AppError: LocalizedError {
             String(localized: "“\(name)” is still downloading")
         case .folderNotUsable(let url, _):
             String(localized: "Can’t use the folder “\(url.lastPathComponent)”")
+        case .libraryNotOpened:
+            String(localized: "Your library couldn’t be opened")
         case .audioUnavailable:
             String(localized: "Can’t play audio")
         case .playlistNotCreated(let name, _):
@@ -46,7 +50,7 @@ nonisolated enum AppError: LocalizedError {
         switch self {
         case .loadFailed(let url, _), .unsupportedFile(let url): url.lastPathComponent
         case .missingFile(let name), .notDownloaded(let name): name
-        case .folderNotUsable, .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
+        case .folderNotUsable, .libraryNotOpened, .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
         }
     }
 
@@ -65,6 +69,8 @@ nonisolated enum AppError: LocalizedError {
             names.prefix(5).joined(separator: "\n") + (names.count > 5 ? "\n…" : "")
         case .missingFile:
             String(localized: "It may have been deleted, or be on a disk that isn’t connected.")
+        case .libraryNotOpened(let folder):
+            String(localized: "Sequence93 started a new, empty one. The old one may be from a newer version, and is in \(folder.path(percentEncoded: false)). Your song files haven’t been touched.")
         case .notDownloaded:
             String(localized: "Try again in a moment.")
         }

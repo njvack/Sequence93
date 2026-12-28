@@ -3,8 +3,48 @@ import SwiftData
 import Testing
 @testable import Sequence93
 
+/// Something no version of the app has in its schema.
+@Model
+final class UnknownModel {
+    var name: String = ""
+
+    init(name: String) {
+        self.name = name
+    }
+}
+
 @MainActor
 struct MigrationTests {
+    /// The app has to start even if the library is from a newer version, and
+    /// must keep that library.
+    @Test func anUnreadableLibraryIsPutAside() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let localURL = folder.appending(path: "local.store")
+        let newer = Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self, UnknownModel.self])
+        do {
+            let container = try ModelContainer(
+                for: newer,
+                configurations: ModelConfiguration("synced", schema: newer, url: syncedURL, cloudKitDatabase: .none)
+            )
+            container.mainContext.insert(UnknownModel(name: "keep me"))
+            try container.mainContext.save()
+        }
+
+        let (container, unreadable) = try ModelContainer.appContainerOrNew(
+            synced: syncedConfiguration(syncedURL),
+            local: localConfiguration(localURL)
+        )
+
+        #expect(try PlaylistStore(context: container.mainContext, defaults: Fixtures.defaults()).queue.entries.isEmpty)
+        let moved = try #require(unreadable).appending(path: "synced.store")
+        let old = try ModelContainer(
+            for: newer,
+            configurations: ModelConfiguration("synced", schema: newer, url: moved, cloudKitDatabase: .none)
+        )
+        #expect(try old.mainContext.fetch(FetchDescriptor<UnknownModel>()).map(\.name) == ["keep me"])
+    }
+
     /// A library written before loop settings existed has to open with its
     /// queue and bookmarks intact.
     @Test func versionOneLibrariesStillOpen() throws {
@@ -126,18 +166,26 @@ struct MigrationTests {
 
     private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
         try ModelContainer.appContainer(
-            synced: ModelConfiguration(
-                "synced",
-                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
-                url: syncedURL,
-                cloudKitDatabase: .none
-            ),
-            local: ModelConfiguration(
-                "local",
-                schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
-                url: localURL,
-                cloudKitDatabase: .none
-            )
+            synced: syncedConfiguration(syncedURL),
+            local: localConfiguration(localURL)
+        )
+    }
+
+    private func syncedConfiguration(_ url: URL) -> ModelConfiguration {
+        ModelConfiguration(
+            "synced",
+            schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+            url: url,
+            cloudKitDatabase: .none
+        )
+    }
+
+    private func localConfiguration(_ url: URL) -> ModelConfiguration {
+        ModelConfiguration(
+            "local",
+            schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
+            url: url,
+            cloudKitDatabase: .none
         )
     }
 

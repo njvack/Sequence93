@@ -95,6 +95,8 @@ File identity resolution: a song plays from the songs folder if it's there, foun
 
 **Schema versioning**: Use `VersionedSchema` and `SchemaMigrationPlan` from day one, even before the first migration is needed. Data outlives code — unversioned schemas become a liability the moment real user data exists. Lightweight migrations (adding optional properties) are handled automatically; structural changes need explicit migration stages with `willMigrate`/`didMigrate`. See: https://azamsharp.com/2026/02/14/if-you-are-not-versioning-your-swiftdata-schema.html
 
+If the library can't be opened, such as one from a newer build, the app moves it to a folder beside it, starts an empty one and says where the old one is.
+
 **Two-store split**: Use separate `ModelConfiguration` instances for synced data (metadata, settings, playlists) and local-only data (bookmarks, device-specific state — never synced). It was made for CloudKit, which we no longer plan to use; it's harmless, and changing it would need a migration.
 
 Playlist ordering requires an explicit `position: Int` on a join model, because SwiftData doesn't preserve the order of relationships.

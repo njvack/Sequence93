@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 
 /// The first schema. Its models are copies of how they were, so that stores
@@ -236,7 +237,9 @@ enum AppMigrationPlan: SchemaMigrationPlan {
 }
 
 extension ModelContainer {
-    static func appContainer() throws -> ModelContainer {
+    /// Opens the library. If it can't be opened, such as one from a newer build,
+    /// puts it aside and starts a new one. Returns where the old one went.
+    static func appContainer() throws -> (container: ModelContainer, unreadable: URL?) {
         let syncedConfig = ModelConfiguration(
             "synced",
             schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
@@ -247,7 +250,40 @@ extension ModelContainer {
             schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
             cloudKitDatabase: .none
         )
-        return try appContainer(synced: syncedConfig, local: localConfig)
+        return try appContainerOrNew(synced: syncedConfig, local: localConfig)
+    }
+
+    static func appContainerOrNew(
+        synced: ModelConfiguration,
+        local: ModelConfiguration
+    ) throws -> (container: ModelContainer, unreadable: URL?) {
+        do {
+            return (try appContainer(synced: synced, local: local), nil)
+        } catch {
+            Logger(subsystem: "vack.nate.Sequence93", category: "library").error("Couldn't open the library: \(error)")
+            let folder = try setAside([synced.url, local.url])
+            return (try appContainer(synced: synced, local: local), folder)
+        }
+    }
+
+    /// Moves stores, with the files SQLite and SwiftData keep beside them, into
+    /// a new folder next to them.
+    private static func setAside(_ stores: [URL]) throws -> URL {
+        let files = FileManager.default
+        let parent = stores[0].deletingLastPathComponent()
+        let folder = parent.appending(path: "Unreadable Library \(UUID().uuidString)", directoryHint: .isDirectory)
+        try files.createDirectory(at: folder, withIntermediateDirectories: false)
+        for store in stores {
+            let name = store.lastPathComponent
+            let base = store.deletingPathExtension().lastPathComponent
+            for file in [name, "\(name)-wal", "\(name)-shm", ".\(base)_SUPPORT"] {
+                let url = parent.appending(path: file)
+                if files.fileExists(atPath: url.path) {
+                    try files.moveItem(at: url, to: folder.appending(path: file))
+                }
+            }
+        }
+        return folder
     }
 
     /// Opens the two stores, migrating them if they're from an older version.
