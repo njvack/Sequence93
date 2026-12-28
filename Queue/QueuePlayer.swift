@@ -132,6 +132,33 @@ final class QueuePlayer {
         library.copiedHashes.contains(file.contentHash)
     }
 
+    /// How many songs the library has its own copies of.
+    var copiedSongCount: Int { library.copiedHashes.count }
+
+    /// How much space the copies take, or nil until `measureCopies()` has run.
+    var copiedBytes: Int? { library.copiedBytes }
+
+    func measureCopies() async {
+        do {
+            try await library.measureCopies()
+        } catch is CancellationError {
+            return
+        } catch {
+            Self.logger.error("Couldn't measure the copies: \(error)")
+        }
+    }
+
+    /// Deletes the copies of songs that can play from their originals. Returns
+    /// how many had to be kept, or nil if it didn't finish.
+    func clearCopies() async -> Int? {
+        do {
+            return try await library.clearCopies()
+        } catch {
+            Self.logger.error("Couldn't clear the copies: \(error)")
+            return nil
+        }
+    }
+
     var songTitle: String? {
         guard let info = session.info else {
             return nil

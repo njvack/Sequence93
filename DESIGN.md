@@ -91,6 +91,7 @@ Songs play from the library's copy if there is one, so moving, changing or delet
 
 - Adding a file copies it in. Songs without a copy are copied in at launch.
 - Copying is on by default and can be turned off in the Settings window's Library tab. That leaves existing copies in use; songs without one play from their originals. Turning it back on copies in what's missing.
+- The Library tab shows how much space the copies take. When copying is off, Clear Saved Songs deletes copies, except where the original can't be found or has changed, because then the copy is the only one.
 - A small drive icon in the song lists marks songs that have a copy.
 - A song with no copy whose original can't be found stays in the library and its lists, dimmed. It's tried again at each launch and when played, and adding the file again fixes it.
 - If an original was changed before it could be copied, the song plays the changed file, as it did before there were copies, but the library doesn't keep that as its copy.

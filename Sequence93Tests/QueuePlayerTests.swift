@@ -189,6 +189,44 @@ struct QueuePlayerTests {
         #expect(relaunched.playlists.queue.files.map(relaunched.hasCopy(of:)) == [true, false])
     }
 
+    /// Clearing must never delete the only copy of a song.
+    @Test func clearingKeepsSongsWhoseFilesAreGoneOrChanged() async throws {
+        let gone = try writeModule("gone")
+        let changed = try writeModule("changed")
+        await player.open([try writeModule("one"), gone, changed])
+        try FileManager.default.removeItem(at: gone)
+        let handle = try FileHandle(forWritingTo: changed)
+        try handle.write(contentsOf: Fixtures.mod(title: "different"))
+        try handle.close()
+        player.isCopyingSongs = false
+        let size = Fixtures.mod(title: "one").count
+        #expect(player.copiedBytes == 3 * size)
+
+        #expect(await player.clearCopies() == 2)
+
+        let files = player.playlists.queue.files
+        #expect(files.map(player.hasCopy(of:)) == [false, true, true])
+        #expect(try copies().count == 2)
+        #expect(player.copiedBytes == 2 * size)
+        player.playNext()
+        #expect(player.songTitle == "gone")
+        player.playNext()
+        #expect(player.songTitle == "changed")
+        player.play(try #require(player.playlists.queue.entries.first), in: player.playlists.queue)
+        #expect(player.songTitle == "one")
+
+        let relaunched = try QueuePlayer(container: container, defaults: defaults)
+        #expect(relaunched.copiedBytes == nil)
+        await relaunched.measureCopies()
+        #expect(relaunched.copiedBytes == 2 * size)
+    }
+
+    @Test func clearingStopsIfCopyingIsOn() async throws {
+        await player.open([try writeModule("one")])
+        #expect(await player.clearCopies() == nil)
+        #expect(player.copiedSongCount == 1)
+    }
+
     @Test func aFileThatHasChangedIsNotCopiedAsTheOldSong() async throws {
         await player.open([try writeModule("one"), try writeModule("two")])
         try removeCopies()

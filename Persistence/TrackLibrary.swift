@@ -24,6 +24,8 @@ final class TrackLibrary {
     var keepsCopies = true
     /// The content hashes of songs that have been copied.
     private(set) var copiedHashes: Set<String> = []
+    /// Bytes in each copy, by content hash. Only those that have been measured.
+    private var copySizes: [String: Int] = [:]
 
     @ObservationIgnored private let context: ModelContext
 
@@ -94,6 +96,55 @@ final class TrackLibrary {
         }
         // Some may have been added again while the others were being read.
         return missing.filter { !copiedHashes.contains($0.contentHash) }
+    }
+
+    /// Bytes in all the copies, or nil until `measureCopies()` has run.
+    var copiedBytes: Int? {
+        let sizes = copiedHashes.compactMap { copySizes[$0] }
+        return sizes.count == copiedHashes.count ? sizes.reduce(0, +) : nil
+    }
+
+    /// Finds the size of the copies that weren't made since launch. That means
+    /// reading them, so it's only done when someone wants to know.
+    func measureCopies() async throws {
+        var sizes: [String: Int] = [:]
+        for hash in copiedHashes where copySizes[hash] == nil {
+            try Task.checkCancellation()
+            sizes[hash] = try copy(for: hash)?.data?.count ?? 0
+            // Let the UI in between files.
+            await Task.yield()
+        }
+        copySizes.merge(sizes) { current, _ in current }
+    }
+
+    /// Deletes the copies of songs that can play from their originals. A copy
+    /// is kept if its original can't be found or has changed, because it's the
+    /// only one. Returns how many were kept, or nil if copying was turned back
+    /// on before it finished.
+    func clearCopies() async throws -> Int? {
+        var kept = 0
+        for file in try context.fetch(FetchDescriptor<TrackerFile>()) where copiedHashes.contains(file.contentHash) {
+            let hash = file.contentHash
+            var original: Data?
+            if let url = try? url(for: file, options: [.withoutUI, .withoutMounting]) {
+                original = try? await ModuleFileContents.data(at: url, matching: hash)
+            }
+            guard !keepsCopies else {
+                return nil
+            }
+            guard original != nil else {
+                kept += 1
+                continue
+            }
+            if let copy = try copy(for: hash) {
+                context.delete(copy)
+            }
+            if save() {
+                copiedHashes.remove(hash)
+                copySizes[hash] = nil
+            }
+        }
+        return kept
     }
 
     /// The module itself: the library's copy or, if there isn't one, the original.
@@ -223,6 +274,7 @@ private extension TrackLibrary {
         }
         if save() {
             copiedHashes.insert(hash)
+            copySizes[hash] = data.count
         }
     }
 
