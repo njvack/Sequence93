@@ -66,6 +66,11 @@ final class QueuePlayer {
     /// Files that couldn't be measured, so they aren't tried over and over.
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
+    @ObservationIgnored private let playlistSync: PlaylistSync
+    @ObservationIgnored private let settingsSync: SettingsSync
+    /// Writes changed settings after a moment, because dragging a slider changes
+    /// them many times.
+    @ObservationIgnored private var settingsTask: Task<Void, Never>?
     @ObservationIgnored private var isRefreshingFolder = false
     @ObservationIgnored private var needsFolderRefresh = false
 
@@ -79,7 +84,8 @@ final class QueuePlayer {
     init(
         container: ModelContainer,
         defaults: UserDefaults = .standard,
-        folderIndexURL: URL = .applicationSupportDirectory.appending(path: "folder-index.json")
+        folderIndexURL: URL = .applicationSupportDirectory.appending(path: "folder-index.json"),
+        playlistStateURL: URL = .applicationSupportDirectory.appending(path: "folder-playlists.json")
     ) throws {
         self.container = container
         let context = container.mainContext
@@ -87,6 +93,8 @@ final class QueuePlayer {
         playlists = try PlaylistStore(context: context, defaults: defaults)
         order = PlayOrder(playlists: playlists, defaults: defaults)
         library = TrackLibrary(context: context, defaults: defaults, folderIndexURL: folderIndexURL)
+        playlistSync = PlaylistSync(playlists: playlists, library: library, stateURL: playlistStateURL)
+        settingsSync = SettingsSync(library: library, defaults: defaults, deviceName: Host.current().localizedName ?? "Mac")
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
@@ -94,6 +102,7 @@ final class QueuePlayer {
             ?? StereoSeparation.standard
         isLevelingVolume = defaults.object(forKey: Self.isLevelingVolumeKey) as? Bool ?? true
         session.delegate = self
+        playlists.delegate = self
         applyLooping()
         applyStereoSeparation()
     }
@@ -201,11 +210,13 @@ final class QueuePlayer {
             self.error = .folderNotUsable(url: url, underlying: error)
             return
         }
+        playlistSync.forget()
         await refreshFolder()
     }
 
     /// Catches up with changes made to the folder in Finder or on other
-    /// devices, then copies in songs from the lists that aren't there yet.
+    /// devices, then copies in songs from the lists that aren't there yet, and
+    /// writes playlists that have been saved.
     func refreshFolder() async {
         needsFolderRefresh = true
         guard !isRefreshingFolder else {
@@ -223,6 +234,11 @@ final class QueuePlayer {
             if library.keepsCopies {
                 let missing = await library.copyToFolder(playlists.all.flatMap(\.files))
                 missingFiles.formUnion(missing.map(\.contentHash))
+            }
+            await syncSettings()
+            let reordered = await playlistSync.sync()
+            if !reordered.isEmpty {
+                error = .playlistsReordered(names: reordered)
             }
         }
         isRefreshingFolder = false
@@ -395,6 +411,7 @@ final class QueuePlayer {
                 return
             }
             library.setLoopSettings(newValue, in: currentFile)
+            syncSettingsSoon()
             applyLooping()
         }
     }
@@ -419,6 +436,7 @@ final class QueuePlayer {
                 return
             }
             library.setStereoSeparation(newValue, in: currentFile)
+            syncSettingsSoon()
             applyStereoSeparation()
         }
     }
@@ -431,6 +449,7 @@ final class QueuePlayer {
                 return
             }
             library.setVolumeOffset(newValue == 0 ? nil : newValue, in: currentFile)
+            syncSettingsSoon()
             applyGain()
         }
     }
@@ -442,6 +461,22 @@ final class QueuePlayer {
         }
         let position = TrackLibrary.Position(subsong: session.subsongIndex, order: session.orderIndex, row: session.rowIndex)
         library.setLastPosition(position, in: currentFile)
+    }
+}
+
+// MARK: - PlaylistStoreDelegate
+
+extension QueuePlayer: PlaylistStoreDelegate {
+    func playlistStoreDidSave(_ store: PlaylistStore) {
+        guard library.folder != nil else {
+            return
+        }
+        Task { await refreshFolder() }
+    }
+
+    func playlistStore(_ store: PlaylistStore, didDelete list: SongList) {
+        playlistSync.noteDeletion(of: list.id)
+        playlistStoreDidSave(store)
     }
 }
 
@@ -626,6 +661,26 @@ private extension QueuePlayer {
             .flatMap(\.entries)
             .compactMap(\.trackerFile)
             .first(where: isUnmeasured)
+    }
+
+    func syncSettings() async {
+        await settingsSync.sync()
+        // The loaded song's may have come from another device.
+        applyLooping()
+        applyStereoSeparation()
+        applyGain()
+    }
+
+    func syncSettingsSoon() {
+        settingsTask?.cancel()
+        settingsTask = Task {
+            do {
+                try await Task.sleep(for: .seconds(2))
+            } catch {
+                return
+            }
+            await refreshFolder()
+        }
     }
 
     func saveDefaultLoopSettings() {

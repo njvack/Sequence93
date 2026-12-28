@@ -13,7 +13,7 @@ Transport/                Toolbar, scrubber, loop and sound settings, Settings w
 Inspector/                Song inspector (samples, instruments, message)
 PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
 PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
-Persistence/              SwiftData models, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks)
+Persistence/              SwiftData models, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks), PlaylistSync and SettingsSync (playlists and song settings as files in it)
 Design/                   Palette, colors, typography, glass materials
 Sequence93/               Asset catalog
 Sequence93Tests/          Swift Testing unit tests
@@ -45,7 +45,7 @@ macOS-only. Key features:
 - A persistent unnamed queue, and named playlists
 - Persistent last-played state
 
-Out of MVP scope: syncing playlists and settings, other operating systems (iOS, tvOS)
+Out of MVP scope: other operating systems (iOS, tvOS)
 
 ## Architecture
 

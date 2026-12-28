@@ -16,6 +16,11 @@ final class TrackerFile {
     var stereoSeparation: Int?
     /// Decibels the user has added to this song, or nil if they haven't.
     var volumeOffset: Int?
+    /// When each of these settings was last changed, on any device, or nil if
+    /// it never was. For `SettingsSync`.
+    var loopChanged: Date?
+    var stereoSeparationChanged: Date?
+    var volumeOffsetChanged: Date?
     /// How loud the file is, or nil until it's measured. Read and write them
     /// through `loudness`.
     var loudnessIntegrated: Double?

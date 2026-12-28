@@ -17,6 +17,10 @@
 		4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030852F98194800ACD248 /* TrackerFile.swift */; };
 		4C6030882F98194900ACD248 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030872F98194900ACD248 /* Playlist.swift */; };
 		4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */; };
+		4C60B2082FE0000100ACD248 /* PlaylistFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1082FE0000100ACD248 /* PlaylistFile.swift */; };
+		4C60B2092FE0000100ACD248 /* PlaylistMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1092FE0000100ACD248 /* PlaylistMerge.swift */; };
+		4C60B20A2FE0000100ACD248 /* PlaylistFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B10A2FE0000100ACD248 /* PlaylistFolder.swift */; };
+		4C60B20B2FE0000100ACD248 /* PlaylistSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B10B2FE0000100ACD248 /* PlaylistSync.swift */; };
 		4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1062FE0000100ACD248 /* SongFolder.swift */; };
 		4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1072FE0000100ACD248 /* FolderScan.swift */; };
 		4C60308C2F98194E00ACD248 /* AppSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308B2F98194E00ACD248 /* AppSchema.swift */; };
@@ -81,6 +85,10 @@
 		4C6030852F98194800ACD248 /* TrackerFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFile.swift; sourceTree = "<group>"; };
 		4C6030872F98194900ACD248 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playlist.swift; sourceTree = "<group>"; };
 		4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFileLocal.swift; sourceTree = "<group>"; };
+		4C60B1082FE0000100ACD248 /* PlaylistFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistFile.swift; sourceTree = "<group>"; };
+		4C60B1092FE0000100ACD248 /* PlaylistMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistMerge.swift; sourceTree = "<group>"; };
+		4C60B10A2FE0000100ACD248 /* PlaylistFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistFolder.swift; sourceTree = "<group>"; };
+		4C60B10B2FE0000100ACD248 /* PlaylistSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistSync.swift; sourceTree = "<group>"; };
 		4C60B1062FE0000100ACD248 /* SongFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongFolder.swift; sourceTree = "<group>"; };
 		4C60B1072FE0000100ACD248 /* FolderScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderScan.swift; sourceTree = "<group>"; };
 		4C60308B2F98194E00ACD248 /* AppSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSchema.swift; sourceTree = "<group>"; };
@@ -267,6 +275,10 @@
 				4C60308B2F98194E00ACD248 /* AppSchema.swift */,
 				4C6030852F98194800ACD248 /* TrackerFile.swift */,
 				4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */,
+				4C60B1082FE0000100ACD248 /* PlaylistFile.swift */,
+				4C60B1092FE0000100ACD248 /* PlaylistMerge.swift */,
+				4C60B10A2FE0000100ACD248 /* PlaylistFolder.swift */,
+				4C60B10B2FE0000100ACD248 /* PlaylistSync.swift */,
 				4C60B1062FE0000100ACD248 /* SongFolder.swift */,
 				4C60B1072FE0000100ACD248 /* FolderScan.swift */,
 				4C6030872F98194900ACD248 /* Playlist.swift */,
@@ -454,6 +466,10 @@
 				4C60B2012FE0000100ACD248 /* AppError.swift in Sources */,
 				4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */,
 				4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */,
+				4C60B2082FE0000100ACD248 /* PlaylistFile.swift in Sources */,
+				4C60B2092FE0000100ACD248 /* PlaylistMerge.swift in Sources */,
+				4C60B20A2FE0000100ACD248 /* PlaylistFolder.swift in Sources */,
+				4C60B20B2FE0000100ACD248 /* PlaylistSync.swift in Sources */,
 				4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */,
 				4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */,
 				4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */,

@@ -20,7 +20,7 @@ struct SongFolderTests {
         root = try Fixtures.folder()
         indexURL = try Fixtures.folder().appending(path: "index.json")
         container = try Fixtures.container()
-        player = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL)
+        player = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL, playlistStateURL: indexURL.appendingPathExtension("playlists"))
         player.session.volume = 0
     }
 
@@ -153,7 +153,7 @@ struct SongFolderTests {
         await player.open([try write("two")])
         #expect(isInFolder == [true, false])
 
-        let relaunched = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL)
+        let relaunched = try QueuePlayer(container: container, defaults: defaults, folderIndexURL: indexURL, playlistStateURL: indexURL.appendingPathExtension("playlists"))
         #expect(!relaunched.isCopyingSongs)
         relaunched.library.openFolder()
         // From the index, before anything is scanned.

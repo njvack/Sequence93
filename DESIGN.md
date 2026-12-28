@@ -24,7 +24,7 @@ libopenmpt is wrapped by **OpenMPTKit** (github.com/njvack/OpenMPTKit), a separa
 - **iOS / iPadOS**: App Store (no practical alternative for end-user distribution).
 - **Business model**: Mac app free; iOS/iPadOS apps paid via subscription (if this ever becomes a real thing).
 
-**Sync**: a folder the user picks, in iCloud Drive or anything else that syncs files. Songs, playlists and settings are ordinary files in it, in documented formats: see `docs/library-folder.md`. We chose it over CloudKit because it needs no paid developer account, the user can see, back up and fix everything in Finder or Files, and it doesn't tie the library to Apple's platforms. The database never goes in the folder. Songs are done; playlists and settings are next.
+**Sync**: a folder the user picks, in iCloud Drive or anything else that syncs files. Songs, playlists and settings are ordinary files in it, in documented formats: see `docs/library-folder.md`. We chose it over CloudKit because it needs no paid developer account, the user can see, back up and fix everything in Finder or Files, and it doesn't tie the library to Apple's platforms. The database never goes in the folder.
 
 ## MVP Scope
 
@@ -42,7 +42,6 @@ The MVP is a macOS-only, MOD-only player that feels like a real app rather than 
 ### Out (roadmap order)
 
 1. More / richer visualizations
-1. Playlists and settings in the songs folder
 1. iOS / iPadOS
 1. CarPlay
 1. tvOS

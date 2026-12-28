@@ -68,6 +68,11 @@ final class SongFolder {
         pathsByHash[contentHash] != nil
     }
 
+    /// Where the song is, relative to the folder.
+    func path(for contentHash: String) -> String? { pathsByHash[contentHash] }
+
+    func contentHash(at path: String) -> String? { songsByPath[path]?.contentHash }
+
     /// Where the song is, if it's still there.
     func url(for contentHash: String) -> URL? {
         guard let path = pathsByHash[contentHash] else {

@@ -147,6 +147,38 @@ final class SongList: Identifiable {
         writeSaved()
         discardDraft()
         saveContext()
+        store?.didSave()
+    }
+
+    /// The songs as they were last saved.
+    var savedFiles: [TrackerFile] { saved.compactMap(\.trackerFile) }
+
+    /// Changes the saved songs to match a change made on another device. Unsaved
+    /// changes here are kept on top of it.
+    func replaceSaved(with files: [TrackerFile]) {
+        let before = entries
+        let filesByHash = Dictionary((files + self.files).map { ($0.contentHash, $0) }, uniquingKeysWith: { first, _ in first })
+        var songs = files.map(\.contentHash)
+        if isEdited {
+            songs = PlaylistMerge(
+                base: savedFiles.map(\.contentHash),
+                ours: self.files.map(\.contentHash),
+                theirs: songs
+            ).songs
+        }
+        // Songs that stay keep their entries, so playback and the selection do too.
+        var old = Dictionary(grouping: entries, by: { $0.trackerFile?.contentHash ?? "" })
+        let updated = songs.map { hash in
+            old[hash]?.isEmpty == false ? old[hash, default: []].removeFirst() : SongEntry(trackerFile: filesByHash[hash])
+        }
+        entries = files.map(SongEntry.init)
+        writeSaved()
+        entries = updated
+        selection.formIntersection(entries.map(\.id))
+        // Undoing past this would undo the other device's change.
+        store?.undoManager?.removeAllActions(withTarget: self)
+        keepChanges()
+        delegate?.songList(self, didChangeFrom: before)
     }
 
     /// Goes back to the playlist as it was last saved. Can be undone.
