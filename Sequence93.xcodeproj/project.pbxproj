@@ -29,6 +29,13 @@
 		4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */; };
 		4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */; };
 		4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */; };
+		4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */; };
+		4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */; };
+		4C7E918BA0BF7C0A00B655F8 /* VisualsMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */; };
+		4C7E3F07B77E251CB37C0549 /* ScopeTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */; };
+		4C7EAD594CB17C3A8A587006 /* SampleData+Mono.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */; };
+		4C7ED7C162207C78A4AFDC2A /* EffectReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */; };
+		4C7E1EDE06E2C29094F059F7 /* Effect+Label.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */; };
 		4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
 		4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1002FE0000100ACD248 /* AppDelegate.swift */; };
@@ -81,6 +88,13 @@
 		4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FocusedValues+PatternView.swift"; sourceTree = "<group>"; };
 		4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
 		4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCellCache.swift; sourceTree = "<group>"; };
+		4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackState+Level.swift"; sourceTree = "<group>"; };
+		4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelVisualView.swift; sourceTree = "<group>"; };
+		4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualsMenu.swift; sourceTree = "<group>"; };
+		4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeTrace.swift; sourceTree = "<group>"; };
+		4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SampleData+Mono.swift"; sourceTree = "<group>"; };
+		4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectReadout.swift; sourceTree = "<group>"; };
+		4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Effect+Label.swift"; sourceTree = "<group>"; };
 		4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelinePatternView.swift; sourceTree = "<group>"; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
@@ -214,6 +228,13 @@
 				4C7ED01845703E10CD8E0EE3 /* FocusedValues+PatternView.swift */,
 				4C7E54FC47529DAFCA87A4B0 /* TimelineLayout.swift */,
 				4C7E9561363E749DE11CC4F5 /* TimelineCellCache.swift */,
+				4C7ECB1433321DE972854CA4 /* PlaybackState+Level.swift */,
+				4C7E16AE2D4C8A4037CFC03D /* ChannelVisualView.swift */,
+				4C7E807F31E45B1B9EB02EEF /* VisualsMenu.swift */,
+				4C7EACBF399272AE427FFBD2 /* ScopeTrace.swift */,
+				4C7E99B442CA041BED94D70D /* SampleData+Mono.swift */,
+				4C7EB31BF9E66FA073A46400 /* EffectReadout.swift */,
+				4C7EF2E36DEB5AD173448ADB /* Effect+Label.swift */,
 				4C7E24AEF8B7E4615A1586A4 /* TimelinePatternView.swift */,
 			);
 			path = PatternView;
@@ -429,6 +450,13 @@
 				4C7E81E4900AD7C441F0E2B2 /* FocusedValues+PatternView.swift in Sources */,
 				4C7E06AE9BD01D932D628FDE /* TimelineLayout.swift in Sources */,
 				4C7EB1BBE51A4EF9F6B5DC1F /* TimelineCellCache.swift in Sources */,
+				4C7E6B9570F5E83E9634A4C4 /* PlaybackState+Level.swift in Sources */,
+				4C7E75DDD79AC87168A54C4B /* ChannelVisualView.swift in Sources */,
+				4C7E918BA0BF7C0A00B655F8 /* VisualsMenu.swift in Sources */,
+				4C7E3F07B77E251CB37C0549 /* ScopeTrace.swift in Sources */,
+				4C7EAD594CB17C3A8A587006 /* SampleData+Mono.swift in Sources */,
+				4C7ED7C162207C78A4AFDC2A /* EffectReadout.swift in Sources */,
+				4C7E1EDE06E2C29094F059F7 /* Effect+Label.swift in Sources */,
 				4C7EE3DEB7E28AFA68AA0287 /* TimelinePatternView.swift in Sources */,
 				4C60307A2F95BD6400ACD248 /* Sequence93App.swift in Sources */,
 				4C6030842F98194700ACD248 /* PlayerSession.swift in Sources */,

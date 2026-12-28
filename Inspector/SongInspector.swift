@@ -9,6 +9,7 @@ struct SongInspector: View {
 
     let session: PlayerSession
 
+    @AppStorage(VisualsPreference.sampleSpectrogramsKey) private var showsSpectrograms = true
     @State private var sampleColumnCount = 1
     @State private var samplePictures: [Int: SamplePicture] = [:]
 
@@ -23,7 +24,7 @@ struct SongInspector: View {
                 Section("Samples") {
                     SampleList(
                         names: info.sampleNames,
-                        pictures: samplePictures,
+                        pictures: showsSpectrograms ? samplePictures : [:],
                         columnCount: sampleColumnCount,
                         session: session
                     )

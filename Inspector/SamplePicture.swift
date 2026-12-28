@@ -17,10 +17,7 @@ nonisolated struct SamplePicture: Sendable, Equatable {
         if let spectrogram = Spectrogram(sample) {
             content = .spectrogram(spectrogram)
         } else {
-            let scale = 1 / Float(max(sample.channels.count, 1))
-            content = .waveform((0..<sample.length).map { frame in
-                sample.channels.reduce(0) { $0 + $1[frame] } * scale
-            })
+            content = .waveform(sample.mono)
         }
         let length = Double(max(sample.length, 1))
         loop = (sample.loop ?? sample.sustainLoop).map {

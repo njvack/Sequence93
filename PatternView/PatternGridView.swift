@@ -28,7 +28,7 @@ final class PatternGridNSView: NSView {
     private static let rowHeight: CGFloat = 18
     private static let rowsAbove = 3
     private static let fontSize: CGFloat = 12
-    private static let rowNumWidth: CGFloat = 28
+    static let rowNumWidth: CGFloat = 28
     private static let cellPadding: CGFloat = 10
     private static let cellGap: CGFloat = 6
 
