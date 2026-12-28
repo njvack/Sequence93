@@ -6,7 +6,7 @@ The user can pick a folder for Sequence93 to keep songs in. If it's in iCloud Dr
 Sequence93/                    any name, anywhere
   Songs/space_debris.mod       copies the app makes
   Playlists/Favorites.m3u8     one per named playlist
-  Settings/Mac.json            one per device: songs' own settings
+  Settings/Mac C1B7F0E2.json   one per device: songs' own settings
 ```
 
 **Status:** the app reads and writes songs. Playlists and settings are designed here but not built yet.
@@ -50,6 +50,7 @@ One file per device, rather than one per song, so that a large library doesn't m
 ```json
 {
   "version": 1,
+  "write": "5E0A3D19-0C5B-4B7E-9A57-3F1B7C2D8E44",
   "device": { "id": "C1B7F0E2-5C39-4D0B-8A53-0B8E5D1C6A10", "name": "Mac" },
   "songs": {
     "9f2c…": {
@@ -64,7 +65,9 @@ One file per device, rather than one per song, so that a large library doesn't m
 
 - A device writes only its own file and reads all of them, so these files never conflict. For each setting of each song, the latest change wins.
 - A null value means the setting went back to the default. That has to be recorded, so that an older value from another device doesn't come back.
-- The ID says which device a file belongs to. The file's name is only for people, and two devices can have the same name. `title` is only for people too.
+- The device ID is a random one that the app makes. The file is named for the device and the start of its ID, so two devices called "Mac" don't clash. Only the ID inside counts; the names and `title` are for people.
+- A backup or a new Mac set up from an old one can carry the ID to a second device. To catch that, `write` is a new random value each time the file is written, and the device remembers its last one outside the folder. If the file has a value the device didn't write, something else is using its ID, so it makes a new one and starts its own file. The old file stays and is still read. Restoring a backup on the same device does the same, which is harmless.
+- Every `.json` file in `Settings/` is read, including conflict copies made by a syncing service.
 
 ## Versions
 
