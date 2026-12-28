@@ -3,9 +3,10 @@ import OSLog
 import SwiftData
 
 extension ModelContainer {
-    /// Opens the library. If it can't be opened, puts it aside and
-    /// starts a new one. Returns where the old one went.
-    static func appContainer() throws -> (container: ModelContainer, unreadable: URL?) {
+    /// Opens the library. If this version can't use it, puts it aside and
+    /// starts a new one. That's only logged: until 1.0, a library from an older
+    /// version is nothing unusual.
+    static func appContainer() throws -> ModelContainer {
         let syncedConfig = ModelConfiguration(
             "synced",
             schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
@@ -22,13 +23,14 @@ extension ModelContainer {
     static func appContainerOrNew(
         synced: ModelConfiguration,
         local: ModelConfiguration
-    ) throws -> (container: ModelContainer, unreadable: URL?) {
+    ) throws -> ModelContainer {
         do {
-            return (try appContainer(synced: synced, local: local), nil)
+            return try appContainer(synced: synced, local: local)
         } catch {
-            Logger(subsystem: "vack.nate.Sequence93", category: "library").error("Couldn't open the library: \(error)")
             let folder = try setAside([synced.url, local.url])
-            return (try appContainer(synced: synced, local: local), folder)
+            Logger(subsystem: "vack.nate.Sequence93", category: "library")
+                .notice("Started a new library. The old one is in \(folder.path, privacy: .public): \(error)")
+            return try appContainer(synced: synced, local: local)
         }
     }
 
@@ -37,7 +39,7 @@ extension ModelContainer {
     private static func setAside(_ stores: [URL]) throws -> URL {
         let files = FileManager.default
         let parent = stores[0].deletingLastPathComponent()
-        let folder = parent.appending(path: "Unreadable Library \(UUID().uuidString)", directoryHint: .isDirectory)
+        let folder = parent.appending(path: "Old Library \(UUID().uuidString)", directoryHint: .isDirectory)
         try files.createDirectory(at: folder, withIntermediateDirectories: false)
         for store in stores {
             let name = store.lastPathComponent

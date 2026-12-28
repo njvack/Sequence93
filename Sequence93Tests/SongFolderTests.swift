@@ -146,6 +146,19 @@ struct SongFolderTests {
         #expect(!player.library.isFolderMissing)
     }
 
+    /// These are how everyone starts, so there's nothing to report.
+    @Test func noFolderAndAnEmptyOneAreNotErrors() async throws {
+        await player.refreshFolder()
+        #expect(player.error == nil)
+        #expect(!player.library.isFolderMissing)
+
+        await player.useFolder(root)
+        await player.refreshFolder()
+
+        #expect(player.error == nil)
+        #expect(!player.library.isFolderMissing)
+    }
+
     @Test func theFolderAndSettingAreRemembered() async throws {
         await player.useFolder(root)
         await player.open([try write("one")])
