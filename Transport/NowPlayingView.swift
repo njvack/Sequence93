@@ -4,6 +4,11 @@ import SwiftUI
 /// Song title and details above a scrubber, in the middle of the toolbar.
 struct NowPlayingView: View {
     let player: QueuePlayer
+    /// Leaves out the details, so that the toolbar's buttons fit beside it.
+    let isCompact: Bool
+
+    /// The main column has to be this wide for the details and every button.
+    nonisolated static let fullLayoutWidth: CGFloat = 980
 
     var body: some View {
         Group {
@@ -19,7 +24,9 @@ struct NowPlayingView: View {
                                 .font(.caption)
                                 .fixedSize()
                         }
-                        SongDetails(session: player.session, info: info)
+                        if !isCompact {
+                            SongDetails(session: player.session, info: info)
+                        }
                     }
                     Scrubber(player: player, duration: player.session.durationSeconds)
                 }
@@ -29,7 +36,8 @@ struct NowPlayingView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(minWidth: 260, idealWidth: 420, maxWidth: 520)
+        // The toolbar gives this its ideal width, whatever room there is.
+        .frame(minWidth: 250, idealWidth: isCompact ? 250 : 420, maxWidth: 520)
         .padding(.horizontal, 12)
     }
 }

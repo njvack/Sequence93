@@ -122,7 +122,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data.
+- **Toolbar**: transport controls (play/pause/stop, position), song title, format, BPM, total length. Module metadata lives here — it's top-level data. When the main column is too narrow for all of it, the format, BPM and order are left out so the playback buttons stay visible.
 - **Left sidebar**: active playlist. `NavigationSplitView`.
 - **Main content**: pattern view with channel header strip above pattern rows.
 - **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips". When the pane is wider than 240 points, samples are in two columns, numbered down the first and then the second; narrower, they're in one.
@@ -221,15 +221,15 @@ Settings are per-file and persist across loads, syncing with the file's metadata
 **Mixer** (maps to libopenmpt render params and `ctl_set_*` keys)
 - Interpolation: Sinc windowed (default) / Cubic / Linear / Nearest. Biggest impact on sound character. (`INTERPOLATIONFILTER_LENGTH`)
 - Paula / Amiga filter emulation: off by default. When on, MOD files use a Paula chip filter model — genuinely changes the sound. (`render.resampler.emulate_amiga`, `emulate_amiga_type`: `a500` / `a1200` / `unfiltered` / `auto`)
-- Stereo separation: MOD hard-pans channels LRRL, which is tiring on headphones. A slider from mono (0%) to as written (100%) blends toward the center. The default is 75%. It's edited in the Settings window's Sound tab and applies to every song without its own setting (toolbar Sound popover, Playback > Sound Settings…), stored on `TrackerFile`. (`STEREOSEPARATION_PERCENT`; libopenmpt also goes up to 200, extra wide, which we don't offer)
-- Volume: songs are brought to about the same loudness (-18 LUFS, as in ReplayGain 2), which can be turned off in the Settings window's Sound tab. Each file is measured once, in the background after it joins the queue, by playing its main song through silently. Boosts stop at 12 dB or where the song would clip. The toolbar Sound popover adds up to 12 dB either way to one song, on top of that. Both are stored on `TrackerFile`. (`MASTERGAIN_MILLIBEL`)
+- Stereo separation: MOD hard-pans channels LRRL, which is tiring on headphones. A slider from mono (0%) to as written (100%) blends toward the center. The default is 75%. It's edited in the Settings window's Sound tab and applies to every song without its own setting (toolbar Song Settings popover, Playback > Song Settings…), stored on `TrackerFile`. (`STEREOSEPARATION_PERCENT`; libopenmpt also goes up to 200, extra wide, which we don't offer)
+- Volume: songs are brought to about the same loudness (-18 LUFS, as in ReplayGain 2), which can be turned off in the Settings window's Sound tab. Each file is measured once, in the background after it joins the queue, by playing its main song through silently. Boosts stop at 12 dB or where the song would clip. The Song Settings popover adds up to 12 dB either way to one song, on top of that. Both are stored on `TrackerFile`. (`MASTERGAIN_MILLIBEL`)
 - Volume ramping: controls anti-click smoothing. (`VOLUMERAMPING_STRENGTH`, -1=default)
 - Tempo / pitch factor: independent adjustment. (`play.tempo_factor`, `play.pitch_factor`)
 
 **Loop / playback**
 - A song has one loop point. The settings say what happens there: play the looping section N more times and then fade out over X seconds (0 stops dead), or loop forever.
 - The default is one repeat and an 8-second fade. It's edited in the Settings window and applies to songs that were written to loop, meaning they jump back or restart after an intro. Songs that run off the end of their order list play once.
-- Any song can have its own settings (toolbar popover, Playback > Loop Settings…), stored on `TrackerFile`. Those apply even to songs that end.
+- Any song can have its own settings (toolbar Song Settings popover, Playback > Song Settings…), stored on `TrackerFile`. Those apply even to songs that end.
 - Editing either shows the resulting length of the loaded song. The toolbar's total time and scrubber include the repeats and the fade; for a song that loops forever they cover one time through.
 
 **Subsongs**

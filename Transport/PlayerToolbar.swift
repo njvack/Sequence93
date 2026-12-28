@@ -4,13 +4,14 @@ import SwiftUI
 /// the right.
 struct PlayerToolbar: ToolbarContent {
     let player: QueuePlayer
+    let isCompact: Bool
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             TransportButtons(player: player)
         }
         ToolbarItem(placement: .principal) {
-            NowPlayingView(player: player)
+            NowPlayingView(player: player, isCompact: isCompact)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             PlaybackOptions(player: player)
@@ -54,21 +55,13 @@ private struct PlaybackOptions: View {
         }
         .help(repeatHelp)
         .accessibilityValue(repeatHelp)
-        Button("Looping", systemImage: "infinity") {
-            player.isShowingLoopSettings.toggle()
+        Button("Song Settings", systemImage: "slider.horizontal.3") {
+            player.isShowingSongSettings.toggle()
         }
         .disabled(player.session.info == nil)
-        .help("Choose how this song loops")
-        .popover(isPresented: $player.isShowingLoopSettings, arrowEdge: .bottom) {
-            SongLoopSettingsView(player: player)
-        }
-        Button("Sound", systemImage: "slider.horizontal.3") {
-            player.isShowingSoundSettings.toggle()
-        }
-        .disabled(player.session.info == nil)
-        .help("Choose how this song sounds")
-        .popover(isPresented: $player.isShowingSoundSettings, arrowEdge: .bottom) {
-            SongSoundSettingsView(player: player)
+        .help("Choose how this song loops and sounds")
+        .popover(isPresented: $player.isShowingSongSettings, arrowEdge: .bottom) {
+            SongSettingsView(player: player)
         }
         VolumeControl(session: player.session)
     }
@@ -90,12 +83,37 @@ private struct PlaybackOptions: View {
     }
 }
 
+/// One button, so that it fits when the window is narrow. The slider is in its
+/// popover.
 private struct VolumeControl: View {
+    let session: PlayerSession
+
+    @State private var isShowingSlider = false
+
+    var body: some View {
+        Button("Volume", systemImage: symbol) {
+            isShowingSlider.toggle()
+        }
+        .help("Volume")
+        .popover(isPresented: $isShowingSlider, arrowEdge: .bottom) {
+            VolumeSlider(session: session)
+        }
+    }
+
+    private var symbol: String {
+        if session.isMuted || session.volume == 0 {
+            return "speaker.slash.fill"
+        }
+        return session.volume < 0.5 ? "speaker.wave.1.fill" : "speaker.wave.2.fill"
+    }
+}
+
+private struct VolumeSlider: View {
     let session: PlayerSession
 
     var body: some View {
         @Bindable var session = session
-        HStack(spacing: 4) {
+        HStack {
             Button(
                 session.isMuted ? "Unmute" : "Mute",
                 systemImage: session.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
@@ -110,10 +128,8 @@ private struct VolumeControl: View {
                 Text("Volume")
             }
             .labelsHidden()
-            .controlSize(.small)
-            .frame(width: 80)
-            .help("Volume")
+            .frame(width: 160)
         }
-        .padding(.horizontal, 6)
+        .padding()
     }
 }
