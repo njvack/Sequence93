@@ -29,6 +29,16 @@ final class QueuePlayer {
     /// Whether the toolbar's loop settings are open.
     var isShowingLoopSettings = false
 
+    /// Stereo separation in percent for songs that don't have their own.
+    var defaultStereoSeparation: Int {
+        didSet {
+            defaults.set(defaultStereoSeparation, forKey: Self.defaultStereoSeparationKey)
+            applyStereoSeparation()
+        }
+    }
+    /// Whether the toolbar's sound settings are open.
+    var isShowingSoundSettings = false
+
     /// The most recent failure, for the UI to show. Set it to nil to dismiss.
     var error: AppError?
 
@@ -36,6 +46,7 @@ final class QueuePlayer {
     /// song; later than that, it restarts this one.
     private static let restartThreshold = 3
     private static let defaultLoopSettingsKey = "defaultLoopSettings"
+    private static let defaultStereoSeparationKey = "defaultStereoSeparation"
 
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
@@ -54,8 +65,11 @@ final class QueuePlayer {
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
+        defaultStereoSeparation = defaults.object(forKey: Self.defaultStereoSeparationKey) as? Int
+            ?? StereoSeparation.standard
         session.delegate = self
         applyLooping()
+        applyStereoSeparation()
     }
 
     /// Connects to the rest of the system (media keys, recent files) and loads
@@ -233,6 +247,20 @@ final class QueuePlayer {
         return session.timeline?.isWrittenToLoop == true ? defaultLoopSettings.looping : .once
     }
 
+    // MARK: - Sound
+
+    /// The loaded song's own stereo separation, or nil if it uses the default.
+    var songStereoSeparation: Int? {
+        get { currentFile?.stereoSeparation }
+        set {
+            guard let currentFile else {
+                return
+            }
+            library.setStereoSeparation(newValue, in: currentFile)
+            applyStereoSeparation()
+        }
+    }
+
     /// Remembers where this song is, to pick up from there next launch.
     func saveLastPosition() {
         guard let currentFile else {
@@ -323,6 +351,7 @@ private extension QueuePlayer {
         currentFile = file
         queue.setCurrent(entry, isGoingBack: isGoingBack)
         applyLooping()
+        applyStereoSeparation()
         return nil
     }
 
@@ -371,6 +400,10 @@ private extension QueuePlayer {
     func applyLooping() {
         session.looping = queue.repeatMode == .one ? .forever : looping(for: songLoopSettings)
         updateNowPlaying()
+    }
+
+    func applyStereoSeparation() {
+        session.stereoSeparation = songStereoSeparation ?? defaultStereoSeparation
     }
 
     func saveDefaultLoopSettings() {

@@ -220,7 +220,7 @@ Settings are per-file and persist across loads, syncing with the file's metadata
 **Mixer** (maps to libopenmpt render params and `ctl_set_*` keys)
 - Interpolation: Sinc windowed (default) / Cubic / Linear / Nearest. Biggest impact on sound character. (`INTERPOLATIONFILTER_LENGTH`)
 - Paula / Amiga filter emulation: off by default. When on, MOD files use a Paula chip filter model — genuinely changes the sound. (`render.resampler.emulate_amiga`, `emulate_amiga_type`: `a500` / `a1200` / `unfiltered` / `auto`)
-- Stereo separation: MOD hard-pans channels LRRL. Default ~70-80% (100% can be fatiguing); blends toward center. (`STEREOSEPARATION_PERCENT`, 0=mono, 200=extra wide, 100=original)
+- Stereo separation: MOD hard-pans channels LRRL, which is tiring on headphones. A slider from mono (0%) to as written (100%) blends toward the center. The default is 75%. It's edited in the Settings window's Sound tab and applies to every song without its own setting (toolbar Sound popover, Playback > Sound Settings…), stored on `TrackerFile`. (`STEREOSEPARATION_PERCENT`; libopenmpt also goes up to 200, extra wide, which we don't offer)
 - Volume ramping: controls anti-click smoothing. (`VOLUMERAMPING_STRENGTH`, -1=default)
 - Tempo / pitch factor: independent adjustment. (`play.tempo_factor`, `play.pitch_factor`)
 

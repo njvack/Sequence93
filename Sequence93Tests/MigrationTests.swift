@@ -52,6 +52,30 @@ struct MigrationTests {
         #expect(local.lastPlayedSubsong == 2)
     }
 
+    /// A library written before stereo separation existed has to keep its queue,
+    /// loop settings, bookmarks and place in the song.
+    @Test func versionThreeLibrariesStillOpen() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let localURL = folder.appending(path: "local.store")
+        try writeVersionThree(synced: syncedURL, local: localURL)
+
+        let container = try openCurrent(synced: syncedURL, local: localURL)
+        let context = container.mainContext
+
+        let playlist = try #require(try context.fetch(FetchDescriptor<Playlist>()).first)
+        let file = try #require(playlist.entries.first?.trackerFile)
+        #expect(file.loopSettings == LoopSettings(repeats: 5, fadeSeconds: 3))
+        #expect(file.stereoSeparation == nil)
+        let local = try #require(try context.fetch(FetchDescriptor<TrackerFileLocal>()).first)
+        #expect(local.bookmarkData == Data([1, 2, 3]))
+        #expect(local.lastPlayedSubsong == 2)
+
+        file.stereoSeparation = 40
+        try context.save()
+        #expect(file.stereoSeparation == 40)
+    }
+
     private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
         try ModelContainer.appContainer(
             synced: ModelConfiguration(
@@ -69,12 +93,47 @@ struct MigrationTests {
         )
     }
 
-    private func writeVersionTwo(synced: URL, local: URL) throws {
+    private func writeVersionThree(synced: URL, local: URL) throws {
         let container = try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, SchemaV1.TrackerFileLocal.self,
+            for: SchemaV2.TrackerFile.self, SchemaV2.Playlist.self, SchemaV2.PlaylistEntry.self, TrackerFileLocal.self,
             configurations: ModelConfiguration(
                 "synced",
-                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+                schema: Schema([SchemaV2.TrackerFile.self, SchemaV2.Playlist.self, SchemaV2.PlaylistEntry.self]),
+                url: synced,
+                cloudKitDatabase: .none
+            ),
+            ModelConfiguration("local", schema: Schema([TrackerFileLocal.self]), url: local, cloudKitDatabase: .none)
+        )
+        let context = container.mainContext
+        insertVersionTwoSong(into: context)
+        let localFile = TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3]))
+        localFile.lastPlayedSubsong = 2
+        context.insert(localFile)
+        try context.save()
+    }
+
+    /// A queue with one song that has its own loop settings. The synced models
+    /// didn't change between versions 2 and 3.
+    private func insertVersionTwoSong(into context: ModelContext) {
+        let playlist = SchemaV2.Playlist()
+        context.insert(playlist)
+        let file = SchemaV2.TrackerFile(contentHash: "a.mod", displayName: "a.mod")
+        file.loopsForever = false
+        file.loopRepeats = 5
+        file.loopFadeSeconds = 3
+        context.insert(file)
+        let entry = SchemaV2.PlaylistEntry(position: 0, trackerFile: file)
+        context.insert(entry)
+        entry.playlist = playlist
+    }
+
+    private func writeVersionTwo(synced: URL, local: URL) throws {
+        let container = try ModelContainer(
+            for: SchemaV2.TrackerFile.self, SchemaV2.Playlist.self, SchemaV2.PlaylistEntry.self,
+            SchemaV1.TrackerFileLocal.self,
+            configurations: ModelConfiguration(
+                "synced",
+                schema: Schema([SchemaV2.TrackerFile.self, SchemaV2.Playlist.self, SchemaV2.PlaylistEntry.self]),
                 url: synced,
                 cloudKitDatabase: .none
             ),
@@ -86,14 +145,7 @@ struct MigrationTests {
             )
         )
         let context = container.mainContext
-        let playlist = Playlist()
-        context.insert(playlist)
-        let file = TrackerFile(contentHash: "a.mod", displayName: "a.mod")
-        file.loopSettings = LoopSettings(repeats: 5)
-        context.insert(file)
-        let entry = PlaylistEntry(position: 0, trackerFile: file)
-        context.insert(entry)
-        entry.playlist = playlist
+        insertVersionTwoSong(into: context)
         let localFile = SchemaV1.TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3]))
         localFile.lastPlayedOrder = 7
         context.insert(localFile)

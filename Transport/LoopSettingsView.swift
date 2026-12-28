@@ -31,9 +31,7 @@ struct SongLoopSettingsView: View {
                 if player.session.timeline?.isWrittenToLoop == false, !hasNoLoopPoint {
                     note("This song ends instead of looping, so it plays once.")
                 }
-                SettingsLink {
-                    Text("Change Default…")
-                }
+                ChangeDefaultButton(tab: .looping)
             }
             if player.queue.repeatMode == .one {
                 note("Repeat One is on, so this song loops until you turn that off.")
@@ -62,8 +60,8 @@ struct SongLoopSettingsView: View {
     }
 }
 
-/// The Settings window: what songs that loop do unless they have their own
-/// settings.
+/// The Settings window's Looping tab: what songs that loop do unless they have
+/// their own settings.
 struct DefaultLoopSettingsView: View {
     let player: QueuePlayer
 

@@ -62,6 +62,14 @@ private struct PlaybackOptions: View {
         .popover(isPresented: $player.isShowingLoopSettings, arrowEdge: .bottom) {
             SongLoopSettingsView(player: player)
         }
+        Button("Sound", systemImage: "slider.horizontal.3") {
+            player.isShowingSoundSettings.toggle()
+        }
+        .disabled(player.session.info == nil)
+        .help("Choose how this song sounds")
+        .popover(isPresented: $player.isShowingSoundSettings, arrowEdge: .bottom) {
+            SongSoundSettingsView(player: player)
+        }
         VolumeControl(session: player.session)
     }
 

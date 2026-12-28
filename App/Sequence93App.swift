@@ -29,7 +29,7 @@ struct Sequence93App: App {
         .defaultLaunchBehavior(.suppressed)
         .keyboardShortcut("i", modifiers: [.command, .option])
         Settings {
-            DefaultLoopSettingsView(player: appDelegate.player)
+            SettingsView(player: appDelegate.player)
         }
     }
 }
