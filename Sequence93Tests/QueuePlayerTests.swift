@@ -30,7 +30,7 @@ struct QueuePlayerTests {
     }
 
     private var titles: [String?] {
-        player.queue.entries.map { $0.trackerFile?.moduleTitle }
+        player.playlists.queue.entries.map { $0.trackerFile?.moduleTitle }
     }
 
     @Test func openingAppendsAndLoadsTheFirst() async throws {
@@ -39,7 +39,7 @@ struct QueuePlayerTests {
 
         #expect(titles == ["one", "two"])
         #expect(player.songTitle == "one")
-        #expect(player.queue.current?.id == player.queue.entries.first?.id)
+        #expect(player.order.current?.id == player.playlists.queue.entries.first?.id)
     }
 
     @Test func openingTheSameFileTwiceSharesOneRecord() async throws {
@@ -87,7 +87,7 @@ struct QueuePlayerTests {
             Issue.record("expected .unsupportedFile, got \(String(describing: player.error))")
             return
         }
-        #expect(player.queue.entries.isEmpty)
+        #expect(player.playlists.queue.entries.isEmpty)
     }
 
     @Test func finishingASongMovesOnAndStopsAfterTheLast() async throws {
@@ -109,9 +109,75 @@ struct QueuePlayerTests {
         player.playNext()
 
         #expect(player.songTitle == "three")
-        let file = try #require(player.queue.entries[1].trackerFile)
+        let file = try #require(player.playlists.queue.entries[1].trackerFile)
         #expect(player.missingFiles == [file.contentHash])
         #expect(player.error == nil)
+    }
+
+    @Test func addingToAPlaylistDoesNotStartIt() async throws {
+        let list = try player.playlists.create(named: "Mine")
+        await player.add([try writeModule("one")], to: list)
+
+        #expect(list.files.map(\.moduleTitle) == ["one"])
+        #expect(player.session.info == nil)
+        #expect(player.playlists.queue.entries.isEmpty)
+    }
+
+    @Test func openingGoesToTheQueueAndShowsIt() async throws {
+        let list = try player.playlists.create(named: "Mine")
+        await player.open([try writeModule("one")])
+
+        #expect(titles == ["one"])
+        #expect(list.entries.isEmpty)
+        #expect(player.playlists.shown === player.playlists.queue)
+    }
+
+    @Test func aPlaylistCarriesOnWhileAnotherListIsShown() async throws {
+        let list = try player.playlists.create(named: "Mine")
+        await player.add([try writeModule("one"), try writeModule("two")], to: list)
+        player.play(list)
+        player.playlists.shown = player.playlists.queue
+
+        player.playerSessionDidFinishSong(player.session)
+
+        #expect(player.songTitle == "two")
+        #expect(player.order.list === list)
+    }
+
+    @Test func deletingThePlayingPlaylistKeepsTheSongButStopsAfterIt() async throws {
+        await player.open([try writeModule("queued")])
+        let list = try player.playlists.create(named: "Mine")
+        await player.add([try writeModule("one"), try writeModule("two")], to: list)
+        player.play(list)
+
+        player.playlists.delete(list)
+        #expect(player.songTitle == "one")
+        #expect(!player.order.hasNext)
+
+        player.playerSessionDidFinishSong(player.session)
+        #expect(player.songTitle == "one")
+        #expect(!player.session.isPlaying)
+    }
+
+    @Test func exportsSongsAndReportsMissingFiles() async throws {
+        let gone = try writeModule("gone")
+        let one = try writeModule("one")
+        await player.open([one, gone])
+        try FileManager.default.removeItem(at: gone)
+        let url = folder.appending(path: "mine.m3u")
+
+        player.export(player.playlists.queue, to: url)
+
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        #expect(lines.count == 3)
+        #expect(lines.first == "#EXTM3U")
+        #expect(lines[1] == "#EXTINF:-1,one")
+        #expect(lines[2].hasSuffix("/one.mod"))
+        guard case .exportIncomplete(let names) = player.error else {
+            Issue.record("expected .exportIncomplete, got \(String(describing: player.error))")
+            return
+        }
+        #expect(names == ["gone.mod"])
     }
 
     @Test func hashIsStable() {

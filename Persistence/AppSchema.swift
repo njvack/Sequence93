@@ -161,22 +161,76 @@ enum SchemaV4: VersionedSchema {
     }
 }
 
-/// Adds loudness and a volume adjustment to `TrackerFile`.
+/// Adds loudness and a volume adjustment to `TrackerFile`. Don't change these
+/// models.
 enum SchemaV5: VersionedSchema {
     static let versionIdentifier = Schema.Version(5, 0, 0)
     static var models: [any PersistentModel.Type] {
         [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self]
     }
+
+    @Model
+    final class TrackerFile {
+        var contentHash: String = ""
+        var displayName: String = ""
+        var moduleTitle: String?
+        var loopsForever: Bool?
+        var loopRepeats: Int?
+        var loopFadeSeconds: Double?
+        var stereoSeparation: Int?
+        var volumeOffset: Int?
+        var loudnessIntegrated: Double?
+        var loudnessPeak: Double?
+
+        init(contentHash: String, displayName: String, moduleTitle: String? = nil) {
+            self.contentHash = contentHash
+            self.displayName = displayName
+            self.moduleTitle = moduleTitle
+        }
+    }
+
+    @Model
+    final class Playlist {
+        var name: String?
+        @Relationship(deleteRule: .cascade) var entries: [PlaylistEntry] = []
+
+        init(name: String? = nil) {
+            self.name = name
+        }
+    }
+
+    @Model
+    final class PlaylistEntry {
+        var position: Int = 0
+        var trackerFile: TrackerFile?
+        var playlist: Playlist?
+
+        init(position: Int, trackerFile: TrackerFile? = nil) {
+            self.position = position
+            self.trackerFile = trackerFile
+        }
+    }
+}
+
+/// Adds an identifier to `Playlist`, and drafts of playlists to the local store.
+enum SchemaV6: VersionedSchema {
+    static let versionIdentifier = Schema.Version(6, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self]
+    }
 }
 
 enum AppMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self] }
+    static var schemas: [any VersionedSchema.Type] {
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self]
+    }
     static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
             .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
+            .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
         ]
     }
 }
@@ -190,7 +244,7 @@ extension ModelContainer {
         )
         let localConfig = ModelConfiguration(
             "local",
-            schema: Schema([TrackerFileLocal.self]),
+            schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
             cloudKitDatabase: .none
         )
         return try appContainer(synced: syncedConfig, local: localConfig)
@@ -199,7 +253,7 @@ extension ModelContainer {
     /// Opens the two stores, migrating them if they're from an older version.
     static func appContainer(synced: ModelConfiguration, local: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self,
+            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
             migrationPlan: AppMigrationPlan.self,
             configurations: synced, local
         )

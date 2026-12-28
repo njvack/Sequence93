@@ -37,7 +37,7 @@ private struct TransportButtons: View {
             .disabled(player.session.info == nil)
             .help("Stop and go back to the start")
         Button("Next", systemImage: "forward.fill", action: player.playNext)
-            .disabled(!player.queue.hasNext)
+            .disabled(!player.order.hasNext)
             .help("Go to the next song")
     }
 }
@@ -47,11 +47,11 @@ private struct PlaybackOptions: View {
 
     var body: some View {
         @Bindable var player = player
-        @Bindable var queue = player.queue
-        Toggle("Shuffle", systemImage: "shuffle", isOn: $queue.isShuffled)
-            .help("Shuffle the queue")
+        @Bindable var order = player.order
+        Toggle("Shuffle", systemImage: "shuffle", isOn: $order.isShuffled)
+            .help("Shuffle the songs")
         Toggle(isOn: repeatIsOn) {
-            Label("Repeat", systemImage: queue.repeatMode == .one ? "repeat.1" : "repeat")
+            Label("Repeat", systemImage: order.repeatMode == .one ? "repeat.1" : "repeat")
         }
         .help(repeatHelp)
         .accessibilityValue(repeatHelp)
@@ -69,15 +69,15 @@ private struct PlaybackOptions: View {
     /// Lit in both repeat modes; clicking steps through all three.
     private var repeatIsOn: Binding<Bool> {
         Binding(
-            get: { player.queue.repeatMode != .off },
-            set: { _ in player.setRepeatMode(player.queue.repeatMode.next) }
+            get: { player.order.repeatMode != .off },
+            set: { _ in player.setRepeatMode(player.order.repeatMode.next) }
         )
     }
 
     private var repeatHelp: Text {
-        switch player.queue.repeatMode {
+        switch player.order.repeatMode {
         case .off: Text("Repeat is off")
-        case .all: Text("Repeating the queue")
+        case .all: Text("Repeating all songs")
         case .one: Text("Repeating this song")
         }
     }

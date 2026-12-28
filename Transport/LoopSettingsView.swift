@@ -33,7 +33,7 @@ struct SongLoopSettingsRows: View {
             }
             ChangeDefaultButton(tab: .looping)
         }
-        if player.queue.repeatMode == .one {
+        if player.order.repeatMode == .one {
             note("Repeat One is on, so this song loops until you turn that off.")
         }
     }

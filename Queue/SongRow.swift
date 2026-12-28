@@ -1,11 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// One song in the queue: whether it's playing or has been played, its title
+/// One song in a list: whether it's playing or has been played, its title
 /// and its file name.
-struct QueueRow: View {
+struct SongRow: View {
     let player: QueuePlayer
-    let entry: PlaylistEntry
+    let entry: SongEntry
 
     var body: some View {
         HStack(spacing: 8) {
@@ -32,7 +32,7 @@ struct QueueRow: View {
 
     private var fileName: String { entry.trackerFile?.displayName ?? "" }
     private var title: String { entry.trackerFile?.moduleTitle ?? fileName }
-    private var isCurrent: Bool { player.queue.current?.id == entry.id }
+    private var isCurrent: Bool { player.order.currentID == entry.id }
 
     private var isMissing: Bool {
         guard let file = entry.trackerFile else {
@@ -48,7 +48,7 @@ struct QueueRow: View {
         } else if isCurrent {
             Image(systemName: player.session.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
                 .foregroundStyle(.tint)
-        } else if player.queue.played.contains(entry.id) {
+        } else if player.order.played.contains(entry.id) {
             Image(systemName: "circle.fill")
                 .font(.system(size: 4))
                 .foregroundStyle(.tertiary)
@@ -60,7 +60,7 @@ struct QueueRow: View {
             Text("File missing")
         } else if isCurrent {
             player.session.isPlaying ? Text("Playing") : Text("Current song")
-        } else if player.queue.played.contains(entry.id) {
+        } else if player.order.played.contains(entry.id) {
             Text("Played")
         } else {
             Text("")

@@ -97,6 +97,33 @@ struct MigrationTests {
         #expect(local.bookmarkData == Data([1, 2, 3]))
     }
 
+    /// A library written before named playlists existed has to keep its queue
+    /// in order, its files' settings and its bookmarks, and take playlists.
+    @Test func versionFiveLibrariesStillOpen() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let localURL = folder.appending(path: "local.store")
+        try writeVersionFive(synced: syncedURL, local: localURL)
+
+        let container = try openCurrent(synced: syncedURL, local: localURL)
+        let context = container.mainContext
+
+        let playlists = try PlaylistStore(context: context, defaults: Fixtures.defaults())
+        #expect(playlists.playlists.isEmpty)
+        #expect(playlists.queue.files.map(\.displayName) == ["a.mod", "b.mod", "a.mod"])
+        let file = try #require(playlists.queue.files.first)
+        #expect(file.volumeOffset == 3)
+        #expect(file.stereoSeparation == 40)
+        #expect(file.loudness == Loudness(integrated: -20, peak: -1))
+        let local = try #require(try context.fetch(FetchDescriptor<TrackerFileLocal>()).first)
+        #expect(local.bookmarkData == Data([1, 2, 3]))
+
+        let list = try playlists.create(named: "Mine", files: [file])
+        list.removeAll()
+        #expect(try context.fetchCount(FetchDescriptor<PlaylistDraft>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<Playlist>()) == 2)
+    }
+
     private func openCurrent(synced syncedURL: URL, local localURL: URL) throws -> ModelContainer {
         try ModelContainer.appContainer(
             synced: ModelConfiguration(
@@ -107,11 +134,40 @@ struct MigrationTests {
             ),
             local: ModelConfiguration(
                 "local",
-                schema: Schema([TrackerFileLocal.self]),
+                schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
                 url: localURL,
                 cloudKitDatabase: .none
             )
         )
+    }
+
+    private func writeVersionFive(synced: URL, local: URL) throws {
+        let container = try ModelContainer(
+            for: SchemaV5.TrackerFile.self, SchemaV5.Playlist.self, SchemaV5.PlaylistEntry.self, TrackerFileLocal.self,
+            configurations: ModelConfiguration(
+                "synced",
+                schema: Schema([SchemaV5.TrackerFile.self, SchemaV5.Playlist.self, SchemaV5.PlaylistEntry.self]),
+                url: synced,
+                cloudKitDatabase: .none
+            ),
+            ModelConfiguration("local", schema: Schema([TrackerFileLocal.self]), url: local, cloudKitDatabase: .none)
+        )
+        let context = container.mainContext
+        let playlist = SchemaV5.Playlist()
+        context.insert(playlist)
+        let files = ["a.mod", "b.mod"].map { SchemaV5.TrackerFile(contentHash: $0, displayName: $0) }
+        files[0].volumeOffset = 3
+        files[0].stereoSeparation = 40
+        files[0].loudnessIntegrated = -20
+        files[0].loudnessPeak = -1
+        files.forEach(context.insert)
+        for (position, file) in [files[0], files[1], files[0]].enumerated() {
+            let entry = SchemaV5.PlaylistEntry(position: position, trackerFile: file)
+            context.insert(entry)
+            entry.playlist = playlist
+        }
+        context.insert(TrackerFileLocal(contentHash: "a.mod", bookmarkData: Data([1, 2, 3])))
+        try context.save()
     }
 
     private func writeVersionFour(synced: URL, local: URL) throws {

@@ -54,7 +54,7 @@ enum Fixtures {
     static func container() throws -> ModelContainer {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         return try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self,
+            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
             configurations: configuration
         )
     }
