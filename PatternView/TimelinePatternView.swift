@@ -10,15 +10,16 @@ import SwiftUI
 /// vertical tracker grid.
 struct TimelinePatternView: NSViewRepresentable {
     let info: ModuleInfo
+    let subsong: Int
     let zoom: Double
     @Environment(PlayerSession.self) private var player
 
     func makeNSView(context: Context) -> TimelinePatternNSView {
-        TimelinePatternNSView(info: info, player: player, zoom: zoom)
+        TimelinePatternNSView(info: info, subsong: subsong, player: player, zoom: zoom)
     }
 
     func updateNSView(_ nsView: TimelinePatternNSView, context: Context) {
-        nsView.update(info: info, zoom: zoom)
+        nsView.update(info: info, subsong: subsong, zoom: zoom)
     }
 
     static func dismantleNSView(_ nsView: TimelinePatternNSView, coordinator: ()) {
@@ -28,6 +29,7 @@ struct TimelinePatternView: NSViewRepresentable {
 
 final class TimelinePatternNSView: NSView {
     private var info: ModuleInfo
+    private var subsong: Int
     private let player: PlayerSession
     private var zoom: Double
     private var timeline: SongTimeline
@@ -43,11 +45,12 @@ final class TimelinePatternNSView: NSView {
     private var laneScroll: CGFloat = 0
     private var lastAccessibilityPosition: (order: Int, row: Int)?
 
-    init(info: ModuleInfo, player: PlayerSession, zoom: Double) {
+    init(info: ModuleInfo, subsong: Int, player: PlayerSession, zoom: Double) {
         self.info = info
+        self.subsong = subsong
         self.player = player
         self.zoom = zoom
-        timeline = Self.timeline(for: info)
+        timeline = Self.timeline(for: info, subsong: subsong)
         alternateOrder = TimelineLayout.alternateOrderRuns(timeline.rows)
         cells = TimelineCellCache(info: info)
         super.init(frame: .zero)
@@ -61,14 +64,17 @@ final class TimelinePatternNSView: NSView {
         fatalError("init(coder:) is not used")
     }
 
-    func update(info: ModuleInfo, zoom: Double) {
+    func update(info: ModuleInfo, subsong: Int, zoom: Double) {
+        if info !== self.info || subsong != self.subsong {
+            timeline = Self.timeline(for: info, subsong: subsong)
+            alternateOrder = TimelineLayout.alternateOrderRuns(timeline.rows)
+            playheadHint = nil
+        }
+        self.subsong = subsong
         if info !== self.info {
             self.info = info
-            timeline = Self.timeline(for: info)
-            alternateOrder = TimelineLayout.alternateOrderRuns(timeline.rows)
             rowsPerBeatCache = [:]
             cells = TimelineCellCache(info: info)
-            playheadHint = nil
             laneScroll = 0
         }
         if zoom != self.zoom {
@@ -260,8 +266,8 @@ private extension TimelinePatternNSView {
         }
     }
 
-    static func timeline(for info: ModuleInfo) -> SongTimeline {
-        info.timeline() ?? SongTimeline(rows: [], loopStartIndex: nil, durationSeconds: 0)
+    static func timeline(for info: ModuleInfo, subsong: Int) -> SongTimeline {
+        info.timeline(subsong: subsong) ?? SongTimeline(rows: [], loopStartIndex: nil, durationSeconds: 0)
     }
 
     @objc func tick() {

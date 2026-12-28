@@ -15,7 +15,7 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let info = player.session.info {
-                    PatternArea(info: info)
+                    PatternArea(info: info, subsong: player.session.subsongIndex)
                 } else {
                     NoSongView(player: player)
                 }

@@ -6,6 +6,7 @@ import SwiftUI
 /// preference.
 struct PatternArea: View {
     let info: ModuleInfo
+    let subsong: Int
     @AppStorage(PatternLayoutPreference.storageKey) private var preference = PatternLayoutPreference.automatic
     @AppStorage(TimelineLayout.zoomStorageKey) private var zoom = TimelineLayout.defaultZoom
 
@@ -13,7 +14,7 @@ struct PatternArea: View {
         let showsTimeline = preference.showsTimeline(channelCount: info.numChannels)
         Group {
             if showsTimeline {
-                TimelinePatternView(info: info, zoom: zoom)
+                TimelinePatternView(info: info, subsong: subsong, zoom: zoom)
             } else {
                 VStack(spacing: 0) {
                     ChannelHeaderView(info: info)

@@ -216,6 +216,13 @@ Settings are per-file and persist across loads, syncing with the file's metadata
 - Any song can have its own settings (toolbar popover, Playback > Loop Settings…), stored on `TrackerFile`. Those apply even to songs that end.
 - Editing either shows the resulting length of the loaded song. The toolbar's total time and scrubber include the repeats and the fade; for a song that loops forever they cover one time through.
 
+**Subsongs**
+- One file can hold several pieces of music (a game's title theme, level music and jingles). A file plays its first subsong, the main song, unless the user picks another. When the subsong ends, the queue moves on to the next file.
+- The picker is in the toolbar next to the song details, and in the Playback menu. It only appears when a file has more than one. Each choice shows its name, if it has one, and the length of one time through.
+- The title, length, scrubber, order navigation and timeline all cover the chosen subsong only.
+- The choice isn't a file setting: playing the file again starts with the main song. It is part of the last-played position, so relaunching comes back to it.
+- Loop settings are per file and apply to all its subsongs. A subsong that ends by running into another has no loop point and plays once; Repeat One starts it over.
+
 **UI**: a non-modal toolbar popover, accessible while playback continues. Settings changes take effect immediately so you can hear the difference in real time. Some basic settings may also appear in the inspector below the sample list, but the popover is the primary home.
 
 **Heuristics** *(post-MVP)*: auto-suggest mixer settings based on file metadata surfaced by libopenmpt (`openmpt_module_get_metadata` keys: `tracker`, `type`, `originaltype`). For example, default to Paula emulation for files detected as ProTracker MODs, sinc for XM/IT. Apply as a default, overridable per-file.

@@ -46,6 +46,9 @@ private struct PlaybackMenu: View {
         Button("Previous Order", action: player.goToPreviousOrder)
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(session.info == nil)
+        if session.subsongs.count > 1 {
+            SubsongPicker(player: player)
+        }
         Divider()
         Toggle("Shuffle", isOn: $queue.isShuffled)
         Picker("Repeat", selection: Binding(get: { queue.repeatMode }, set: player.setRepeatMode)) {

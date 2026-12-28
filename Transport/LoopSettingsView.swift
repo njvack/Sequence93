@@ -17,12 +17,18 @@ struct SongLoopSettingsView: View {
                     get: { settings },
                     set: { player.songLoopSettings = $0 }
                 ))
+                if player.session.subsongs.count > 1 {
+                    note("These settings are for every subsong in this file.")
+                }
             }
             LabeledContent("Length:") {
                 SongLengthText(player: player, looping: player.looping(for: player.songLoopSettings))
             }
+            if hasNoLoopPoint {
+                note("This subsong has nowhere to loop back to, so it plays once.")
+            }
             if player.songLoopSettings == nil {
-                if player.session.timeline?.isWrittenToLoop == false {
+                if player.session.timeline?.isWrittenToLoop == false, !hasNoLoopPoint {
                     note("This song ends instead of looping, so it plays once.")
                 }
                 SettingsLink {
@@ -35,6 +41,10 @@ struct SongLoopSettingsView: View {
         }
         .padding()
         .frame(width: 340)
+    }
+
+    private var hasNoLoopPoint: Bool {
+        player.session.timeline.map { $0.loopStartIndex == nil } ?? false
     }
 
     private var hasOwnSettings: Binding<Bool> {
@@ -116,11 +126,11 @@ private struct SongLengthText: View {
     let looping: Looping
 
     var body: some View {
-        if looping == .forever {
-            Text("Plays until you stop it")
-        } else if let seconds = player.session.timeline?.durationSeconds(looping: looping) {
+        if let seconds = player.session.timeline?.durationSeconds(looping: looping) {
             Text(Duration.seconds(seconds.rounded(.down)), format: .time(pattern: .minuteSecond))
                 .monospacedDigit()
+        } else if looping == .forever {
+            Text("Plays until you stop it")
         } else {
             Text("Unknown")
         }

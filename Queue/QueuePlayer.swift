@@ -73,8 +73,12 @@ final class QueuePlayer {
         guard let info = session.info else {
             return nil
         }
-        let title = info.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return title.isEmpty ? currentFile?.displayName : title
+        let moduleTitle = info.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = moduleTitle.isEmpty ? currentFile?.displayName : moduleTitle
+        guard let title, session.subsongIndex > 0 else {
+            return title
+        }
+        return String(localized: "\(title) – \(session.subsongs[session.subsongIndex].title)")
     }
 
     // MARK: - Adding files
@@ -185,6 +189,13 @@ final class QueuePlayer {
         updateNowPlaying(elapsed: seconds)
     }
 
+    /// Goes to the start of another piece of music in the loaded file.
+    func selectSubsong(_ index: Int) {
+        session.selectSubsong(index)
+        applyLooping()
+        updateNowPlaying(elapsed: 0)
+    }
+
     func goToNextOrder() {
         session.goToNextOrder()
     }
@@ -227,7 +238,7 @@ final class QueuePlayer {
         guard let currentFile else {
             return
         }
-        let position = TrackLibrary.Position(order: session.orderIndex, row: session.rowIndex)
+        let position = TrackLibrary.Position(subsong: session.subsongIndex, order: session.orderIndex, row: session.rowIndex)
         library.setLastPosition(position, in: currentFile)
     }
 }
@@ -236,7 +247,12 @@ final class QueuePlayer {
 
 extension QueuePlayer: PlayerSessionDelegate {
     func playerSessionDidFinishSong(_ session: PlayerSession) {
-        advance(playing: true)
+        if queue.repeatMode == .one {
+            // Only a subsong with nowhere to loop to gets here.
+            seek(toSeconds: 0)
+        } else {
+            advance(playing: true)
+        }
     }
 
     func playerSessionDidSeek(_ session: PlayerSession, toSeconds seconds: Double) {
@@ -339,7 +355,13 @@ private extension QueuePlayer {
         guard load(entry) == nil else {
             return
         }
-        if let position, position.order > 0 || position.row > 0 {
+        guard let position else {
+            return
+        }
+        if position.subsong > 0 {
+            selectSubsong(position.subsong)
+        }
+        if position.order != session.orderIndex || position.row != session.rowIndex {
             session.seek(order: position.order, row: position.row)
         }
     }
