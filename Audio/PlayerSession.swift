@@ -59,6 +59,14 @@ final class PlayerSession {
         }
     }
 
+    /// Decibels added to the song, separately from the user's volume.
+    var gain = 0.0 {
+        didSet {
+            // Like `stereoSeparation`, `play()` applies it too.
+            if isPlaying, gain != oldValue { applyGain() }
+        }
+    }
+
     /// 0...1.
     var volume: Double {
         didSet {
@@ -150,6 +158,7 @@ final class PlayerSession {
         }
         try audioEngine.start()
         applyStereoSeparation()
+        applyGain()
         player.resume()
         isPlaying = true
     }
@@ -331,6 +340,10 @@ private extension PlayerSession {
 
     func applyStereoSeparation() {
         player?.setRenderParameter(.stereoSeparation(percent: Int32(stereoSeparation)))
+    }
+
+    func applyGain() {
+        player?.setRenderParameter(.masterGain(millibel: Int32((gain * 100).rounded())))
     }
 
     /// The player counts up for as long as a song plays. One that loops
