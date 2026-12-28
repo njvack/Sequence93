@@ -5,15 +5,20 @@ import SwiftData
 /// from Finder, the Dock menu, and playing on with the window closed.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let player: QueuePlayer
+    let recentFiles = RecentFiles()
     private let spaceBarMonitor = SpaceBarMonitor()
 
     override init() {
         do {
-            player = try QueuePlayer(container: ModelContainer.appContainer())
+            player = try QueuePlayer(
+                container: ModelContainer.appContainer(),
+                deviceName: Host.current().localizedName ?? "Mac"
+            )
         } catch {
             fatalError("Could not open the library: \(error)")
         }
         super.init()
+        player.delegate = self
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -61,6 +66,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         return menu
     }
+}
+
+// MARK: - QueuePlayerDelegate
+
+extension AppDelegate: QueuePlayerDelegate {
+    func queuePlayer(_ player: QueuePlayer, didAdd urls: [URL]) {
+        recentFiles.note(urls)
+    }
+
+    func queuePlayerWillPlay(_ player: QueuePlayer) {}
 }
 
 // MARK: - Private

@@ -54,7 +54,7 @@ final class TrackLibrary {
         var isStale = false
         guard let url = try? URL(
             resolvingBookmarkData: bookmark,
-            options: [.withSecurityScope, .withoutUI, .withoutMounting],
+            options: BookmarkOptions.resolvingQuietly,
             relativeTo: nil,
             bookmarkDataIsStale: &isStale
         ) else {
@@ -64,14 +64,14 @@ final class TrackLibrary {
         isFolderMissing = false
         folder = SongFolder(root: url, indexURL: folderIndexURL)
         // Keep the old bookmark if this fails: it still resolved.
-        if isStale, let fresh = try? url.bookmarkData(options: .withSecurityScope) {
+        if isStale, let fresh = try? url.bookmarkData(options: BookmarkOptions.folder) {
             defaults.set(fresh, forKey: Self.folderBookmarkKey)
         }
     }
 
     /// Uses `url` from now on. Songs in the last folder stay there.
     func setFolder(_ url: URL) throws {
-        defaults.set(try url.bookmarkData(options: .withSecurityScope), forKey: Self.folderBookmarkKey)
+        defaults.set(try url.bookmarkData(options: BookmarkOptions.folder), forKey: Self.folderBookmarkKey)
         folder = SongFolder(root: url, indexURL: folderIndexURL)
         isFolderMissing = false
     }
@@ -111,7 +111,7 @@ final class TrackLibrary {
                 return []
             }
             // Don't ask the user to connect to a server for this.
-            guard let url = try? originalURL(for: file, options: [.withoutUI, .withoutMounting]) else {
+            guard let url = try? originalURL(for: file, isQuiet: true) else {
                 missing.append(file)
                 continue
             }
@@ -140,7 +140,7 @@ final class TrackLibrary {
         for (hash, songs) in Dictionary(grouping: folder.copies, by: \.contentHash) {
             var original: Data?
             if let file = try file(for: hash),
-               let url = try? originalURL(for: file, options: [.withoutUI, .withoutMounting]),
+               let url = try? originalURL(for: file, isQuiet: true),
                !folder.contains(url) {
                 original = try? await ModuleFileContents.data(at: url, matching: hash)
             }
@@ -161,6 +161,10 @@ final class TrackLibrary {
     /// only an error when there is nothing else to add.
     func importFiles(at urls: [URL]) async -> ImportResult {
         var result = ImportResult()
+        // Until the end, because a folder's files can only be read while the
+        // folder can.
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
         let modules = await Self.findModules(in: urls)
         if modules.isEmpty, let first = urls.first {
             result.failures.append(.unsupportedFile(url: first))
@@ -204,15 +208,15 @@ final class TrackLibrary {
     }
 
     /// Where the file that was added is now. Follows it if it has been moved or
-    /// renamed.
-    func originalURL(for file: TrackerFile, options: URL.BookmarkResolutionOptions = []) throws -> URL {
+    /// renamed. If it's quiet, never asks the user to connect to a server.
+    func originalURL(for file: TrackerFile, isQuiet: Bool = false) throws -> URL {
         guard let local = try local(for: file.contentHash), let bookmark = local.bookmarkData else {
             throw AppError.missingFile(name: file.displayName)
         }
         var isStale = false
         guard let url = try? URL(
             resolvingBookmarkData: bookmark,
-            options: options.union(.withSecurityScope),
+            options: isQuiet ? BookmarkOptions.resolvingQuietly : BookmarkOptions.resolving,
             relativeTo: nil,
             bookmarkDataIsStale: &isStale
         ) else {
@@ -307,9 +311,7 @@ private extension TrackLibrary {
     // Off the main actor: a big folder takes a while to walk.
     @concurrent
     nonisolated static func findModules(in urls: [URL]) async -> [URL] {
-        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
-        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
-        return ModuleFile.modules(in: urls)
+        ModuleFile.modules(in: urls)
     }
 
     func record(_ contents: ModuleFileContents) throws -> TrackerFile {

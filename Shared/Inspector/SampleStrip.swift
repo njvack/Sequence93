@@ -1,11 +1,14 @@
-import AppKit
 import OpenMPTKit
-import QuartzCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// A picture of a sample, with a line in the channel's color wherever a
 /// channel is playing it.
-struct SampleStrip: NSViewRepresentable {
+struct SampleStrip: View {
     static let height: CGFloat = 28
 
     /// 1-based.
@@ -15,24 +18,20 @@ struct SampleStrip: NSViewRepresentable {
     let isActive: Bool
     let session: PlayerSession
 
-    func makeNSView(context: Context) -> SampleStripNSView {
-        SampleStripNSView(sample: sample, picture: picture, session: session)
-    }
-
-    func updateNSView(_ nsView: SampleStripNSView, context: Context) {
-        nsView.update(sample: sample, picture: picture, isActive: isActive)
-    }
-
-    static func dismantleNSView(_ nsView: SampleStripNSView, coordinator: ()) {
-        nsView.tearDown()
+    var body: some View {
+        CanvasView {
+            SampleStripDrawing(sample: sample, picture: picture, session: session)
+        } update: { drawing in
+            drawing.update(sample: sample, picture: picture, isActive: isActive)
+        }
     }
 }
 
-final class SampleStripNSView: NSView {
-    private static let backgroundColor = NSColor(SemanticColors.bg).cgColor
-    private static let pictureColor = NSColor(SemanticColors.vizSpectrogram.opacity(0.8)).cgColor
-    private static let loopColor = NSColor(SemanticColors.vizSpectrogram.opacity(0.35)).cgColor
-    private static let channelColors = SemanticColors.channelColors.map { NSColor($0).cgColor }
+final class SampleStripDrawing: CanvasDrawing {
+    private static let backgroundColor = PlatformColor(SemanticColors.bg).cgColor
+    private static let pictureColor = PlatformColor(SemanticColors.vizSpectrogram.opacity(0.8)).cgColor
+    private static let loopColor = PlatformColor(SemanticColors.vizSpectrogram.opacity(0.35)).cgColor
+    private static let channelColors = SemanticColors.channelColors.map { PlatformColor($0).cgColor }
     private static let cornerRadius: CGFloat = 3
     private static let lineWidth: CGFloat = 2
     private static let loopBarHeight: CGFloat = 2
@@ -42,22 +41,12 @@ final class SampleStripNSView: NSView {
     private var picture: SamplePicture
     private var image: CGImage?
     private var isActive = false
-    private var frameLink: CADisplayLink?
 
     init(sample: Int, picture: SamplePicture, session: PlayerSession) {
         self.sample = sample
         self.picture = picture
         self.session = session
         image = Self.image(of: picture)
-        super.init(frame: .zero)
-        clipsToBounds = true
-        // The row's name says what this shows.
-        setAccessibilityElement(false)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not used")
     }
 
     func update(sample: Int, picture: SamplePicture, isActive: Bool) {
@@ -67,26 +56,22 @@ final class SampleStripNSView: NSView {
             image = Self.image(of: picture)
         }
         self.isActive = isActive
-        updateFrameLink()
-        needsDisplay = true
     }
 
-    func tearDown() {
-        frameLink?.invalidate()
-        frameLink = nil
-    }
+    var isAnimating: Bool { isActive }
+    var isOpaque: Bool { false }
+    var isScrollable: Bool { false }
+    /// The row's name says what this shows.
+    var accessibility: CanvasAccessibility? { nil }
 
-    // A view's display link follows whichever screen the window is on.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        tearDown()
-        updateFrameLink()
-    }
+    /// The pattern view keeps `session.playbackState` current.
+    func prepareFrame() {}
+    func scroll(by distance: CGFloat) {}
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else {
-            return
-        }
+    func draw(in ctx: CGContext, bounds: CGRect) {
+        // Images and waveforms have y going up.
+        ctx.translateBy(x: 0, y: bounds.height)
+        ctx.scaleBy(x: 1, y: -1)
         let shape = CGPath(
             roundedRect: bounds,
             cornerWidth: min(Self.cornerRadius, bounds.width / 2),
@@ -101,13 +86,13 @@ final class SampleStripNSView: NSView {
         let markers = isActive ? currentMarkers() : []
         for marker in markers {
             if case .region(let range) = marker.place {
-                fill(range, color: color(of: marker, opacity: marker.opacity * 0.7), in: ctx)
+                fill(range, color: color(of: marker, opacity: marker.opacity * 0.7), in: ctx, bounds: bounds)
             }
         }
-        drawPicture(in: ctx)
+        drawPicture(in: ctx, bounds: bounds)
         for marker in markers {
             if case .line(let position) = marker.place {
-                drawLine(at: position, color: color(of: marker, opacity: marker.opacity), in: ctx)
+                drawLine(at: position, color: color(of: marker, opacity: marker.opacity), in: ctx, bounds: bounds)
             }
         }
     }
@@ -115,7 +100,7 @@ final class SampleStripNSView: NSView {
 
 // MARK: - Private
 
-private extension SampleStripNSView {
+private extension SampleStripDrawing {
     /// The spectrogram as a mask, so it's painted in the current fill color.
     static func image(of picture: SamplePicture) -> CGImage? {
         guard case .spectrogram(let spectrogram) = picture.content,
@@ -134,29 +119,11 @@ private extension SampleStripNSView {
         )
     }
 
-    func updateFrameLink() {
-        guard isActive, window != nil else {
-            tearDown()
-            return
-        }
-        guard frameLink == nil else {
-            return
-        }
-        let link = displayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        frameLink = link
-    }
-
-    /// The pattern view keeps `session.playbackState` current.
-    @objc func tick() {
-        needsDisplay = true
-    }
-
     func currentMarkers() -> [SampleMarker] {
         guard let voices = session.playbackState?.voices else {
             return []
         }
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let reduceMotion = DisplayAccessibility.reducesMotion
         return voices.compactMap { voice in
             voice.sample == sample ? SampleMarker(voice: voice, reduceMotion: reduceMotion) : nil
         }
@@ -166,7 +133,7 @@ private extension SampleStripNSView {
         Self.channelColors[marker.channel % Self.channelColors.count].copy(alpha: opacity)
     }
 
-    func drawPicture(in ctx: CGContext) {
+    func drawPicture(in ctx: CGContext, bounds: CGRect) {
         switch picture.content {
         case .spectrogram:
             if let image {
@@ -188,21 +155,21 @@ private extension SampleStripNSView {
         }
         if let loop = picture.loop {
             ctx.setFillColor(Self.loopColor)
-            ctx.fill(rect(for: loop, height: Self.loopBarHeight))
+            ctx.fill(rect(for: loop, height: Self.loopBarHeight, in: bounds))
         }
     }
 
-    func fill(_ range: Range<Double>, color: CGColor?, in ctx: CGContext) {
+    func fill(_ range: Range<Double>, color: CGColor?, in ctx: CGContext, bounds: CGRect) {
         guard let color else {
             return
         }
         ctx.setFillColor(color)
-        ctx.fill(rect(for: range, height: bounds.height))
+        ctx.fill(rect(for: range, height: bounds.height, in: bounds))
     }
 
     /// The dark edge keeps the darker channel colors visible on a bright
     /// spectrogram.
-    func drawLine(at position: Double, color: CGColor?, in ctx: CGContext) {
+    func drawLine(at position: Double, color: CGColor?, in ctx: CGContext, bounds: CGRect) {
         guard let color else {
             return
         }
@@ -214,7 +181,7 @@ private extension SampleStripNSView {
         ctx.fill(line)
     }
 
-    func rect(for range: Range<Double>, height: CGFloat) -> CGRect {
+    func rect(for range: Range<Double>, height: CGFloat, in bounds: CGRect) -> CGRect {
         CGRect(
             x: bounds.width * range.lowerBound,
             y: 0,

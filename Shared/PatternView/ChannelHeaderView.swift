@@ -29,7 +29,7 @@ struct ChannelHeaderView: View {
             }
         }
         // Line up with the grid's columns.
-        .padding(.leading, PatternGridNSView.rowNumWidth)
+        .padding(.leading, PatternGridDrawing.rowNumWidth)
         .background(SemanticColors.surface)
         .overlay(alignment: .bottom) {
             Rectangle()

@@ -56,6 +56,6 @@ nonisolated struct ModuleFileContents: Sendable {
     }
 
     static func bookmark(for url: URL) throws -> Data {
-        try url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
+        try url.bookmarkData(options: BookmarkOptions.song)
     }
 }

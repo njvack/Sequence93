@@ -1,8 +1,16 @@
-import AppKit
+import Foundation
 import Observation
 import OpenMPTKit
 import OSLog
 import SwiftData
+
+/// Where each platform's app does its part.
+protocol QueuePlayerDelegate: AnyObject {
+    /// The user added these files and folders.
+    func queuePlayer(_ player: QueuePlayer, didAdd urls: [URL])
+    /// Throw if there can't be any sound now.
+    func queuePlayerWillPlay(_ player: QueuePlayer) throws
+}
 
 /// Plays the queue and the playlists. Every control in the app (toolbar, menus,
 /// media keys, the Dock menu) goes through here, and it decides what happens
@@ -23,7 +31,6 @@ final class QueuePlayer {
     private(set) var isAdding = false
     /// Files that couldn't be found the last time they were needed.
     private(set) var missingFiles: Set<String> = []
-    private(set) var recentURLs: [URL] = []
 
     /// How songs that loop play, unless they have their own settings.
     var defaultLoopSettings: LoopSettings {
@@ -74,8 +81,7 @@ final class QueuePlayer {
     @ObservationIgnored private var isRefreshingFolder = false
     @ObservationIgnored private var needsFolderRefresh = false
 
-    /// False in tests, which shouldn't touch the user's recent files.
-    @ObservationIgnored private var isActivated = false
+    @ObservationIgnored weak var delegate: (any QueuePlayerDelegate)?
     /// Held because a `ModelContext` doesn't keep its container alive.
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
@@ -84,6 +90,7 @@ final class QueuePlayer {
     init(
         container: ModelContainer,
         defaults: UserDefaults = .standard,
+        deviceName: String = "Device",
         folderIndexURL: URL = .applicationSupportDirectory.appending(path: "folder-index.json"),
         playlistStateURL: URL = .applicationSupportDirectory.appending(path: "folder-playlists.json")
     ) throws {
@@ -94,7 +101,7 @@ final class QueuePlayer {
         order = PlayOrder(playlists: playlists, defaults: defaults)
         library = TrackLibrary(context: context, defaults: defaults, folderIndexURL: folderIndexURL)
         playlistSync = PlaylistSync(playlists: playlists, library: library, stateURL: playlistStateURL)
-        settingsSync = SettingsSync(library: library, defaults: defaults, deviceName: Host.current().localizedName ?? "Mac")
+        settingsSync = SettingsSync(library: library, defaults: defaults, deviceName: deviceName)
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
@@ -107,11 +114,9 @@ final class QueuePlayer {
         applyStereoSeparation()
     }
 
-    /// Connects to the rest of the system (media keys, recent files) and loads
+    /// Connects to the rest of the system (media keys) and loads
     /// the song from last time, paused where it was.
     func activate() {
-        isActivated = true
-        recentURLs = NSDocumentController.shared.recentDocumentURLs
         nowPlaying.start { [weak self] command in
             self?.perform(command)
         }
@@ -169,7 +174,7 @@ final class QueuePlayer {
         guard let first = entries.first else {
             return
         }
-        noteRecent(urls)
+        delegate?.queuePlayer(self, didAdd: urls)
         list.selection = Set(entries.map(\.id))
         if list.isQueue, !session.isPlaying {
             play(first, in: list)
@@ -177,17 +182,9 @@ final class QueuePlayer {
         measureLoudness()
     }
 
-    func clearRecentURLs() {
-        NSDocumentController.shared.clearRecentDocuments(nil)
-        recentURLs = []
-    }
-
-    func showInFinder(_ file: TrackerFile) {
-        do {
-            NSWorkspace.shared.activateFileViewerSelecting([try library.url(for: file)])
-        } catch {
-            report(error, for: file)
-        }
+    /// Shows that something went wrong with `file`.
+    func report(_ error: any Error, for file: TrackerFile) {
+        self.error = failure(error, for: file)
     }
 
     // MARK: - The songs folder
@@ -274,13 +271,6 @@ final class QueuePlayer {
             } catch {
                 self.error = .playlistNotCreated(name: name, underlying: error)
             }
-        }
-    }
-
-    /// Asks where to put it, then exports `list`.
-    func export(_ list: SongList) {
-        if let url = M3UPlaylist.chooseWithSavePanel(name: list.title) {
-            export(list, to: url)
         }
     }
 
@@ -502,16 +492,9 @@ extension QueuePlayer: PlayerSessionDelegate {
 private extension QueuePlayer {
     static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "player")
 
-    func noteRecent(_ urls: [URL]) {
-        guard isActivated else {
-            return
-        }
-        urls.forEach(NSDocumentController.shared.noteNewRecentDocumentURL)
-        recentURLs = NSDocumentController.shared.recentDocumentURLs
-    }
-
     func startPlaying() {
         do {
+            try delegate?.queuePlayerWillPlay(self)
             try session.play()
         } catch {
             self.error = .audioUnavailable(underlying: error)
@@ -566,10 +549,6 @@ private extension QueuePlayer {
         applyGain()
         measureLoudness()
         return nil
-    }
-
-    func report(_ error: any Error, for file: TrackerFile) {
-        self.error = failure(error, for: file)
     }
 
     func failure(_ error: any Error, for file: TrackerFile) -> AppError {

@@ -15,7 +15,7 @@ struct Sequence93App: App {
         }
         .defaultSize(width: 1200, height: 760)
         .commands {
-            FileCommands(player: appDelegate.player)
+            FileCommands(player: appDelegate.player, recentFiles: appDelegate.recentFiles)
             PlaybackCommands(player: appDelegate.player)
             SidebarCommands()
             InspectorCommands()

@@ -83,8 +83,6 @@ struct DefaultLoopSettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
-        .frame(width: 420)
     }
 }
 

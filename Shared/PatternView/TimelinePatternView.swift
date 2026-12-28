@@ -1,14 +1,17 @@
-import AppKit
 import CoreText
 import OpenMPTKit
-import QuartzCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// The horizontal pattern view: one lane per channel, rows as columns, and
 /// the song scrolling right to left past a fixed playhead. Every channel
 /// stays on screen, so it suits modules with too many channels for the
 /// vertical tracker grid.
-struct TimelinePatternView: NSViewRepresentable {
+struct TimelinePatternView: View {
     let info: ModuleInfo
     let subsong: Int
     let zoom: Double
@@ -18,21 +21,17 @@ struct TimelinePatternView: NSViewRepresentable {
     let showsMeters: Bool
     @Environment(PlayerSession.self) private var player
 
-    func makeNSView(context: Context) -> TimelinePatternNSView {
-        TimelinePatternNSView(info: info, subsong: subsong, player: player, zoom: zoom)
-    }
-
-    func updateNSView(_ nsView: TimelinePatternNSView, context: Context) {
-        nsView.update(info: info, subsong: subsong, zoom: zoom)
-        nsView.updateVisuals(waveforms: waveforms, showsScopes: showsScopes, showsMeters: showsMeters)
-    }
-
-    static func dismantleNSView(_ nsView: TimelinePatternNSView, coordinator: ()) {
-        nsView.tearDown()
+    var body: some View {
+        CanvasView {
+            TimelinePatternDrawing(info: info, subsong: subsong, player: player, zoom: zoom)
+        } update: { drawing in
+            drawing.update(info: info, subsong: subsong, zoom: zoom)
+            drawing.updateVisuals(waveforms: waveforms, showsScopes: showsScopes, showsMeters: showsMeters)
+        }
     }
 }
 
-final class TimelinePatternNSView: NSView {
+final class TimelinePatternDrawing: CanvasDrawing {
     private var info: ModuleInfo
     private var subsong: Int
     private let player: PlayerSession
@@ -48,13 +47,14 @@ final class TimelinePatternNSView: NSView {
     private var effects: [EffectReadout?] = []
     private var effectsPosition: (pattern: Int, row: Int)?
     private var labels = Labels(gutterFontSize: 0)
-    private var frameLink: CADisplayLink?
     /// Index found last frame; makes repeated rows (pattern loops) resolve
     /// to the pass that's playing.
     private var playheadHint: Int?
     /// Scroll offset of the lanes when they don't all fit.
     private var laneScroll: CGFloat = 0
     private var lastAccessibilityPosition: (order: Int, row: Int)?
+    private var accessibilityValue = ""
+    private static let accessibilityLabel = String(localized: "Pattern timeline")
 
     init(info: ModuleInfo, subsong: Int, player: PlayerSession, zoom: Double) {
         self.info = info
@@ -64,15 +64,6 @@ final class TimelinePatternNSView: NSView {
         timeline = Self.timeline(for: info, subsong: subsong)
         alternateOrder = TimelineLayout.alternateOrderRuns(timeline.rows)
         cells = TimelineCellCache(info: info)
-        super.init(frame: .zero)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.group)
-        setAccessibilityLabel("Pattern timeline")
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not used")
     }
 
     func update(info: ModuleInfo, subsong: Int, zoom: Double) {
@@ -89,48 +80,33 @@ final class TimelinePatternNSView: NSView {
             laneScroll = 0
             effectsPosition = nil
         }
-        if zoom != self.zoom {
-            self.zoom = zoom
-            needsDisplay = true
-        }
+        self.zoom = zoom
     }
 
     func updateVisuals(waveforms: [Int: [Float]], showsScopes: Bool, showsMeters: Bool) {
         self.waveforms = waveforms
         self.showsScopes = showsScopes
         self.showsMeters = showsMeters
-        needsDisplay = true
     }
 
-    func tearDown() {
-        frameLink?.invalidate()
-        frameLink = nil
+    var isAnimating: Bool { true }
+    var isOpaque: Bool { true }
+    var isScrollable: Bool { true }
+
+    var accessibility: CanvasAccessibility? {
+        CanvasAccessibility(label: Self.accessibilityLabel, value: accessibilityValue)
     }
 
-    // A view's display link follows whichever screen the window is on.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        tearDown()
-        guard window != nil else {
-            return
-        }
-        let link = displayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        frameLink = link
+    func prepareFrame() {
+        player.updatePlaybackState()
     }
 
-    override var isFlipped: Bool { true }
-    override var isOpaque: Bool { true }
-
-    override func scrollWheel(with event: NSEvent) {
-        laneScroll -= event.scrollingDeltaY
-        needsDisplay = true
+    /// Kept within bounds when it's drawn.
+    func scroll(by distance: CGFloat) {
+        laneScroll += distance
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else {
-            return
-        }
+    func draw(in ctx: CGContext, bounds: CGRect) {
         ctx.setFillColor(Colors.background)
         ctx.fill(bounds)
 
@@ -165,6 +141,7 @@ final class TimelinePatternNSView: NSView {
         )
         let layout = Frame(
             ctx: ctx,
+            bounds: bounds,
             metrics: metrics,
             laneArea: laneArea,
             position: position,
@@ -182,10 +159,11 @@ final class TimelinePatternNSView: NSView {
 
 // MARK: - Private
 
-private extension TimelinePatternNSView {
+private extension TimelinePatternDrawing {
     /// Everything one `draw(_:)` needs, so the drawing helpers share it.
     struct Frame {
         let ctx: CGContext
+        let bounds: CGRect
         let metrics: TimelineLayout.Metrics
         let laneArea: CGRect
         let position: TimelineLayout.Position
@@ -203,22 +181,22 @@ private extension TimelinePatternNSView {
 
     /// Colors as `CGColor`, converted once.
     enum Colors {
-        static let background = NSColor(SemanticColors.bg).cgColor
-        static let surface = NSColor(SemanticColors.surface).cgColor
-        static let divider = NSColor(SemanticColors.divider).cgColor
-        static let accent = NSColor(SemanticColors.accent).cgColor
-        static let accentFaint = NSColor(SemanticColors.accent).withAlphaComponent(0.45).cgColor
-        static let playingColumn = NSColor(SemanticColors.accent).withAlphaComponent(0.14).cgColor
-        static let orderTint = NSColor.white.withAlphaComponent(0.025).cgColor
-        static let beatTint = NSColor.white.withAlphaComponent(0.04).cgColor
-        static let laneTint = NSColor.white.withAlphaComponent(0.015).cgColor
-        static let effectMark = NSColor(SemanticColors.cellEffect).cgColor
-        static let noteMark = NSColor(SemanticColors.cellNote).cgColor
-        static let meterTrack = NSColor(SemanticColors.divider).cgColor
-        static let meterLevel = NSColor(SemanticColors.accent).cgColor
-        static let scopes = SemanticColors.channelColors.map { NSColor($0).cgColor }
+        static let background = PlatformColor(SemanticColors.bg).cgColor
+        static let surface = PlatformColor(SemanticColors.surface).cgColor
+        static let divider = PlatformColor(SemanticColors.divider).cgColor
+        static let accent = PlatformColor(SemanticColors.accent).cgColor
+        static let accentFaint = PlatformColor(SemanticColors.accent).withAlphaComponent(0.45).cgColor
+        static let playingColumn = PlatformColor(SemanticColors.accent).withAlphaComponent(0.14).cgColor
+        static let orderTint = PlatformColor.white.withAlphaComponent(0.025).cgColor
+        static let beatTint = PlatformColor.white.withAlphaComponent(0.04).cgColor
+        static let laneTint = PlatformColor.white.withAlphaComponent(0.015).cgColor
+        static let effectMark = PlatformColor(SemanticColors.cellEffect).cgColor
+        static let noteMark = PlatformColor(SemanticColors.cellNote).cgColor
+        static let meterTrack = PlatformColor(SemanticColors.divider).cgColor
+        static let meterLevel = PlatformColor(SemanticColors.accent).cgColor
+        static let scopes = SemanticColors.channelColors.map { PlatformColor($0).cgColor }
         /// For scopes with text on top of them.
-        static let faintScopes = SemanticColors.channelColors.map { NSColor($0.opacity(0.4)).cgColor }
+        static let faintScopes = SemanticColors.channelColors.map { PlatformColor($0.opacity(0.4)).cgColor }
     }
 
     /// Ruler and gutter text, typeset on first use and reused, so frames
@@ -260,44 +238,39 @@ private extension TimelinePatternNSView {
             return text
         }
 
-        private func font(for style: Style) -> NSFont {
+        private func font(for style: Style) -> PlatformFont {
             switch style {
             case .rowNumber:
                 TimelineCellCache.monospacedFont(size: 9)
             case .orderLabel:
-                NSFont.monospacedSystemFont(ofSize: 10, weight: .bold)
+                PlatformFont.monospacedSystemFont(ofSize: 10, weight: .bold)
             case .readout:
                 TimelineCellCache.monospacedFont(size: 10)
             case .channelNumber:
-                NSFont.monospacedSystemFont(ofSize: gutterFontSize, weight: .bold)
+                PlatformFont.monospacedSystemFont(ofSize: gutterFontSize, weight: .bold)
             case .sampleName, .effect:
                 TimelineCellCache.monospacedFont(size: gutterFontSize)
             }
         }
 
-        private func color(for style: Style) -> NSColor {
+        private func color(for style: Style) -> PlatformColor {
             switch style {
             case .rowNumber:
-                NSColor(SemanticColors.textTertiary)
+                PlatformColor(SemanticColors.textTertiary)
             case .orderLabel, .readout:
-                NSColor(SemanticColors.textSecondary)
+                PlatformColor(SemanticColors.textSecondary)
             case .channelNumber(let channel):
-                NSColor(SemanticColors.channel(channel))
+                PlatformColor(SemanticColors.channel(channel))
             case .sampleName(let isPlaying):
-                NSColor(isPlaying ? SemanticColors.textPrimary : SemanticColors.textTertiary)
+                PlatformColor(isPlaying ? SemanticColors.textPrimary : SemanticColors.textTertiary)
             case .effect(let isCurrent):
-                NSColor(SemanticColors.cellEffect.opacity(isCurrent ? 1 : 0.6))
+                PlatformColor(SemanticColors.cellEffect.opacity(isCurrent ? 1 : 0.6))
             }
         }
     }
 
     static func timeline(for info: ModuleInfo, subsong: Int) -> SongTimeline {
         info.timeline(subsong: subsong) ?? SongTimeline(rows: [], loopStartIndex: nil, durationSeconds: 0)
-    }
-
-    @objc func tick() {
-        player.updatePlaybackState()
-        needsDisplay = true
     }
 
     func currentPosition() -> TimelineLayout.Position {
@@ -307,7 +280,7 @@ private extension TimelinePatternNSView {
         if let state = player.playbackState {
             order = state.order
             row = state.row
-            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            if !DisplayAccessibility.reducesMotion {
                 fraction = TimelineLayout.rowFraction(tick: state.tick, tickProgress: state.tickProgress, ticksPerRow: state.ticksPerRow)
             }
         } else {
@@ -363,7 +336,7 @@ private extension TimelinePatternNSView {
         }
 
         // Cells. Rows already played are dimmed.
-        let pastAlpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.7 : 0.45
+        let pastAlpha: CGFloat = DisplayAccessibility.increasesContrast ? 0.7 : 0.45
         for index in f.columns {
             let x = f.columnX(index)
             let rowInfo = timeline.rows[index]
@@ -477,7 +450,7 @@ private extension TimelinePatternNSView {
         ctx.restoreGState()
 
         ctx.setFillColor(Colors.divider)
-        ctx.fill(CGRect(x: 0, y: ruler.maxY - 0.5, width: bounds.width, height: 0.5))
+        ctx.fill(CGRect(x: 0, y: ruler.maxY - 0.5, width: f.bounds.width, height: 0.5))
     }
 
     /// Indices of the order starts among `columns`, led by the start of
@@ -501,7 +474,7 @@ private extension TimelinePatternNSView {
 
     func drawGutter(_ f: Frame) {
         let ctx = f.ctx
-        let gutter = CGRect(x: 0, y: 0, width: TimelineLayout.gutterWidth, height: bounds.height)
+        let gutter = CGRect(x: 0, y: 0, width: TimelineLayout.gutterWidth, height: f.bounds.height)
         ctx.setFillColor(Colors.surface)
         ctx.fill(gutter)
 
@@ -535,7 +508,7 @@ private extension TimelinePatternNSView {
         ctx.restoreGState()
 
         ctx.setFillColor(Colors.divider)
-        ctx.fill(CGRect(x: gutter.maxX - 0.5, y: 0, width: 0.5, height: bounds.height))
+        ctx.fill(CGRect(x: gutter.maxX - 0.5, y: 0, width: 0.5, height: f.bounds.height))
     }
 
     func drawGutterText(channel: Int, y: CGFloat, laneHeight: CGFloat, isPlaying: Bool, layout: TimelineLayout.Gutter, ctx: CGContext) {
@@ -653,6 +626,6 @@ private extension TimelinePatternNSView {
             return
         }
         lastAccessibilityPosition = (rowInfo.order, rowInfo.row)
-        setAccessibilityValue("Order \(rowInfo.order), row \(rowInfo.row)")
+        accessibilityValue = String(localized: "Order \(rowInfo.order), row \(rowInfo.row)")
     }
 }

@@ -11,23 +11,19 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             Tab("Looping", systemImage: "infinity", value: SettingsTab.looping) {
                 DefaultLoopSettingsView(player: player)
+                    .padding(20)
+                    .frame(width: 420)
             }
             Tab("Sound", systemImage: "slider.horizontal.3", value: SettingsTab.sound) {
                 DefaultSoundSettingsView(player: player)
+                    .padding(20)
+                    .frame(width: 420)
             }
             Tab("Library", systemImage: "music.note.list", value: SettingsTab.library) {
                 LibrarySettingsView(player: player)
             }
         }
     }
-}
-
-enum SettingsTab: String {
-    case looping
-    case sound
-    case library
-
-    static let key = "settingsTab"
 }
 
 /// Opens the Settings window at `tab`.

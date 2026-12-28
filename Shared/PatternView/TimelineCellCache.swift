@@ -1,7 +1,11 @@
-import AppKit
 import CoreText
 import OpenMPTKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// Pattern cells typeset for the timeline view, built a pattern at a time
 /// the first time one scrolls into view, so drawing a frame never formats
@@ -47,11 +51,11 @@ final class TimelineCellCache {
         return ("0" as NSString).size(withAttributes: [.font: font]).width / 100
     }()
 
-    static func monospacedFont(size: CGFloat) -> NSFont {
-        NSFont.monospacedSystemFont(ofSize: size, weight: .medium)
+    static func monospacedFont(size: CGFloat) -> PlatformFont {
+        PlatformFont.monospacedSystemFont(ofSize: size, weight: .medium)
     }
 
-    static func text(_ string: String, font: NSFont, color: NSColor) -> Text {
+    static func text(_ string: String, font: PlatformFont, color: PlatformColor) -> Text {
         let attributed = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color])
         let line = CTLineCreateWithAttributedString(attributed)
         let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
@@ -65,7 +69,7 @@ final class TimelineCellCache {
         self.fontSize = fontSize
         font = Self.monospacedFont(size: fontSize)
         patterns = [:]
-        let empty = NSColor(SemanticColors.cellEmpty).withAlphaComponent(0.5)
+        let empty = PlatformColor(SemanticColors.cellEmpty).withAlphaComponent(0.5)
         emptyNote = Self.text("···", font: font, color: empty)
         emptyInstrument = Self.text("··", font: font, color: empty)
         emptyEffect = Self.text("···", font: font, color: empty)
@@ -87,9 +91,9 @@ final class TimelineCellCache {
         if let cached = patterns[pattern] {
             return cached
         }
-        let noteColor = NSColor(SemanticColors.cellNote)
-        let instrumentColor = NSColor(SemanticColors.cellSample)
-        let effectColor = NSColor(SemanticColors.cellEffect)
+        let noteColor = PlatformColor(SemanticColors.cellNote)
+        let instrumentColor = PlatformColor(SemanticColors.cellSample)
+        let effectColor = PlatformColor(SemanticColors.cellEffect)
         let rowCount = max(info.rowsInPattern(pattern), 0)
         var cells: [Cell] = []
         cells.reserveCapacity(rowCount * info.numChannels)

@@ -3,10 +3,11 @@ import SwiftUI
 /// The File menu's commands for songs and playlists, and the Help menu.
 struct FileCommands: Commands {
     let player: QueuePlayer
+    let recentFiles: RecentFiles
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            FileMenu(player: player)
+            FileMenu(player: player, recentFiles: recentFiles)
         }
         CommandGroup(after: .saveItem) {
             SaveMenu(player: player)
@@ -19,6 +20,7 @@ struct FileCommands: Commands {
 
 private struct FileMenu: View {
     let player: QueuePlayer
+    let recentFiles: RecentFiles
 
     @Environment(\.openWindow) private var openWindow
 
@@ -34,12 +36,12 @@ private struct FileMenu: View {
         }
         .keyboardShortcut("o")
         Menu("Open Recent") {
-            ForEach(player.recentURLs, id: \.self) { url in
+            ForEach(recentFiles.urls, id: \.self) { url in
                 Button(url.lastPathComponent) { open([url]) }
             }
             Divider()
-            Button("Clear Menu", action: player.clearRecentURLs)
-                .disabled(player.recentURLs.isEmpty)
+            Button("Clear Menu", action: recentFiles.clear)
+                .disabled(recentFiles.urls.isEmpty)
         }
     }
 

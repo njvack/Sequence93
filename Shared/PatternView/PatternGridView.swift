@@ -1,32 +1,31 @@
-import AppKit
 import SwiftUI
 import OpenMPTKit
-import QuartzCore
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
-struct PatternGridView: NSViewRepresentable {
+/// The vertical tracker grid.
+struct PatternGridView: View {
     let info: ModuleInfo
     let subsong: Int
     @Environment(PlayerSession.self) private var player
 
-    func makeNSView(context: Context) -> PatternGridNSView {
-        PatternGridNSView(info: info, subsong: subsong, player: player)
-    }
-
-    func updateNSView(_ nsView: PatternGridNSView, context: Context) {
-        nsView.update(info: info, subsong: subsong)
-    }
-
-    static func dismantleNSView(_ nsView: PatternGridNSView, coordinator: ()) {
-        nsView.tearDown()
+    var body: some View {
+        CanvasView {
+            PatternGridDrawing(info: info, subsong: subsong, player: player)
+        } update: { drawing in
+            drawing.update(info: info, subsong: subsong)
+        }
     }
 }
 
-final class PatternGridNSView: NSView {
+final class PatternGridDrawing: CanvasDrawing {
     private var info: ModuleInfo
     private var subsong: Int
     private let player: PlayerSession
     private var rows: TrackerRows
-    private var frameLink: CADisplayLink?
 
     private static let rowHeight: CGFloat = 18
     private static let rowsAbove = 3
@@ -40,11 +39,7 @@ final class PatternGridNSView: NSView {
         self.subsong = subsong
         self.player = player
         rows = TrackerRows(timeline: info.timeline(subsong: subsong))
-        super.init(frame: .zero)
     }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
 
     func update(info: ModuleInfo, subsong: Int) {
         guard info !== self.info || subsong != self.subsong else {
@@ -53,39 +48,23 @@ final class PatternGridNSView: NSView {
         self.info = info
         self.subsong = subsong
         rows = TrackerRows(timeline: info.timeline(subsong: subsong))
-        needsDisplay = true
     }
 
-    // A view's display link follows whichever screen the window is on, so the
-    // grid redraws at that display's refresh rate after a window move.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        tearDown()
-        guard window != nil else { return }
-        let link = displayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        frameLink = link
-    }
+    var isAnimating: Bool { true }
+    var isOpaque: Bool { true }
+    var isScrollable: Bool { false }
+    var accessibility: CanvasAccessibility? { nil }
 
-    func tearDown() {
-        frameLink?.invalidate()
-        frameLink = nil
-    }
-
-    @objc private func tick() {
+    func prepareFrame() {
         player.updatePlaybackState()
-        needsDisplay = true
     }
 
-    override var isFlipped: Bool { true }
+    func scroll(by distance: CGFloat) {}
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+    func draw(in ctx: CGContext, bounds: CGRect) {
+        let font = PlatformFont.patternCell(size: Self.fontSize)
 
-        let font = NSFont(name: "SF Mono", size: Self.fontSize)
-            ?? NSFont.monospacedDigitSystemFont(ofSize: Self.fontSize, weight: .medium)
-
-        ctx.setFillColor(NSColor(SemanticColors.bg).cgColor)
+        ctx.setFillColor(PlatformColor(SemanticColors.bg).cgColor)
         ctx.fill(bounds)
 
         rows.setPosition(order: player.orderIndex, pattern: player.patternIndex, row: player.rowIndex)
@@ -109,12 +88,12 @@ final class PatternGridNSView: NSView {
             let songRow = rows.row(at: i - rowsAbove)
 
             if let songRow, songRow.isShaded {
-                ctx.setFillColor(NSColor(SemanticColors.patternShade).cgColor)
+                ctx.setFillColor(PlatformColor(SemanticColors.patternShade).cgColor)
                 ctx.fill(CGRect(x: 0, y: y, width: bounds.width, height: rowHeight))
             }
 
             if isCurrent {
-                ctx.setFillColor(NSColor(GlassMaterials.accentBase).cgColor)
+                ctx.setFillColor(PlatformColor(GlassMaterials.accentBase).cgColor)
                 ctx.fill(CGRect(x: 0, y: y, width: bounds.width, height: rowHeight))
             }
 
@@ -128,17 +107,17 @@ final class PatternGridNSView: NSView {
             // Row number
             let rowNumStr = String(format: "%02X", row)
             let rowNumColor = isCurrent
-                ? NSColor(SemanticColors.accent)
-                : NSColor(SemanticColors.textTertiary)
+                ? PlatformColor(SemanticColors.accent)
+                : PlatformColor(SemanticColors.textTertiary)
             NSAttributedString(string: rowNumStr, attributes: [.font: font, .foregroundColor: rowNumColor])
-                .draw(at: NSPoint(x: 4, y: textY))
+                .draw(at: CGPoint(x: 4, y: textY))
 
             for ch in 0..<channelCount {
                 let cellX = Self.rowNumWidth + CGFloat(ch) * channelWidth + Self.cellPadding
 
                 // Channel separator
                 if ch > 0 {
-                    ctx.setFillColor(NSColor(SemanticColors.divider).cgColor)
+                    ctx.setFillColor(PlatformColor(SemanticColors.divider).cgColor)
                     ctx.fill(CGRect(
                         x: Self.rowNumWidth + CGFloat(ch) * channelWidth,
                         y: y, width: 0.5, height: rowHeight
@@ -149,21 +128,21 @@ final class PatternGridNSView: NSView {
                 let noteStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .note)
                     .trimmingCharacters(in: .whitespaces)
                 let noteEmpty = noteStr.isEmpty || noteStr == "..."
-                let noteColor = noteEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellNote)
+                let noteColor = noteEmpty ? PlatformColor(SemanticColors.cellEmpty) : PlatformColor(SemanticColors.cellNote)
                 NSAttributedString(
                     string: noteEmpty ? "---" : noteStr,
                     attributes: [.font: font, .foregroundColor: noteColor]
-                ).draw(at: NSPoint(x: cellX, y: textY))
+                ).draw(at: CGPoint(x: cellX, y: textY))
 
                 // Sample/instrument number
                 let sampleStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .instrument)
                     .trimmingCharacters(in: .whitespaces)
                 let sampleEmpty = sampleStr.isEmpty || sampleStr == ".."
-                let sampleColor = sampleEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellSample)
+                let sampleColor = sampleEmpty ? PlatformColor(SemanticColors.cellEmpty) : PlatformColor(SemanticColors.cellSample)
                 NSAttributedString(
                     string: sampleEmpty ? "--" : sampleStr,
                     attributes: [.font: font, .foregroundColor: sampleColor]
-                ).draw(at: NSPoint(x: cellX + noteWidth + gap, y: textY))
+                ).draw(at: CGPoint(x: cellX + noteWidth + gap, y: textY))
 
                 // Effect + parameter
                 let effectStr = info.cellFormatted(pattern: songRow.pattern, row: row, channel: ch, field: .effect)
@@ -172,17 +151,17 @@ final class PatternGridNSView: NSView {
                     .trimmingCharacters(in: .whitespaces)
                 let effectEmpty = effectStr.isEmpty || effectStr == "."
                 let effectDisplay = effectEmpty ? "---" : "\(effectStr)\(paramStr)"
-                let effectColor = effectEmpty ? NSColor(SemanticColors.cellEmpty) : NSColor(SemanticColors.cellEffect)
+                let effectColor = effectEmpty ? PlatformColor(SemanticColors.cellEmpty) : PlatformColor(SemanticColors.cellEffect)
                 NSAttributedString(
                     string: effectDisplay,
                     attributes: [.font: font, .foregroundColor: effectColor]
-                ).draw(at: NSPoint(x: cellX + noteWidth + gap + sampleWidth + gap, y: textY))
+                ).draw(at: CGPoint(x: cellX + noteWidth + gap + sampleWidth + gap, y: textY))
             }
         }
 
         // Playhead line at top of current row highlight
         let playheadY = CGFloat(rowsAbove) * rowHeight
-        ctx.setFillColor(NSColor(SemanticColors.accent).withAlphaComponent(0.5).cgColor)
+        ctx.setFillColor(PlatformColor(SemanticColors.accent).withAlphaComponent(0.5).cgColor)
         ctx.fill(CGRect(x: 0, y: playheadY, width: bounds.width, height: 1))
     }
 }

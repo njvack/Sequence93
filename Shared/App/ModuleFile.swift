@@ -1,8 +1,8 @@
-import AppKit
+import Foundation
 import OpenMPTKit
 import UniformTypeIdentifiers
 
-/// Which files the app opens, how it finds them, and the panel that picks them.
+/// Which files the app opens, and how it finds them.
 nonisolated enum ModuleFile {
     /// Content types for libopenmpt's supported extensions, for the open
     /// panel. `UTType(filenameExtension:)` can return nil, so unknown ones are
@@ -35,20 +35,5 @@ nonisolated enum ModuleFile {
             .compactMap { $0 as? URL }
             .filter(isSupported)
             .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-    }
-
-    /// Runs a modal open panel for module files and folders of them. Returns
-    /// an empty array if cancelled.
-    @MainActor
-    static func chooseWithOpenPanel() -> [URL] {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = contentTypes
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.message = String(localized: "Choose modules, or folders of modules, to add.")
-        guard panel.runModal() == .OK else {
-            return []
-        }
-        return panel.urls
     }
 }
