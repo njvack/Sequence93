@@ -1,9 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// One song in a list: whether it's playing or has been played, its title
-/// and its file name.
+/// One song in a list: whether it's playing or has been played, its title and
+/// its file name, and whether the library has a copy of it.
 struct SongRow: View {
+    static let copiedSymbol = "internaldrive"
+
     let player: QueuePlayer
     let entry: SongEntry
 
@@ -22,17 +24,27 @@ struct SongRow: View {
                         .lineLimit(1)
                 }
             }
+            if isCopied {
+                Spacer(minLength: 0)
+                Image(systemName: Self.copiedSymbol)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .help("Copied into the library")
+            }
         }
         .foregroundStyle(isMissing ? .tertiary : .primary)
         .help(isMissing ? Text("This file can’t be found.") : Text(fileName))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(status)
+        .accessibilityCustomContent("Library", isCopied ? Text("Copied") : Text("Not copied"))
     }
 
     private var fileName: String { entry.trackerFile?.displayName ?? "" }
     private var title: String { entry.trackerFile?.moduleTitle ?? fileName }
     private var isCurrent: Bool { player.order.currentID == entry.id }
+
+    private var isCopied: Bool { entry.trackerFile.map(player.hasCopy(of:)) ?? false }
 
     private var isMissing: Bool {
         guard let file = entry.trackerFile else {

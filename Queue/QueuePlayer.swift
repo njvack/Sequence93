@@ -47,6 +47,17 @@ final class QueuePlayer {
             measureLoudness()
         }
     }
+    /// Whether the library keeps its own copies of songs. Turning it off leaves
+    /// the copies there are.
+    var isCopyingSongs: Bool {
+        didSet {
+            defaults.set(isCopyingSongs, forKey: Self.isCopyingSongsKey)
+            library.keepsCopies = isCopyingSongs
+            if isCopyingSongs, !oldValue {
+                Task { await copyOriginals() }
+            }
+        }
+    }
     /// Whether the toolbar's song settings are open.
     var isShowingSongSettings = false
 
@@ -59,6 +70,7 @@ final class QueuePlayer {
     private static let defaultLoopSettingsKey = "defaultLoopSettings"
     private static let defaultStereoSeparationKey = "defaultStereoSeparation"
     private static let isLevelingVolumeKey = "isLevelingVolume"
+    private static let isCopyingSongsKey = "isCopyingSongs"
 
     /// Measures the songs in the lists, one at a time. Nil when there's nothing to do.
     @ObservationIgnored private(set) var loudnessTask: Task<Void, Never>?
@@ -86,6 +98,8 @@ final class QueuePlayer {
         defaultStereoSeparation = defaults.object(forKey: Self.defaultStereoSeparationKey) as? Int
             ?? StereoSeparation.standard
         isLevelingVolume = defaults.object(forKey: Self.isLevelingVolumeKey) as? Bool ?? true
+        isCopyingSongs = defaults.object(forKey: Self.isCopyingSongsKey) as? Bool ?? true
+        library.keepsCopies = isCopyingSongs
         session.delegate = self
         applyLooping()
         applyStereoSeparation()
@@ -111,6 +125,11 @@ final class QueuePlayer {
         } catch {
             Self.logger.error("Couldn't look for files to copy: \(error)")
         }
+    }
+
+    /// Whether the library has its own copy of `file`.
+    func hasCopy(of file: TrackerFile) -> Bool {
+        library.copiedHashes.contains(file.contentHash)
     }
 
     var songTitle: String? {

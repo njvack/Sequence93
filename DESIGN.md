@@ -87,12 +87,14 @@ Core model types:
 - **`PlaylistDraft`** — a named playlist's unsaved changes: its songs' content hashes, in order. It's in the local store, so when syncing arrives only saved changes will sync.
 - **`FileSettings`** *(phase 2)* — per-file compatibility and mixer settings, related to `TrackerFile` by hash.
 
-Songs play from the library's copy, so moving, changing or deleting the original doesn't affect them. The bookmark says where the original is, for Show in Finder and exported playlists. Path is display-only.
+Songs play from the library's copy if there is one, so moving, changing or deleting the original doesn't affect them. The bookmark says where the original is, for Show in Finder and exported playlists. Path is display-only.
 
-- Adding a file copies it in. Songs added before the library kept copies are copied in at launch.
+- Adding a file copies it in. Songs without a copy are copied in at launch.
+- Copying is on by default and can be turned off in the Settings window's Library tab. That leaves existing copies in use; songs without one play from their originals. Turning it back on copies in what's missing.
+- A small drive icon in the song lists marks songs that have a copy.
 - A song with no copy whose original can't be found stays in the library and its lists, dimmed. It's tried again at each launch and when played, and adding the file again fixes it.
 - If an original was changed before it could be copied, the song plays the changed file, as it did before there were copies, but the library doesn't keep that as its copy.
-- Copies stay when a song is removed from every list, as its settings do. Nothing cleans them up yet.
+- Copies stay when a song is removed from every list, as its settings do. That's on purpose.
 
 **Schema versioning**: Use `VersionedSchema` and `SchemaMigrationPlan` from day one, even before the first migration is needed. Data outlives code — unversioned schemas become a liability the moment real user data exists. Lightweight migrations (adding optional properties) are handled automatically; structural changes need explicit migration stages with `willMigrate`/`didMigrate`. See: https://azamsharp.com/2026/02/14/if-you-are-not-versioning-your-swiftdata-schema.html
 

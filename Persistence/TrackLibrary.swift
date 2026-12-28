@@ -1,10 +1,12 @@
 import Foundation
+import Observation
 import OSLog
 import SwiftData
 
 /// Records of the files the user has added: who they are (`TrackerFile`), what's
 /// in them (`TrackerFileData`), and where the originals are on this Mac
 /// (`TrackerFileLocal`).
+@Observable
 final class TrackLibrary {
     struct ImportResult {
         var files: [TrackerFile] = []
@@ -18,10 +20,20 @@ final class TrackLibrary {
     }
 
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "library")
-    private let context: ModelContext
+    /// Whether to copy songs. When it's off, copies already made are still used.
+    var keepsCopies = true
+    /// The content hashes of songs that have been copied.
+    private(set) var copiedHashes: Set<String> = []
+
+    @ObservationIgnored private let context: ModelContext
 
     init(context: ModelContext) {
         self.context = context
+        do {
+            copiedHashes = try fetchCopiedHashes()
+        } catch {
+            Self.logger.error("Couldn't look for copies: \(error)")
+        }
     }
 
     /// Adds the modules among `urls` (looking inside folders), or finds the
@@ -38,7 +50,11 @@ final class TrackLibrary {
                 let contents = try await ModuleFileContents.read(url)
                 result.files.append(try record(contents))
                 // One at a time, so a big folder isn't all in memory at once.
-                save()
+                if keepsCopies {
+                    try keepCopy(contents.data, hash: contents.contentHash)
+                } else {
+                    save()
+                }
             } catch {
                 result.failures.append(.loadFailed(url: url, underlying: error))
             }
@@ -51,7 +67,13 @@ final class TrackLibrary {
     /// the library, and are tried again next time.
     func copyOriginals() async throws -> [TrackerFile] {
         var missing: [TrackerFile] = []
-        for file in try filesWithoutCopies() {
+        copiedHashes = try fetchCopiedHashes()
+        let uncopied = try context.fetch(FetchDescriptor<TrackerFile>()).filter { !copiedHashes.contains($0.contentHash) }
+        for file in uncopied {
+            // It can be turned off while this is going.
+            guard keepsCopies else {
+                return []
+            }
             // Don't ask the user to connect to a server for this.
             guard let url = try? url(for: file, options: [.withoutUI, .withoutMounting]) else {
                 missing.append(file)
@@ -62,15 +84,16 @@ final class TrackLibrary {
                     Self.logger.error("Not copying a file that has changed since it was added")
                     continue
                 }
-                try keepCopy(data, hash: file.contentHash)
-                save()
+                // Or while the file was being read.
+                if keepsCopies {
+                    try keepCopy(data, hash: file.contentHash)
+                }
             } catch {
                 Self.logger.error("Couldn't copy a file: \(error)")
             }
         }
         // Some may have been added again while the others were being read.
-        let uncopied = Set(try filesWithoutCopies().map(\.contentHash))
-        return missing.filter { uncopied.contains($0.contentHash) }
+        return missing.filter { !copiedHashes.contains($0.contentHash) }
     }
 
     /// The module itself: the library's copy or, if there isn't one, the original.
@@ -81,9 +104,8 @@ final class TrackLibrary {
         }
         let data = try ModuleFileContents.data(at: try url(for: file))
         // An original that has been changed still plays, but it isn't this song.
-        if ModuleFileContents.hash(data) == hash {
+        if keepsCopies, ModuleFileContents.hash(data) == hash {
             try keepCopy(data, hash: hash)
-            save()
         }
         return data
     }
@@ -167,7 +189,6 @@ private extension TrackLibrary {
 
     func record(_ contents: ModuleFileContents) throws -> TrackerFile {
         let hash = contents.contentHash
-        try keepCopy(contents.data, hash: hash)
         if let local = try local(for: hash) {
             local.bookmarkData = contents.bookmark
         } else {
@@ -185,20 +206,23 @@ private extension TrackLibrary {
         return file
     }
 
-    func filesWithoutCopies() throws -> [TrackerFile] {
+    func fetchCopiedHashes() throws -> Set<String> {
         var copies = FetchDescriptor<TrackerFileData>()
         copies.propertiesToFetch = [\.contentHash]
-        let copied = Set(try context.fetch(copies).map(\.contentHash))
-        return try context.fetch(FetchDescriptor<TrackerFile>()).filter { !copied.contains($0.contentHash) }
+        return Set(try context.fetch(copies).map(\.contentHash))
     }
 
+    /// Stores and saves `data`, unless there's already a copy.
     func keepCopy(_ data: Data, hash: String) throws {
-        guard let existing = try copy(for: hash) else {
+        if let existing = try copy(for: hash) {
+            if existing.data == nil {
+                existing.data = data
+            }
+        } else {
             context.insert(TrackerFileData(contentHash: hash, data: data))
-            return
         }
-        if existing.data == nil {
-            existing.data = data
+        if save() {
+            copiedHashes.insert(hash)
         }
     }
 
@@ -214,11 +238,14 @@ private extension TrackLibrary {
         return try context.fetch(descriptor).first
     }
 
-    func save() {
+    @discardableResult
+    func save() -> Bool {
         do {
             try context.save()
+            return true
         } catch {
             Self.logger.error("Couldn't save the library: \(error)")
+            return false
         }
     }
 }

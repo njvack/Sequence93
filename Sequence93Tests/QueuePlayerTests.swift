@@ -165,11 +165,28 @@ struct QueuePlayerTests {
         #expect(player.missingFiles == [files[1].contentHash])
         #expect(try copies().map(\.contentHash) == [files[0].contentHash])
         #expect(try copies().first?.data == Fixtures.mod(title: "one"))
+        #expect(files.map(player.hasCopy(of:)) == [true, false])
 
         await player.open([try writeModule("gone")])
         #expect(player.missingFiles.isEmpty)
         #expect(try copies().count == 2)
         #expect(titles == ["one", "gone", "gone"])
+    }
+
+    @Test func copyingCanBeTurnedOffWithoutLosingCopies() async throws {
+        await player.open([try writeModule("one")])
+        player.isCopyingSongs = false
+        await player.open([try writeModule("two")])
+        await player.copyOriginals()
+        player.playNext()
+
+        #expect(player.songTitle == "two")
+        #expect(player.playlists.queue.files.map(player.hasCopy(of:)) == [true, false])
+        #expect(try copies().count == 1)
+
+        let relaunched = try QueuePlayer(container: container, defaults: defaults)
+        #expect(!relaunched.isCopyingSongs)
+        #expect(relaunched.playlists.queue.files.map(relaunched.hasCopy(of:)) == [true, false])
     }
 
     @Test func aFileThatHasChangedIsNotCopiedAsTheOldSong() async throws {
