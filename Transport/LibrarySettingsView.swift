@@ -11,39 +11,54 @@ struct LibrarySettingsView: View {
     @State private var keptCount = 0
 
     var body: some View {
-        @Bindable var player = player
         Form {
-            LabeledContent("Songs folder:") {
-                VStack(alignment: .leading) {
-                    folderName
-                    HStack {
-                        Button("Choose…", action: choose)
-                        if hasFolder {
-                            Button("Stop Using", action: player.library.forgetFolder)
-                        }
-                    }
-                }
-            }
-            explanation("Songs in this folder play even if you move or delete the files they came from. Choose one in iCloud Drive, or anywhere else that syncs, to have it on your other devices.")
-            Toggle("Copy songs into the folder", isOn: $player.isCopyingSongs)
-                .disabled(!hasFolder)
-            explanation("\(Image(systemName: SongRow.inFolderSymbol)) marks songs that are in the folder.")
+            folderRows
+            copyingRows
             if let folder = player.library.folder {
-                LabeledContent("Space used:") {
-                    Text("\(folder.size, format: .byteCount(style: .file)) for ^[\(folder.songCount) song](inflect: true)")
-                }
-                if !folder.unidentified.isEmpty {
-                    explanation("^[\(folder.unidentified.count) more file](inflect: true) not downloaded to this Mac.")
-                }
-                if !player.isCopyingSongs {
-                    clearButton(for: folder)
-                }
+                spaceRows(for: folder)
             }
         }
         .padding(20)
         .frame(width: 460)
         .task { await player.refreshFolder() }
         .onChange(of: player.isCopyingSongs) { keptCount = 0 }
+    }
+
+    @ViewBuilder
+    private var folderRows: some View {
+        LabeledContent("Songs folder:") {
+            VStack(alignment: .leading) {
+                folderName
+                HStack {
+                    Button("Choose…") { choose() }
+                    if hasFolder {
+                        Button("Stop Using") { player.library.forgetFolder() }
+                    }
+                }
+            }
+        }
+        explanation("Songs in this folder play even if you move or delete the files they came from. Choose one in iCloud Drive, or anywhere else that syncs, to have it on your other devices.")
+    }
+
+    @ViewBuilder
+    private var copyingRows: some View {
+        @Bindable var player = player
+        Toggle("Copy songs into the folder", isOn: $player.isCopyingSongs)
+            .disabled(!hasFolder)
+        explanation("\(Image(systemName: SongRow.inFolderSymbol)) marks songs that are in the folder.")
+    }
+
+    @ViewBuilder
+    private func spaceRows(for folder: SongFolder) -> some View {
+        LabeledContent("Space used:") {
+            Text("\(folder.size.formatted(.byteCount(style: .file))) for ^[\(folder.songCount) song](inflect: true)")
+        }
+        if !folder.unidentified.isEmpty {
+            explanation("^[\(folder.unidentified.count) more file](inflect: true) not downloaded to this Mac.")
+        }
+        if !player.isCopyingSongs {
+            clearButton(for: folder)
+        }
     }
 
     private var hasFolder: Bool { player.library.folder != nil || player.library.isFolderMissing }
@@ -66,7 +81,7 @@ struct LibrarySettingsView: View {
         Button("Clear Saved Songs…") { isConfirmingClear = true }
             .disabled(isClearing || folder.copies.isEmpty)
             .confirmationDialog("Clear saved songs?", isPresented: $isConfirmingClear) {
-                Button("Move to Trash", role: .destructive, action: clear)
+                Button("Move to Trash", role: .destructive) { clear() }
             } message: {
                 Text("This empties the folder’s Songs folder, except for songs with no other file on this Mac. If the folder syncs, they’ll go from your other devices too.")
             }
