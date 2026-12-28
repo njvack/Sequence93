@@ -38,6 +38,7 @@ enum SemanticColors {
     static let cellSample:   Color = Palette.chartreuse  // #dcf41f
     static let cellEffect:   Color = Palette.purple     // #9386c7
     static let cellEmpty:    Color = Palette.steel      // #666166 — dimmed empty cells
+    static let patternShade: Color = Palette.white.opacity(0.04) // behind every other pattern in the tracker grid
 
     // MARK: — Channel Colors
     // 8-entry set cycling through the cool palette; use channel(_:) for indexed access.
