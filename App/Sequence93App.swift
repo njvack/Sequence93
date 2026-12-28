@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct Sequence93App: App {
     static let mainWindowID = "main"
+    static let playerStateWindowID = "playerState"
 
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
@@ -21,6 +22,12 @@ struct Sequence93App: App {
             ToolbarCommands()
             PatternViewCommands()
         }
+        Window("Player State", id: Self.playerStateWindowID) {
+            PlayerStateView(session: appDelegate.player.session)
+        }
+        .defaultSize(width: 1000, height: 420)
+        .defaultLaunchBehavior(.suppressed)
+        .keyboardShortcut("i", modifiers: [.command, .option])
         Settings {
             DefaultLoopSettingsView(player: appDelegate.player)
         }

@@ -128,6 +128,11 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 - **Right inspector**: sample list (`.inspector()` modifier). Contextual to the loaded file; active samples highlighted during playback. Each sample has a small spectrogram; see "Sample strips". When the pane is wider than 240 points, samples are in two columns, numbered down the first and then the second; narrower, they're in one.
 - **Bottom strip**: visualization.
 
+**Player State window** (Window menu, ⌥⌘I): a second window with the player's internals, updated 30 times a second: the sequencer's position, and one row per voice with libopenmpt's mixer state and sound chip registers. Samples are mixed in software, so there's no chip to read; registers are worked out from the voice state and labeled as derived.
+- Amiga formats with up to four channels show Paula's registers. Sample addresses are made up, with samples laid end to end from 0.
+- Everything else shows the Gravis Ultrasound's, because it was the DOS card with registers per sample voice. A Sound Blaster only got the finished mix.
+- AdLib instruments in S3Ms play on an emulated OPL3 chip, so those registers are real (OpenMPTKit's `07-opl-registers.patch`).
+
 **Channel headers** show the sample the channel last played, its effect as readable text rather than hex (e.g. "slide ↑ 3" rather than `103`), a scope and a level meter. An effect stays, dimmed, until the channel's next note. This strip is the most visually lively part of the player.
 
 **Channel count**: MOD is 4 channels (8-channel MODs are vanishingly rare). S3M/XM/IT can have 32–64 channels, which the vertical grid can't show legibly. For those there's a second layout, the **timeline**: time runs left to right like Logic or GarageBand, one lane per channel, music scrolling past a fixed playhead, so every channel stays on screen without navigating. See "Timeline layout" below and `docs/notes/multichannel-display.md`.

@@ -17,6 +17,11 @@ enum Typography {
     // Used for: tracker cell notation (C-3 01 1F3), hex values, position HUD
     static let cell: Font = Font.custom("SF Mono", size: 12).weight(.medium)
 
+    // MARK: — Player state tables
+    // 11pt · regular · system monospaced. Columns are lined up with spaces,
+    // so this can't be a font that might be missing.
+    static let stateTable: Font = .system(size: 11, design: .monospaced)
+
     // MARK: — Body / list item
     // 13pt · regular
     static let body: Font = .system(size: 13, weight: .regular)
