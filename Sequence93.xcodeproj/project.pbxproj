@@ -17,6 +17,8 @@
 		4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030852F98194800ACD248 /* TrackerFile.swift */; };
 		4C6030882F98194900ACD248 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030872F98194900ACD248 /* Playlist.swift */; };
 		4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */; };
+		4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1062FE0000100ACD248 /* SongFolder.swift */; };
+		4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60B1072FE0000100ACD248 /* FolderScan.swift */; };
 		4C60308C2F98194E00ACD248 /* AppSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308B2F98194E00ACD248 /* AppSchema.swift */; };
 		4C60308E2F9C6BF000ACD248 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308D2F9C6BF000ACD248 /* Palette.swift */; };
 		4C6030922F9D968C00ACD248 /* GlassMaterials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C60308F2F9D968C00ACD248 /* GlassMaterials.swift */; };
@@ -79,6 +81,8 @@
 		4C6030852F98194800ACD248 /* TrackerFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFile.swift; sourceTree = "<group>"; };
 		4C6030872F98194900ACD248 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playlist.swift; sourceTree = "<group>"; };
 		4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerFileLocal.swift; sourceTree = "<group>"; };
+		4C60B1062FE0000100ACD248 /* SongFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongFolder.swift; sourceTree = "<group>"; };
+		4C60B1072FE0000100ACD248 /* FolderScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderScan.swift; sourceTree = "<group>"; };
 		4C60308B2F98194E00ACD248 /* AppSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSchema.swift; sourceTree = "<group>"; };
 		4C60308D2F9C6BF000ACD248 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		4C60308F2F9D968C00ACD248 /* GlassMaterials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassMaterials.swift; sourceTree = "<group>"; };
@@ -263,6 +267,8 @@
 				4C60308B2F98194E00ACD248 /* AppSchema.swift */,
 				4C6030852F98194800ACD248 /* TrackerFile.swift */,
 				4C6030892F98194B00ACD248 /* TrackerFileLocal.swift */,
+				4C60B1062FE0000100ACD248 /* SongFolder.swift */,
+				4C60B1072FE0000100ACD248 /* FolderScan.swift */,
 				4C6030872F98194900ACD248 /* Playlist.swift */,
 			);
 			path = Persistence;
@@ -448,6 +454,8 @@
 				4C60B2012FE0000100ACD248 /* AppError.swift in Sources */,
 				4C60B2002FE0000100ACD248 /* AppDelegate.swift in Sources */,
 				4C60308A2F98194B00ACD248 /* TrackerFileLocal.swift in Sources */,
+				4C60B2062FE0000100ACD248 /* SongFolder.swift in Sources */,
+				4C60B2072FE0000100ACD248 /* FolderScan.swift in Sources */,
 				4C6030862F98194800ACD248 /* TrackerFile.swift in Sources */,
 				4C60308E2F9C6BF000ACD248 /* Palette.swift in Sources */,
 				4C6030922F9D968C00ACD248 /* GlassMaterials.swift in Sources */,

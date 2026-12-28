@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Settings window: how songs play unless they have their own settings.
+/// The Settings window: how songs play unless they have their own settings,
+/// and where the library keeps them.
 struct SettingsView: View {
     let player: QueuePlayer
 
@@ -14,6 +15,9 @@ struct SettingsView: View {
             Tab("Sound", systemImage: "slider.horizontal.3", value: SettingsTab.sound) {
                 DefaultSoundSettingsView(player: player)
             }
+            Tab("Library", systemImage: "music.note.list", value: SettingsTab.library) {
+                LibrarySettingsView(player: player)
+            }
         }
     }
 }
@@ -21,6 +25,7 @@ struct SettingsView: View {
 enum SettingsTab: String {
     case looping
     case sound
+    case library
 
     static let key = "settingsTab"
 }

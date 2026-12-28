@@ -24,7 +24,7 @@ libopenmpt is wrapped by **OpenMPTKit** (github.com/njvack/OpenMPTKit), a separa
 - **iOS / iPadOS**: App Store (no practical alternative for end-user distribution).
 - **Business model**: Mac app free; iOS/iPadOS apps paid via subscription (if this ever becomes a real thing).
 
-**Sync**: CloudKit. Works from non-MAS Mac apps (just requires the iCloud entitlement) and is the simplest path to cross-device playlist and settings sync. Ensembles is a fallback if CloudKit becomes a problem.
+**Sync**: a folder the user picks, in iCloud Drive or anything else that syncs files. Songs, playlists and settings are ordinary files in it, in documented formats: see `docs/library-folder.md`. We chose it over CloudKit because it needs no paid developer account, the user can see, back up and fix everything in Finder or Files, and it doesn't tie the library to Apple's platforms. The database never goes in the folder. Songs are done; playlists and settings are next.
 
 ## MVP Scope
 
@@ -42,7 +42,7 @@ The MVP is a macOS-only, MOD-only player that feels like a real app rather than 
 ### Out (roadmap order)
 
 1. More / richer visualizations
-1. CloudKit sync
+1. Playlists and settings in the songs folder
 1. iOS / iPadOS
 1. CarPlay
 1. tvOS
@@ -78,7 +78,7 @@ The audio render block runs on a real-time CoreAudio thread. The rule: never blo
 Core model types:
 
 - **`TrackerFile`** — a reference to a file on disk. Fields:
-  - `contentHash: String` — SHA-256 of file contents. The stable, universal identity: same file on two devices has the same hash. Used as the CloudKit record key and foreign key for per-file settings.
+  - `contentHash: String` — SHA-256 of file contents. The stable, universal identity: same file on two devices has the same hash. Used to find the file in the songs folder and as the foreign key for per-file settings.
   - `bookmark: Data` — security-scoped bookmark for sandbox-compatible file reopening. Device-local; each device stores its own.
   - `displayName: String` — for UI; derived from the file's internal name or filename.
   - `lastPlayedState` — last order/row, volume, etc.
@@ -86,16 +86,20 @@ Core model types:
 - **`PlaylistDraft`** — a named playlist's unsaved changes: its songs' content hashes, in order. It's in the local store, so when syncing arrives only saved changes will sync.
 - **`FileSettings`** *(phase 2)* — per-file compatibility and mixer settings, related to `TrackerFile` by hash.
 
-File identity resolution: bookmark is the primary handle for reopening (it follows the file if it moves); hash detects if the file has been replaced with different content. Path is display-only.
+File identity resolution: a song plays from the songs folder if it's there, found by hash. Otherwise the bookmark to the file that was added is used (it follows the file if it moves). Path is display-only.
 
-**Schema versioning**: Use `VersionedSchema` and `SchemaMigrationPlan` from day one, even before the first migration is needed. Data outlives code — unversioned schemas become a liability the moment real user data exists. Lightweight migrations (adding optional properties) are handled automatically; structural changes need explicit migration stages with `willMigrate`/`didMigrate`. See: https://azamsharp.com/2026/02/14/if-you-are-not-versioning-your-swiftdata-schema.html
+- With a folder chosen, songs in the lists are copied into it unless that's turned off in the Settings window's Library tab. Turning it off leaves the copies there are.
+- A small folder icon in the song lists marks songs that are in the folder.
+- The Library tab shows how much space the folder's songs take. When copying is off, Clear Saved Songs moves the app's copies to the Trash, except where no other file with the same contents can be found.
+- Copies stay when a song is removed from every list. That's on purpose.
 
-**Two-store split**: Use separate `ModelConfiguration` instances for synced data (metadata, settings, playlists — goes to CloudKit) and local-only data (bookmarks, device-specific state — never synced). This split is painful to retrofit; establish it from day one even before CloudKit is wired up.
+**Schema versioning**: none until 1.0 is tagged, which is when we expect the database to be stable. Until then models change freely. From 1.0 on, use `VersionedSchema` and `SchemaMigrationPlan`.
 
-**Sync-ready model constraints**:
-- All synced model properties must be optional or have defaults (CloudKit records can arrive partially)
-- Playlist ordering requires an explicit `position: Int` on a join model — SwiftData's CloudKit sync does not preserve array ordering
-- Leave a clear attachment point on `TrackerFile` for the file data as a future `CKAsset` (files are small enough to sync; standard compression works well and is fast for MOD files)
+If the library can't be opened, the app moves it to a folder beside it, starts an empty one and says where the old one is.
+
+**Two-store split**: Use separate `ModelConfiguration` instances for synced data (metadata, settings, playlists) and local-only data (bookmarks, device-specific state — never synced). It was made for CloudKit, which we no longer plan to use; it's harmless.
+
+Playlist ordering requires an explicit `position: Int` on a join model, because SwiftData doesn't preserve the order of relationships.
 
 ## Design Language
 
@@ -206,7 +210,7 @@ Sample position, loop points and increment per voice are already available in `P
 - Save As makes the new playlist from what's on screen and leaves the original, with any unsaved changes, alone. On the queue it's how to turn the queue into a playlist.
 - Making, renaming and deleting a playlist happen at once, not on Save. Deleting asks first, because it can't be undone. The song that's playing carries on, and playback stops after it.
 - Undoing an edit shows the list it was made in.
-- Exported files have full paths, so they work on this Mac only. There's no import yet: the sandbox doesn't let the app open files just because a playlist names them.
+- Exported files have full paths, to the songs folder if a song is in it, so they work on this Mac only. There's no import yet: the sandbox doesn't let the app open files just because a playlist names them.
 
 **Playback order**: ordered or shuffled. Repeat-the-list toggle. After playing all tracks, stop unless repeat is on.
 
@@ -216,9 +220,9 @@ Sample position, loop points and increment per voice are already available in `P
 
 **Undo**: persistent across app restarts. Undo history is part of the playlist document and syncs with it on explicit save/sync — not continuously in the background. Each device accumulates its own undo history locally until it syncs.
 
-**Sync conflicts**: when two devices have both made changes since the last sync, surface the conflict to the user rather than silently merging or clobbering. Conflicts should be rare (one person, multiple devices, typically editing from one at a time). Details TBD when sync is implemented.
+**Sync conflicts**: when two devices have both changed a playlist, their additions and removals are merged. If both reordered it, one order wins and the user is told. Conflicts should be rare (one person, multiple devices, typically editing from one at a time). See `docs/library-folder.md`.
 
-**Media sync**: syncing a playlist syncs all its associated media files. Files are deduplicated in CloudKit by content hash — if multiple playlists reference the same file, or multiple devices already have it, it's stored once.
+**Media sync**: songs sync because they're files in the songs folder. A song that's there already isn't copied in again, wherever it is in the folder.
 
 ### File Settings
 
@@ -231,7 +235,7 @@ Settings are per-file and persist across loads, syncing with the file's metadata
 - Interpolation: Sinc windowed (default) / Cubic / Linear / Nearest. Biggest impact on sound character. (`INTERPOLATIONFILTER_LENGTH`)
 - Paula / Amiga filter emulation: off by default. When on, MOD files use a Paula chip filter model — genuinely changes the sound. (`render.resampler.emulate_amiga`, `emulate_amiga_type`: `a500` / `a1200` / `unfiltered` / `auto`)
 - Stereo separation: MOD hard-pans channels LRRL, which is tiring on headphones. A slider from mono (0%) to as written (100%) blends toward the center. The default is 75%. It's edited in the Settings window's Sound tab and applies to every song without its own setting (toolbar Song Settings popover, Playback > Song Settings…), stored on `TrackerFile`. (`STEREOSEPARATION_PERCENT`; libopenmpt also goes up to 200, extra wide, which we don't offer)
-- Volume: songs are brought to about the same loudness (-18 LUFS, as in ReplayGain 2), which can be turned off in the Settings window's Sound tab. Each file is measured once, in the background after it joins the queue, by playing its main song through silently. Boosts stop at 12 dB or where the song would clip. The Song Settings popover adds up to 12 dB either way to one song, on top of that. Both are stored on `TrackerFile`. (`MASTERGAIN_MILLIBEL`)
+- Volume: songs are brought to about the same loudness (-18 LUFS, as in ReplayGain 2), which can be turned off in the Settings window's Sound tab. Each file is measured once, in the background after it joins the queue or a list that's playing, by playing its main song through silently. Boosts stop at 12 dB or where the song would clip. The Song Settings popover adds up to 12 dB either way to one song, on top of that. Both are stored on `TrackerFile`. (`MASTERGAIN_MILLIBEL`)
 - Volume ramping: controls anti-click smoothing. (`VOLUMERAMPING_STRENGTH`, -1=default)
 - Tempo / pitch factor: independent adjustment. (`play.tempo_factor`, `play.pitch_factor`)
 

@@ -2,6 +2,8 @@ import SwiftData
 
 @Model
 final class TrackerFile {
+    #Index<TrackerFile>([\.contentHash])
+
     var contentHash: String = ""
     var displayName: String = ""
     var moduleTitle: String?

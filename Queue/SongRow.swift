@@ -1,9 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// One song in a list: whether it's playing or has been played, its title
-/// and its file name.
+/// One song in a list: whether it's playing or has been played, its title and
+/// its file name, and whether it's in the songs folder.
 struct SongRow: View {
+    static let inFolderSymbol = "folder"
+
     let player: QueuePlayer
     let entry: SongEntry
 
@@ -22,17 +24,32 @@ struct SongRow: View {
                         .lineLimit(1)
                 }
             }
+            if isInFolder {
+                Spacer(minLength: 0)
+                Image(systemName: Self.inFolderSymbol)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .help("In your songs folder")
+            }
         }
         .foregroundStyle(isMissing ? .tertiary : .primary)
         .help(isMissing ? Text("This file can’t be found.") : Text(fileName))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(status)
+        .accessibilityCustomContent("Songs folder", isInFolder ? Text("Yes") : Text("No"))
     }
 
     private var fileName: String { entry.trackerFile?.displayName ?? "" }
     private var title: String { entry.trackerFile?.moduleTitle ?? fileName }
     private var isCurrent: Bool { player.order.currentID == entry.id }
+
+    private var isInFolder: Bool {
+        guard let file = entry.trackerFile else {
+            return false
+        }
+        return player.library.folder?.hasSong(file.contentHash) == true
+    }
 
     private var isMissing: Bool {
         guard let file = entry.trackerFile else {

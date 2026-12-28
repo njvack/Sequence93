@@ -1,0 +1,57 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import Sequence93
+
+@MainActor
+struct AppSchemaTests {
+    /// The app has to start even if it can't read the library, and must keep
+    /// what was there.
+    @Test func anUnreadableLibraryIsPutAside() throws {
+        let folder = try Fixtures.folder()
+        let syncedURL = folder.appending(path: "synced.store")
+        let notALibrary = Data(repeating: 0x41, count: 10_000)
+        try notALibrary.write(to: syncedURL)
+
+        let (container, unreadable) = try open(in: folder)
+
+        #expect(try PlaylistStore(context: container.mainContext, defaults: Fixtures.defaults()).queue.entries.isEmpty)
+        let moved = try #require(unreadable).appending(path: "synced.store")
+        #expect(try Data(contentsOf: moved) == notALibrary)
+    }
+
+    @Test func aLibraryIsKeptBetweenLaunches() throws {
+        let folder = try Fixtures.folder()
+        do {
+            let (container, unreadable) = try open(in: folder)
+            #expect(unreadable == nil)
+            let playlists = try PlaylistStore(context: container.mainContext, defaults: Fixtures.defaults())
+            let file = TrackerFile(contentHash: "a", displayName: "a.mod")
+            container.mainContext.insert(file)
+            try playlists.create(named: "Mine", files: [file])
+        }
+
+        let (container, unreadable) = try open(in: folder)
+
+        #expect(unreadable == nil)
+        let playlists = try PlaylistStore(context: container.mainContext, defaults: Fixtures.defaults())
+        #expect(playlists.playlists.first?.files.map(\.displayName) == ["a.mod"])
+    }
+
+    private func open(in folder: URL) throws -> (container: ModelContainer, unreadable: URL?) {
+        try ModelContainer.appContainerOrNew(
+            synced: ModelConfiguration(
+                "synced",
+                schema: Schema([TrackerFile.self, Playlist.self, PlaylistEntry.self]),
+                url: folder.appending(path: "synced.store"),
+                cloudKitDatabase: .none
+            ),
+            local: ModelConfiguration(
+                "local",
+                schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
+                url: folder.appending(path: "local.store"),
+                cloudKitDatabase: .none
+            )
+        )
+    }
+}

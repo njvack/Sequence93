@@ -12,6 +12,8 @@ final class QueuePlayer {
     let session: PlayerSession
     let playlists: PlaylistStore
     let order: PlayOrder
+    /// Finds songs' files. Import through this class instead.
+    let library: TrackLibrary
     /// The questions the playlist commands ask.
     let playlistPrompts = PlaylistPrompts()
 
@@ -64,21 +66,27 @@ final class QueuePlayer {
     /// Files that couldn't be measured, so they aren't tried over and over.
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
+    @ObservationIgnored private var isRefreshingFolder = false
+    @ObservationIgnored private var needsFolderRefresh = false
+
     /// False in tests, which shouldn't touch the user's recent files.
     @ObservationIgnored private var isActivated = false
     /// Held because a `ModelContext` doesn't keep its container alive.
     @ObservationIgnored private let container: ModelContainer
-    @ObservationIgnored private let library: TrackLibrary
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let nowPlaying = NowPlayingCenter()
 
-    init(container: ModelContainer, defaults: UserDefaults = .standard) throws {
+    init(
+        container: ModelContainer,
+        defaults: UserDefaults = .standard,
+        folderIndexURL: URL = .applicationSupportDirectory.appending(path: "folder-index.json")
+    ) throws {
         self.container = container
         let context = container.mainContext
         session = PlayerSession(defaults: defaults)
         playlists = try PlaylistStore(context: context, defaults: defaults)
         order = PlayOrder(playlists: playlists, defaults: defaults)
-        library = TrackLibrary(context: context)
+        library = TrackLibrary(context: context, defaults: defaults, folderIndexURL: folderIndexURL)
         self.defaults = defaults
         defaultLoopSettings = defaults.data(forKey: Self.defaultLoopSettingsKey)
             .flatMap { try? JSONDecoder().decode(LoopSettings.self, from: $0) } ?? LoopSettings()
@@ -98,7 +106,9 @@ final class QueuePlayer {
         nowPlaying.start { [weak self] command in
             self?.perform(command)
         }
+        library.openFolder()
         resumeLastSong()
+        Task { await refreshFolder() }
     }
 
     var songTitle: String? {
@@ -168,6 +178,66 @@ final class QueuePlayer {
             NSWorkspace.shared.activateFileViewerSelecting([try library.url(for: file)])
         } catch {
             report(error, for: file)
+        }
+    }
+
+    // MARK: - The songs folder
+
+    /// Whether songs are copied into the folder.
+    var isCopyingSongs: Bool {
+        get { library.keepsCopies }
+        set {
+            library.keepsCopies = newValue
+            if newValue {
+                Task { await refreshFolder() }
+            }
+        }
+    }
+
+    func useFolder(_ url: URL) async {
+        do {
+            try library.setFolder(url)
+        } catch {
+            self.error = .folderNotUsable(url: url, underlying: error)
+            return
+        }
+        await refreshFolder()
+    }
+
+    /// Catches up with changes made to the folder in Finder or on other
+    /// devices, then copies in songs from the lists that aren't there yet.
+    func refreshFolder() async {
+        needsFolderRefresh = true
+        guard !isRefreshingFolder else {
+            return
+        }
+        isRefreshingFolder = true
+        while needsFolderRefresh {
+            needsFolderRefresh = false
+            library.openFolder()
+            await library.scanFolder()
+            guard let folder = library.folder else {
+                continue
+            }
+            missingFiles = missingFiles.filter { !folder.hasSong($0) }
+            if library.keepsCopies {
+                let missing = await library.copyToFolder(playlists.all.flatMap(\.files))
+                missingFiles.formUnion(missing.map(\.contentHash))
+            }
+        }
+        isRefreshingFolder = false
+    }
+
+    /// Moves the copies the app has made to the Trash. Returns how many had to
+    /// be kept, or nil if it didn't finish.
+    func clearCopies() async -> Int? {
+        do {
+            return try await library.clearCopies()
+        } catch {
+            if let folder = library.folder {
+                self.error = .folderNotUsable(url: folder.root, underlying: error)
+            }
+            return nil
         }
     }
 
@@ -447,11 +517,13 @@ private extension QueuePlayer {
             return .missingFile(name: "")
         }
         do {
-            try session.load(try library.url(for: file))
+            try session.load(try library.data(for: file, downloads: true))
         } catch {
             return failure(error, for: file)
         }
         missingFiles.remove(file.contentHash)
+        // It may only have been waiting for its download.
+        unmeasurableFiles.remove(file.contentHash)
         currentFile = file
         order.setCurrent(entry, in: list, isGoingBack: isGoingBack)
         applyLooping()
@@ -517,8 +589,9 @@ private extension QueuePlayer {
         session.gain = leveling + Double(songVolumeOffset)
     }
 
-    /// Measures every song that hasn't been: the loaded one first, then the rest
-    /// of the list that's playing, then the other lists.
+    /// Measures songs that haven't been: the loaded one first, then the rest of
+    /// the list that's playing, then the queue. Not the other playlists, because
+    /// measuring means playing the whole song and there can be thousands.
     /// Doing them ahead of time means a song doesn't change volume after it
     /// starts. Each file is only ever measured once.
     func measureLoudness() {
@@ -528,7 +601,7 @@ private extension QueuePlayer {
         loudnessTask = Task(priority: .utility) {
             while isLevelingVolume, let file = nextUnmeasuredFile {
                 do {
-                    let loudness = try await Loudness.measure(try library.url(for: file))
+                    let loudness = try await Loudness.measure(try library.data(for: file, downloads: false))
                     library.setLoudness(loudness, in: file)
                     if file === currentFile {
                         applyGain()
@@ -549,7 +622,7 @@ private extension QueuePlayer {
         if let currentFile, isUnmeasured(currentFile) {
             return currentFile
         }
-        return ([order.list] + playlists.all).lazy
+        return [order.list, playlists.queue].lazy
             .flatMap(\.entries)
             .compactMap(\.trackerFile)
             .first(where: isUnmeasured)

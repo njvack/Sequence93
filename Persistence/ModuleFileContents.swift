@@ -7,6 +7,7 @@ nonisolated struct ModuleFileContents: Sendable {
     let contentHash: String
     let fileName: String
     let title: String?
+    let data: Data
     let bookmark: Data
 
     /// Reads and parses the file. Throws if libopenmpt can't load it. Off the
@@ -25,8 +26,27 @@ nonisolated struct ModuleFileContents: Sendable {
             contentHash: hash(data),
             fileName: url.lastPathComponent,
             title: title.isEmpty ? nil : title,
+            data: data,
             bookmark: try bookmark(for: url)
         )
+    }
+
+    /// The file at `url`, if it's still the one with `hash`. Nil if something
+    /// else has been saved there.
+    @concurrent
+    static func data(at url: URL, matching hash: String) async throws -> Data? {
+        let data = try data(at: url)
+        return self.hash(data) == hash ? data : nil
+    }
+
+    static func data(at url: URL) throws -> Data {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if isScoped {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        return try Data(contentsOf: url)
     }
 
     /// Lower-case hex SHA-256.
