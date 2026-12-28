@@ -29,7 +29,7 @@ struct ContentView: View {
         }
         .inspector(isPresented: $isInspectorPresented) {
             SongInspector(session: player.session)
-                .inspectorColumnWidth(min: 180, ideal: 240, max: 400)
+                .inspectorColumnWidth(min: 220, ideal: 300, max: 560)
                 .toolbar {
                     Spacer()
                     Button("Inspector", systemImage: "sidebar.trailing") {

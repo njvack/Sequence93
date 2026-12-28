@@ -66,7 +66,8 @@ private struct NameList: View {
     }
 }
 
-/// Names, with a picture under each sample that has a waveform.
+/// Names, with a picture under each sample that has a waveform. In two
+/// columns, numbered down the first and then the second.
 private struct SampleList: View {
     let names: [String]
     /// By 1-based sample number.
@@ -74,17 +75,31 @@ private struct SampleList: View {
     let session: PlayerSession
 
     var body: some View {
-        ForEach(Array(names.enumerated()), id: \.offset) { index, name in
-            let number = index + 1
-            let isActive = session.activeSamples.contains(number)
-            VStack(alignment: .leading, spacing: 3) {
-                NameRow(number: number, name: name, isActive: isActive)
+        // Side by side in one list row, so the list still builds only the
+        // rows on screen.
+        let rowCount = (names.count + 1) / 2
+        ForEach(0..<rowCount, id: \.self) { row in
+            HStack(alignment: .top, spacing: 12) {
+                cell(at: row)
+                cell(at: row + rowCount)
+            }
+        }
+    }
+
+    /// Past the last sample, an empty space that keeps the columns even.
+    private func cell(at index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if names.indices.contains(index) {
+                let number = index + 1
+                let isActive = session.activeSamples.contains(number)
+                NameRow(number: number, name: names[index], isActive: isActive)
                 if let picture = pictures[number] {
                     SampleStrip(sample: number, picture: picture, isActive: isActive, session: session)
                         .frame(height: SampleStrip.height)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
