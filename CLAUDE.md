@@ -5,25 +5,28 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 ## Project Layout
 
 ```
-Sequence93.xcodeproj/     Xcode project (repo root is the project root)
-App/                      App entry point, AppDelegate (Finder opens, Dock menu), ContentView, file commands, errors
-Audio/                    AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state), loudness measurement
-Queue/                    PlaylistStore (the queue and named playlists), SongList (one list and its edits), PlayOrder (what plays next), QueuePlayer (every control goes through here), sidebar
-Transport/                Toolbar, scrubber, loop and sound settings, Settings window, subsong picker, Playback and Playlist menus, media keys, order navigation
-Inspector/                Song inspector (samples, instruments, message)
-PlayerState/              Player State window (voices, and Paula, Ultrasound or AdLib registers)
-PatternView/              Pattern grid and channel headers (NSView + CADisplayLink)
-Persistence/              SwiftData models, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks), PlaylistSync and SettingsSync (playlists and song settings as files in it)
-Design/                   Palette, colors, typography, glass materials
-Sequence93/               Asset catalog
-Sequence93Tests/          Swift Testing unit tests
+Sequence93.xcodeproj/     Xcode project (repo root is the project root), with a Mac and an iOS app target
+Shared/                   Compiled into both apps
+  App/                    Which files the app opens, errors
+  Audio/                  AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state), loudness measurement
+  Queue/                  PlaylistStore (the queue and named playlists), SongList (one list and its edits), PlayOrder (what plays next), QueuePlayer (every control goes through here)
+  Transport/              Scrubber, loop and sound settings, subsong picker, media keys, order navigation
+  Inspector/              Song inspector (samples, instruments, message)
+  PlayerState/            Player State view (voices, and Paula, Ultrasound or AdLib registers)
+  PatternView/            Pattern grid, timeline and channel headers, drawn with Core Graphics (CanvasDrawing)
+  Persistence/            SwiftData models, two-store config, TrackLibrary (import, bookmarks, last position), SongFolder (copies of songs in a folder the user picks), PlaylistSync and SettingsSync (playlists and song settings as files in it)
+  Design/                 Palette, colors, typography, glass materials
+  Assets.xcassets
+Mac/                      The Mac app: windows, menus, toolbar, sidebar, Settings window, panels, AppDelegate (Finder opens, Dock menu)
+iOS/                      The iPhone and iPad app: screens, mini player, AudioSession (background audio, interruptions)
+Tests/                    Swift Testing unit tests: Shared/ runs for both apps, Mac/ for the Mac app
 Sequence93UITests/        Not used yet
 design_files/             Design-system exploration (CSS, previews, UI kits)
 DESIGN.md                 Product and architecture design document
 docs/notes/               Design notes on open problems
 ```
 
-Every source folder above, `Sequence93/` and the test folders are Xcode synchronized folders: new files there join the target without editing the project file. If you do have to edit `project.pbxproj` by hand, keep it in Xcode's order, or Xcode will rewrite it the next time it's opened: sections alphabetical, and the objects in each section sorted by their ID. Leave the order inside lists such as `children` alone.
+`Shared/`, `Mac/`, `iOS/` and the test folders are Xcode synchronized folders: new files there join their targets without editing the project file. `Mac/` and `iOS/` have the same feature folders as `Shared/`. A type both apps need in different forms, such as `CanvasView` or `BookmarkOptions`, has a version with the same name in each, so shared code needs no `#if` beyond imports. If you do have to edit `project.pbxproj` by hand, keep it in Xcode's order, or Xcode will rewrite it the next time it's opened: sections alphabetical, and the objects in each section sorted by their ID. Leave the order inside lists such as `children` alone.
 
 The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
 
@@ -37,7 +40,7 @@ The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTK
 
 ## MVP Scope
 
-macOS-only. Key features:
+The Mac app comes first; the iOS app is an early version. Key features:
 - Drag-and-drop / file picker to load files
 - Play, pause, stop, order navigation
 - Pattern view with scrolling playhead
@@ -45,7 +48,7 @@ macOS-only. Key features:
 - A persistent unnamed queue, and named playlists
 - Persistent last-played state
 
-Out of MVP scope: other operating systems (iOS, tvOS)
+Out of MVP scope: tvOS and other operating systems
 
 ## Architecture
 
@@ -60,12 +63,12 @@ OpenMPTKit gives three layers:
 
 Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes from OpenMPTKit's `02-voice-state.patch` to libopenmpt, exposed as `PlaybackState.voices`. That's the data source for channel scopes and sample-playhead visualizations.
 
-In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
+In the app: `Shared/Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
 
-`Queue/QueuePlayer.swift` sits above that: it owns the session, the `PlaylistStore` and the `PlayOrder`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
+`Shared/Queue/QueuePlayer.swift` sits above that: it owns the session, the `PlaylistStore` and the `PlayOrder`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
 
 ### UI
-- **SwiftUI** throughout; `NSViewRepresentable` escape hatches where precise per-frame drawing is needed (pattern grid is currently an `NSView`)
+- **SwiftUI** throughout; precise per-frame drawing is a `CanvasDrawing` object in `Shared/`, put on screen by each platform's `CanvasView` (an `NSView` or `UIView` with a display link)
 - **`@Observable`** for live playback state
 - **SwiftData** for persistence (queue, playlists, per-file settings)
 - `NavigationSplitView`: left sidebar (playlist), main content (pattern view), right inspector (sample list)
@@ -81,7 +84,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played subsong/order/row — local store
 - **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
-- **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
+- **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Shared/Persistence/AppSchema.swift`)
 - **No migrations until 1.0 is tagged.** Change models freely: no `VersionedSchema`, no migration plan, no tests of old libraries. If a library can't be opened, the app puts it aside, starts a new one and only logs it (`AppSchema.swift`). Keep that working: it must never crash at launch or delete the old one
 - Syncing is through the files in the songs folder, not the database: see `docs/library-folder.md`
 
@@ -89,7 +92,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - Cell format: `C-3 01 1F3` (note / sample / effect) in monospace; note, sample, effect in distinct colors
 - Playhead fixed near the top; rows scroll upward (future rows come from below)
 - Order boundaries: thin divider row (visual only, no temporal space)
-- Many-channel modules (XM/IT, 32–64 channels): the horizontal timeline layout (`PatternView/TimelinePatternView.swift`, DESIGN.md "Timeline layout")
+- Many-channel modules (XM/IT, 32–64 channels): the horizontal timeline layout (`Shared/PatternView/TimelinePatternView.swift`, DESIGN.md "Timeline layout")
 
 ### Visualizations
 - Drawn per frame from `PlaybackState` (VU, voice state) and the stereo output
@@ -99,7 +102,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 ## Testing
 
 - Use **Swift Testing** (`import Testing`, `@Test`, `#expect`) — not XCTest.
-- Run tests with `Cmd+U` in Xcode, or `xcodebuild -project Sequence93.xcodeproj -scheme Sequence93 -destination 'platform=macOS' test`.
+- Run tests with `Cmd+U` in Xcode, or `xcodebuild -project Sequence93.xcodeproj -scheme Sequence93 -destination 'platform=macOS' test`. For iOS, use the `Sequence93 iOS` scheme and a simulator.
 - Use `@testable import Sequence93` to access internal types from tests.
 - **What to test**: pure logic — SwiftData model behavior, file-loading integration, playback coordination code in the app layer.
 - **What not to test**: SwiftUI views; audio rendering and format parsing (libopenmpt's job, and OpenMPTKit tests its own binding).
