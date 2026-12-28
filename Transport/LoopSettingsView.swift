@@ -49,11 +49,13 @@ struct SongLoopSettingsRows: View {
         )
     }
 
+    /// Narrow enough that the form doesn't take space from its margins to fit it.
     private func note(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 230, alignment: .leading)
     }
 }
 
