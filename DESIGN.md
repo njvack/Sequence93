@@ -264,6 +264,8 @@ The Mod Archive (modarchive.org) has 250,000+ files and no obvious entry point �
 
 **Context surfacing**: when a file is loaded, show who made it, what year, what demo it was from, the composer's other work. The Mod Archive has this metadata. Most players just show sample names — human context makes it feel like music history rather than a file format exercise.
 
+**Discovery** *(exploring)*: finding unheard songs from ones a person likes. See `docs/notes/discovery.md` for the archives, their terms, the available metadata and possible first experiments.
+
 ## Format Support Roadmap
 
 libopenmpt already handles all of these; the roadmap is about UI, testing, and file-settings exposure — not reimplementing format parsers.
