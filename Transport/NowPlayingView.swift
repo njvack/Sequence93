@@ -8,7 +8,7 @@ struct NowPlayingView: View {
     let isCompact: Bool
 
     /// The main column has to be this wide for the details and every button.
-    static let fullLayoutWidth: CGFloat = 980
+    nonisolated static let fullLayoutWidth: CGFloat = 980
 
     var body: some View {
         Group {
