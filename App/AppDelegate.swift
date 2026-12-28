@@ -9,11 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         do {
-            let library = try ModelContainer.appContainer()
-            player = try QueuePlayer(container: library.container)
-            if let folder = library.unreadable {
-                player.error = .libraryNotOpened(movedTo: folder)
-            }
+            player = try QueuePlayer(container: ModelContainer.appContainer())
         } catch {
             fatalError("Could not open the library: \(error)")
         }

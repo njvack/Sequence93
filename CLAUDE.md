@@ -82,7 +82,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Persistence/AppSchema.swift`)
-- **No migrations until 1.0 is tagged.** Change models freely: no `VersionedSchema`, no migration plan, no tests of old libraries. If a library can't be opened, the app puts it aside, starts a new one and says so (`AppSchema.swift`). Keep that working: it must never crash at launch or delete the old one
+- **No migrations until 1.0 is tagged.** Change models freely: no `VersionedSchema`, no migration plan, no tests of old libraries. If a library can't be opened, the app puts it aside, starts a new one and only logs it (`AppSchema.swift`). Keep that working: it must never crash at launch or delete the old one
 - Syncing is through the files in the songs folder, not the database: see `docs/library-folder.md`
 
 ### Pattern View
@@ -131,6 +131,8 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - Use `@Bindable` for bindings to @Observable objects
 
 ### Error Handling
+
+Don't show error messages for expected states, such as a first launch with no library, a library from an older version, or an empty folder. Alerts are for something the user asked for that failed, or that they have to act on.
 
 Use typed errors conforming to `LocalizedError`:
 

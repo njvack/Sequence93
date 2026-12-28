@@ -13,8 +13,6 @@ nonisolated enum AppError: LocalizedError {
     case folderNotUsable(url: URL, underlying: any Error)
     /// Playlists were put in different orders on two devices.
     case playlistsReordered(names: [String])
-    /// The library couldn't be read, so it was put aside and a new one started.
-    case libraryNotOpened(movedTo: URL)
     case audioUnavailable(underlying: any Error)
     case playlistNotCreated(name: String, underlying: any Error)
     case exportFailed(name: String, underlying: any Error)
@@ -38,8 +36,6 @@ nonisolated enum AppError: LocalizedError {
             names.count == 1
                 ? String(localized: "“\(names[0])” was reordered on two devices")
                 : String(localized: "\(names.count) playlists were reordered on two devices")
-        case .libraryNotOpened:
-            String(localized: "Your library couldn’t be opened")
         case .audioUnavailable:
             String(localized: "Can’t play audio")
         case .playlistNotCreated(let name, _):
@@ -56,7 +52,7 @@ nonisolated enum AppError: LocalizedError {
         switch self {
         case .loadFailed(let url, _), .unsupportedFile(let url): url.lastPathComponent
         case .missingFile(let name), .notDownloaded(let name): name
-        case .folderNotUsable, .libraryNotOpened, .playlistsReordered, .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
+        case .folderNotUsable, .playlistsReordered, .severalFailed, .audioUnavailable, .playlistNotCreated, .exportFailed, .exportIncomplete: nil
         }
     }
 
@@ -77,8 +73,6 @@ nonisolated enum AppError: LocalizedError {
             String(localized: "It may have been deleted, or be on a disk that isn’t connected.")
         case .playlistsReordered:
             String(localized: "The order from the other device was kept. No songs were lost.")
-        case .libraryNotOpened(let folder):
-            String(localized: "Sequence93 started a new, empty one. The old one is in \(folder.path(percentEncoded: false)). Your song files haven’t been touched.")
         case .notDownloaded:
             String(localized: "Try again in a moment.")
         }
