@@ -64,7 +64,7 @@ nonisolated struct PlaylistFile: Hashable, Sendable {
         static let info = "#EXTINF:"
         static let version = "#SEQ93-VERSION:"
         static let id = "#SEQ93-ID:"
-        static let hash = "#SEQ93-SHA256:"
+        static let hash = "#SEQ93-MD5:"
     }
 
     /// A line break in a title or path would start a new entry.
@@ -73,7 +73,7 @@ nonisolated struct PlaylistFile: Hashable, Sendable {
     }
 
     private static func isHash(_ string: String) -> Bool {
-        string.count == 64 && string.allSatisfy { "0123456789abcdef".contains($0) }
+        string.count == 32 && string.allSatisfy { "0123456789abcdef".contains($0) }
     }
 }
 

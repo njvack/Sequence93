@@ -114,8 +114,7 @@ private extension PlaylistSync {
     }
 
     static func id(forFileNamed name: String) -> String {
-        let digest = ModuleFileContents.hash(Data("Sequence93 playlist \(name)".utf8))
-        return "file-\(digest.prefix(32))"
+        "file-\(ModuleFileContents.hash(Data("Sequence93 playlist \(name)".utf8)))"
     }
 
     /// Returns true if both sides had been reordered.

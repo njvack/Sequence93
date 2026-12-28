@@ -77,7 +77,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - Types that own the render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer main-actor isolation for the render closure
 
 ### Data Model and Persistence
-- **`TrackerFile`**: `contentHash` (SHA-256, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store
+- **`TrackerFile`**: `contentHash` (MD5, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store
 - **`TrackerFileLocal`**: keyed by `contentHash`; security-scoped `bookmarkData`, last-played subsong/order/row — local store
 - **`Playlist`** / **`PlaylistEntry`**: a playlist as last saved, ordered via explicit `position: Int`; the unnamed one is the queue
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models

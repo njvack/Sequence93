@@ -164,6 +164,19 @@ struct SongFolderTests {
         #expect(try folderFiles == ["Songs/one.mod"])
     }
 
+    /// An index from when songs had SHA-256 hashes looks like this. Using it
+    /// would leave every song in the folder unfindable.
+    @Test func anIndexWithOldHashesIsIgnored() throws {
+        _ = try write("one", in: root)
+        let index: [String: Any] = [
+            "root": root.path,
+            "songs": [["path": "one.mod", "contentHash": String(repeating: "ab", count: 32), "size": 1, "modified": 0]],
+        ]
+        try JSONSerialization.data(withJSONObject: index).write(to: indexURL)
+
+        #expect(SongFolder(root: root, indexURL: indexURL).songCount == 0)
+    }
+
     /// Clearing must never remove the only file of a song, or files the user
     /// has organized.
     @Test func clearingKeepsTheOnlyFileOfASong() async throws {

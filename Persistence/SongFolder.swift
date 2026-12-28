@@ -48,7 +48,7 @@ final class SongFolder {
         self.root = root
         self.indexURL = indexURL
         let index = (try? Data(contentsOf: indexURL)).flatMap { try? JSONDecoder().decode(Index.self, from: $0) }
-        let songs = index?.root == root.path ? index?.songs ?? [] : []
+        let songs = index?.version == Index.currentVersion && index?.root == root.path ? index?.songs ?? [] : []
         songsByPath = Self.songsByPath(songs)
         pathsByHash = Self.pathsByHash(songs)
     }
@@ -180,7 +180,7 @@ final class SongFolder {
     func saveIndex() {
         do {
             try FileManager.default.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Index(root: root.path, songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
+            try JSONEncoder().encode(Index(version: Index.currentVersion, root: root.path, songs: Array(songsByPath.values))).write(to: indexURL, options: .atomic)
         } catch {
             Self.logger.error("Couldn't save the folder's index: \(error)")
         }
@@ -204,6 +204,11 @@ final class SongFolder {
 
 private extension SongFolder {
     nonisolated struct Index: Codable {
+        /// Change this when songs are hashed differently, so that everything is
+        /// read again. The first version had no number, and SHA-256 hashes.
+        static let currentVersion = 2
+
+        let version: Int
         let root: String
         let songs: [Song]
     }

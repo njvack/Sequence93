@@ -3,7 +3,7 @@ import Testing
 @testable import Sequence93
 
 struct PlaylistFileTests {
-    private let hash = String(repeating: "ab", count: 32)
+    private let hash = String(repeating: "ab", count: 16)
 
     @Test func whatIsWrittenIsReadBack() {
         let file = PlaylistFile(version: 1, id: "some-id", name: "Güte/Night", songs: [

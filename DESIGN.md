@@ -77,7 +77,7 @@ The audio render block runs on a real-time CoreAudio thread. The rule: never blo
 Core model types:
 
 - **`TrackerFile`** — a reference to a file on disk. Fields:
-  - `contentHash: String` — SHA-256 of file contents. The stable, universal identity: same file on two devices has the same hash. Used to find the file in the songs folder and as the foreign key for per-file settings.
+  - `contentHash: String` — MD5 of file contents, which is also what The Mod Archive looks songs up by. The stable, universal identity: same file on two devices has the same hash. Used to find the file in the songs folder and as the foreign key for per-file settings.
   - `bookmark: Data` — security-scoped bookmark for sandbox-compatible file reopening. Device-local; each device stores its own.
   - `displayName: String` — for UI; derived from the file's internal name or filename.
   - `lastPlayedState` — last order/row, volume, etc.

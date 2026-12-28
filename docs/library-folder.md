@@ -13,7 +13,7 @@ The app's database stays outside the folder, on each device, because file syncin
 
 ## Songs
 
-- A song is identified by the SHA-256 of its file, in lower-case hex. Its name and place don't matter, so files can be renamed, rearranged or added by hand anywhere in the folder.
+- A song is identified by the MD5 of its file (unpacked, if it came in a zip), in lower-case hex. The Mod Archive and other module databases use the same. It tells songs apart and is not a security check. Its name and place don't matter, so files can be renamed, rearranged or added by hand anywhere in the folder.
 - The app writes to `Songs/`. If a different file has the name already, it adds a number: `song 2.mod`. It never overwrites or changes a song.
 - Files are written under a temporary name starting with a dot and moved into place, so half a file never syncs. Names starting with a dot are ignored when reading.
 - A song that can't be found isn't treated as deleted. It may not have arrived yet, or the disk may be ejected. It stays in its playlists.
@@ -31,7 +31,7 @@ Extended M3U in UTF-8. Paths are relative to the playlist and use `/`. Players t
 #SEQ93-VERSION:1
 #SEQ93-ID:7D0E3C52-6B1F-4C1E-9D0B-2E8E0A4B7F11
 #EXTINF:-1,Space Debris
-#SEQ93-SHA256:9f2c…
+#SEQ93-MD5:9f2c…
 ../Songs/space_debris.mod
 ```
 
