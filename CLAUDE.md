@@ -101,7 +101,7 @@ In the app: `Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Pl
 - **What to test**: pure logic — SwiftData model behavior, file-loading integration, playback coordination code in the app layer.
 - **What not to test**: SwiftUI views; audio rendering and format parsing (libopenmpt's job, and OpenMPTKit tests its own binding).
 - **Test files**: don't commit third-party module files — most scene MODs have no license and this repo is public. Generate fixtures in code (see OpenMPTKit's `Tests/OpenMPTKitTests/Fixtures.swift`) or use the BSD-licensed modules vendored with libopenmpt.
-- `Sequence93UITests` exists but is low priority — skip it until the UI is stable.
+- `Sequence93UITests` exists but is low priority — skip it until the UI is stable. The scheme leaves it out of test runs.
 - Force-unwrapping (`!`) is acceptable in test code where a crash is a valid failure signal.
 
 ## Coding Standards
