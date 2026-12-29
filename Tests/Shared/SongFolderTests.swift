@@ -57,6 +57,17 @@ struct SongFolderTests {
         #expect(player.missingFiles.isEmpty)
     }
 
+    @Test func unreadableFilesAreCounted() async throws {
+        _ = try write("good", in: root)
+        let bad = try write("bad", in: root)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: bad.path)
+        await player.useFolder(root)
+
+        let folder = try #require(player.library.folder)
+        #expect(folder.songCount == 1)
+        #expect(Array(folder.unreadable.keys) == ["bad.mod"])
+    }
+
     /// Choosing a folder copies in what's in the lists. A song that can't be
     /// found keeps its place, and is copied when it's added again.
     @Test func choosingAFolderCopiesTheListsAndKeepsMissingSongs() async throws {

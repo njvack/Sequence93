@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-/// Shares songs' own settings through the songs folder. This device writes only
+/// Shares songs' own settings through the library folder. This device writes only
 /// its own file and reads everyone's, so there's never a conflict.
 final class SettingsSync {
     private static let deviceIDKey = "deviceID"

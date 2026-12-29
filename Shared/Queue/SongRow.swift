@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// One song in a list: whether it's playing or has been played, its title and
-/// its file name, and whether it's in the songs folder.
+/// its file name, and whether it's in the library folder.
 struct SongRow: View {
     static let inFolderSymbol = "folder"
 
@@ -29,13 +29,13 @@ struct SongRow: View {
                 Image(systemName: "icloud.and.arrow.down")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
-                    .help("In your songs folder, but not downloaded yet")
+                    .help("In your library folder, but not downloaded yet")
             } else if isInFolder {
                 Spacer(minLength: 0)
                 Image(systemName: Self.inFolderSymbol)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
-                    .help("In your songs folder")
+                    .help("In your library folder")
             }
         }
         .foregroundStyle(isMissing ? .tertiary : .primary)
@@ -43,7 +43,7 @@ struct SongRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(status)
-        .accessibilityCustomContent("Songs folder", isInFolder ? Text("Yes") : Text("No"))
+        .accessibilityCustomContent("Library folder", isInFolder ? Text("Yes") : Text("No"))
     }
 
     private var fileName: String { entry.trackerFile?.displayName ?? "" }

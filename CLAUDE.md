@@ -34,7 +34,7 @@ The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTK
 
 - `DESIGN.md` — product and architecture design document. Read it before changing UI structure, persistence or the audio pipeline.
 - `docs/style-guide.md` — how we write code: values, file organization, composition, threading, and UI conventions. Read it before writing code; follow it for new code without refactoring old code just to match.
-- `docs/library-folder.md` — what's in the songs folder: layout, file formats and sync rules. Keep it in step with the code.
+- `docs/library-folder.md` — what's in the library folder: layout, file formats and sync rules. Keep it in step with the code.
 - `docs/notes/` — smaller design notes on open problems (e.g. `multichannel-display.md`). Add a note here when a design question is worked through but not yet implemented.
 - OpenMPTKit's `README.md` and `docs/` cover the playback engine, the libopenmpt patches, and tracker concepts (`docs/tracker-primer.md`).
 
@@ -86,7 +86,7 @@ In the app: `Shared/Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps 
 - **`PlaylistDraft`**: a named playlist's unsaved changes — local store. Views use `SongList`, not these models
 - **Two-store split**: separate `ModelConfiguration` for synced and local-only data (see `Shared/Persistence/AppSchema.swift`)
 - **No migrations until 1.0 is tagged.** Change models freely: no `VersionedSchema`, no migration plan, no tests of old libraries. If a library can't be opened, the app puts it aside, starts a new one and only logs it (`AppSchema.swift`). Keep that working: it must never crash at launch or delete the old one
-- Syncing is through the files in the songs folder, not the database: see `docs/library-folder.md`
+- Syncing is through the files in the library folder, not the database: see `docs/library-folder.md`
 
 ### Pattern View
 - Cell format: `C-3 01 1F3` (note / sample / effect) in monospace; note, sample, effect in distinct colors

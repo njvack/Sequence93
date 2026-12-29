@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-/// Keeps the saved playlists and the files in the songs folder in step. It
+/// Keeps the saved playlists and the files in the library folder in step. It
 /// remembers each playlist as it was when both last agreed, which is how it
 /// knows what has changed on each side.
 final class PlaylistSync {

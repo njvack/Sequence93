@@ -1,7 +1,6 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// The songs folder, whether to copy songs into it, and how much space it takes.
+/// The library folder, whether to copy songs into it, and how much space it takes.
 struct LibrarySettingsView: View {
     let player: QueuePlayer
 
@@ -11,35 +10,35 @@ struct LibrarySettingsView: View {
         @Bindable var player = player
         Form {
             Section {
-                LabeledContent("Songs Folder") { folderName }
+                LabeledContent("Library Folder") { folderName }
                 Button("Choose…") { isChoosing = true }
-                if hasFolder {
+                if player.library.hasFolder {
                     Button("Stop Using", role: .destructive) { player.library.forgetFolder() }
                 }
             } footer: {
-                Text("Keeps your songs, playlists and song settings as ordinary files. Choose the same folder in iCloud Drive as on your other devices to have them here too.")
+                Text("Keeps your songs, playlists and song settings as ordinary files. Choose the same folder in iCloud Drive as on your other devices to have them here too: the one with Songs and Playlists in it.")
             }
             Section {
                 Toggle("Copy songs into the folder", isOn: $player.isCopyingSongs)
-                    .disabled(!hasFolder)
+                    .disabled(!player.library.hasFolder)
                 if let folder = player.library.folder {
                     LabeledContent("Space Used", value: Int64(folder.size), format: .byteCount(style: .file))
                     LabeledContent("Songs", value: folder.songCount, format: .number)
                     if !folder.unidentified.isEmpty {
                         LabeledContent("Not Downloaded", value: folder.unidentified.count, format: .number)
                     }
+                    if let reason = folder.unreadable.values.first {
+                        LabeledContent("Couldn’t Be Read", value: folder.unreadable.count, format: .number)
+                        Text(reason)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         }
         .task { await player.refreshFolder() }
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result {
-                Task { await player.useFolder(url) }
-            }
-        }
+        .libraryFolderPicker(for: player, isPresented: $isChoosing)
     }
-
-    private var hasFolder: Bool { player.library.folder != nil || player.library.isFolderMissing }
 
     @ViewBuilder
     private var folderName: some View {

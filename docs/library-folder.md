@@ -1,4 +1,4 @@
-# The songs folder
+# The library folder
 
 The user can pick a folder for Sequence93 to keep songs in. If it's in iCloud Drive, or anything else that syncs, it's how a library gets to other devices. Everything in it is an ordinary file that other software can read, and nothing in it depends on Apple's platforms.
 

@@ -24,6 +24,7 @@ struct RootView: View {
         }
         .errorAlert(for: player, isActive: !isShowingPlayer)
         .playlistPrompts(for: player)
+        .libraryFolderPrompt(for: player)
         .onChange(of: undoManager, initial: true) {
             player.playlists.undoManager = undoManager
         }

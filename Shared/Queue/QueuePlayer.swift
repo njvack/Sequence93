@@ -192,7 +192,7 @@ final class QueuePlayer {
         self.error = failure(error, for: file)
     }
 
-    // MARK: - The songs folder
+    // MARK: - The library folder
 
     /// Whether songs are copied into the folder.
     var isCopyingSongs: Bool {
