@@ -12,6 +12,9 @@ final class PreviewViewController: NSViewController {
     override func loadView() {
         view = NSView(frame: CGRect(origin: .zero, size: Self.size))
         preferredContentSize = Self.size
+        // The palette in Design/ is dark only. SwiftUI's preferredColorScheme
+        // does nothing here, because the window belongs to Finder.
+        view.appearance = NSAppearance(named: .darkAqua)
     }
 
     // The preview can stay in memory after it's closed, so it has to be told

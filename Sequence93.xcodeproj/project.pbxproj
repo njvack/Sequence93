@@ -83,6 +83,7 @@
 			membershipExceptions = (
 				Audio/AudioEngine.swift,
 				Audio/PlayerSession.swift,
+				Design/GlassMaterials.swift,
 				Design/Palette.swift,
 				Design/SemanticColors.swift,
 				Design/Typography.swift,

@@ -43,8 +43,6 @@ struct SongPreview: View {
         } action: { isCompact in
             self.isCompact = isCompact
         }
-        // The palette in Design/ is dark only.
-        .preferredColorScheme(.dark)
     }
 
     private var controls: some View {
