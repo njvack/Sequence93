@@ -64,7 +64,7 @@ private struct PlayerControls: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Scrubber(player: player, duration: player.session.durationSeconds)
+            Scrubber(session: player.session) { player.seek(toSeconds: $0) }
             HStack(spacing: 44) {
                 Button("Previous", systemImage: "backward.fill", action: player.playPrevious)
                     .font(.title)

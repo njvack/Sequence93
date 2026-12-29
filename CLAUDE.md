@@ -19,6 +19,7 @@ Shared/                   Compiled into both apps
   Assets.xcassets
 Mac/                      The Mac app: windows, menus, toolbar, sidebar, Settings window, panels, AppDelegate (Finder opens, Dock menu)
 iOS/                      The iPhone and iPad app: screens, mini player, AudioSession (background audio, interruptions)
+QuickLook/                The Mac app's Quick Look extension: previews in Finder, with playback
 Tests/                    Swift Testing unit tests: Shared/ runs for both apps, Mac/ for the Mac app
 Sequence93UITests/        Not used yet
 design_files/             Design-system exploration (CSS, previews, UI kits)
@@ -26,7 +27,7 @@ DESIGN.md                 Product and architecture design document
 docs/notes/               Design notes on open problems
 ```
 
-`Shared/`, `Mac/`, `iOS/` and the test folders are Xcode synchronized folders: new files there join their targets without editing the project file. `Mac/` and `iOS/` have the same feature folders as `Shared/`. A type both apps need in different forms, such as `CanvasView` or `BookmarkOptions`, has a version with the same name in each, so shared code needs no `#if` beyond imports. If you do have to edit `project.pbxproj` by hand, keep it in Xcode's order, or Xcode will rewrite it the next time it's opened: sections alphabetical, and the objects in each section sorted by their ID. Leave the order inside lists such as `children` alone.
+`Shared/`, `Mac/`, `iOS/`, `QuickLook/` and the test folders are Xcode synchronized folders: new files there join their targets without editing the project file. The exception is the Quick Look extension, which compiles only the files it needs from `Shared/` and `Mac/`. They're ticked one by one in Xcode's Target Membership, so when a file it uses starts to depend on a new one, tick that too. `Mac/` and `iOS/` have the same feature folders as `Shared/`. A type both apps need in different forms, such as `CanvasView` or `BookmarkOptions`, has a version with the same name in each, so shared code needs no `#if` beyond imports. If you do have to edit `project.pbxproj` by hand, keep it in Xcode's order, or Xcode will rewrite it the next time it's opened: sections alphabetical, and the objects in each section sorted by their ID. Leave the order inside lists such as `children` alone.
 
 The Xcode project references OpenMPTKit as a local Swift package at `../OpenMPTKit`, so the two repos must be checked out side by side.
 

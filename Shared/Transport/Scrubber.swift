@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Where the song is, and a slider to move it.
 struct Scrubber: View {
-    let player: QueuePlayer
-    let duration: Double
+    let session: PlayerSession
+    /// Moves the song to a time in seconds.
+    let seek: (Double) -> Void
 
     /// Where the thumb is while it's being dragged. The song only moves when
     /// it's let go.
@@ -19,7 +20,7 @@ struct Scrubber: View {
                     dragged = position
                 } else if let target = dragged {
                     dragged = nil
-                    player.seek(toSeconds: target)
+                    seek(target)
                 }
             }
             .labelsHidden()
@@ -32,8 +33,10 @@ struct Scrubber: View {
         .foregroundStyle(.secondary)
     }
 
+    private var duration: Double { session.durationSeconds }
+
     private var position: Double {
-        dragged ?? min(Double(player.session.elapsedSeconds), duration)
+        dragged ?? min(Double(session.elapsedSeconds), duration)
     }
 
     private var value: Binding<Double> {

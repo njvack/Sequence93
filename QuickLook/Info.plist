@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<!-- Quick Look only matches these exactly, not types that conform to
+			     them. When VLC is installed, macOS uses its names for the four
+			     main formats instead of ours. -->
+			<key>QLSupportedContentTypes</key>
+			<array>
+				<string>vack.nate.Sequence93.mod</string>
+				<string>vack.nate.Sequence93.s3m</string>
+				<string>vack.nate.Sequence93.xm</string>
+				<string>vack.nate.Sequence93.it</string>
+				<string>vack.nate.Sequence93.mptm</string>
+				<string>vack.nate.Sequence93.mtm</string>
+				<string>vack.nate.Sequence93.stm</string>
+				<string>vack.nate.Sequence93.med</string>
+				<string>vack.nate.Sequence93.okt</string>
+				<string>vack.nate.Sequence93.669</string>
+				<string>vack.nate.Sequence93.ult</string>
+				<string>vack.nate.Sequence93.far</string>
+				<string>vack.nate.Sequence93.mo3</string>
+				<string>vack.nate.Sequence93.umx</string>
+				<string>org.videolan.mod</string>
+				<string>org.videolan.s3m</string>
+				<string>org.videolan.xm</string>
+				<string>org.videolan.it</string>
+			</array>
+			<key>QLSupportsSearchableItems</key>
+			<false/>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.quicklook.preview</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).PreviewViewController</string>
+	</dict>
+</dict>
+</plist>

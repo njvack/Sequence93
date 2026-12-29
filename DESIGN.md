@@ -154,6 +154,16 @@ Drawn directly, not composed from SwiftUI subviews: the view redraws on every CA
 
 **Order visual distinction**: every other order has a very dark grey background, so you can see where one pattern ends and the next begins. The tracker grid, like the timeline, follows the song's real play order (`PatternView/TrackerRows.swift`), so the rows above and below a boundary are the ones that play before and after it.
 
+### Quick Look
+
+Pressing Space on a module in Finder shows the pattern view and inspector with a play button and scrubber (`QuickLook/`, an extension inside the Mac app). It uses the app's own `PlayerSession` and views.
+
+- It doesn't play until asked, because Finder's preview pane loads a preview of every file you select.
+- In a narrow preview, like Finder's preview pane, there's no inspector, and channels are always timeline lanes.
+- It doesn't know the library, so per-song settings don't apply.
+- Quick Look matches exact content types. Every format it should cover needs a type in the app's `Info.plist` and in the extension's list. VLC declares its own types for MOD, S3M, XM and IT, and macOS may pick those, so they're listed too.
+- Mac only for now. On iOS, tapping a module in Files opens the app.
+
 ### Timeline layout
 
 The second pattern layout (`PatternView/TimelinePatternView.swift`), chosen in the toolbar or View > Pattern Layout. Automatic, the default, uses it above 8 channels and the tracker grid otherwise.

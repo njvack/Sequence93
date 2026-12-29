@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		4C60D0032FF0000100ACD248 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C60D0042FF0000100ACD248 /* OpenMPTKit */; };
+		4C60E0012FF0000100ACD248 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C60E0122FF0000100ACD248 /* OpenMPTKit */; };
+		4C60E0022FF0000100ACD248 /* Sequence93QuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C60E0052FF0000100ACD248 /* Sequence93QuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
 /* End PBXBuildFile section */
 
@@ -33,7 +35,28 @@
 			remoteGlobalIDString = 4C60D0012FF0000100ACD248;
 			remoteInfo = "Sequence93 iOS";
 		};
+		4C60E0032FF0000100ACD248 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C2FAEEF2F8882BD00F20342 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C60E00B2FF0000100ACD248;
+			remoteInfo = Sequence93QuickLook;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4C60E0042FF0000100ACD248 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4C60E0022FF0000100ACD248 /* Sequence93QuickLook.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		4C2FAEF72F8882BD00F20342 /* Sequence93.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sequence93.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -41,10 +64,67 @@
 		4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C60D0062FF0000100ACD248 /* Sequence93.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sequence93.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93iOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C60E0052FF0000100ACD248 /* Sequence93QuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Sequence93QuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
 		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4C60E0062FF0000100ACD248 /* Exceptions for "QuickLook" folder in "Sequence93QuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */;
+		};
+		4C60E0072FF0000100ACD248 /* Exceptions for "Shared" folder in "Sequence93QuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Audio/AudioEngine.swift,
+				Audio/PlayerSession.swift,
+				Design/GlassMaterials.swift,
+				Design/Palette.swift,
+				Design/SemanticColors.swift,
+				Design/Typography.swift,
+				Inspector/SampleMarker.swift,
+				Inspector/SamplePicture.swift,
+				Inspector/SampleStrip.swift,
+				Inspector/SongInspector.swift,
+				Inspector/Spectrogram.swift,
+				PatternView/CanvasDrawing.swift,
+				PatternView/ChannelHeaderView.swift,
+				PatternView/ChannelVisualView.swift,
+				"PatternView/Effect+Label.swift",
+				PatternView/EffectReadout.swift,
+				"PatternView/FocusedValues+PatternView.swift",
+				PatternView/PatternArea.swift,
+				PatternView/PatternGridView.swift,
+				PatternView/PatternLayoutPreference.swift,
+				"PatternView/PlaybackState+Level.swift",
+				"PatternView/SampleData+Mono.swift",
+				PatternView/ScopeTrace.swift,
+				PatternView/TimelineCellCache.swift,
+				PatternView/TimelineLayout.swift,
+				PatternView/TimelinePatternView.swift,
+				PatternView/TrackerRows.swift,
+				PatternView/VisualsMenu.swift,
+				Transport/OrderNavigation.swift,
+				Transport/Scrubber.swift,
+				Transport/StereoSeparation.swift,
+				Transport/Subsong.swift,
+			);
+			target = 4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */;
+		};
+		4C60E0082FF0000100ACD248 /* Exceptions for "Mac" folder in "Sequence93QuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PatternView/CanvasView.swift,
+				PatternView/PlatformDrawing.swift,
+			);
+			target = 4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		4C2FAF132F8882BE00F20342 /* Sequence93UITests */ = {
@@ -54,11 +134,17 @@
 		};
 		4C60C0012FF0000100ACD248 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4C60E0072FF0000100ACD248 /* Exceptions for "Shared" folder in "Sequence93QuickLook" target */,
+			);
 			path = Shared;
 			sourceTree = "<group>";
 		};
 		4C60C0022FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4C60E0082FF0000100ACD248 /* Exceptions for "Mac" folder in "Sequence93QuickLook" target */,
+			);
 			path = Mac;
 			sourceTree = "<group>";
 		};
@@ -75,6 +161,14 @@
 		4C60C0052FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Mac;
+			sourceTree = "<group>";
+		};
+		4C60E0092FF0000100ACD248 /* QuickLook */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4C60E0062FF0000100ACD248 /* Exceptions for "QuickLook" folder in "Sequence93QuickLook" target */,
+			);
+			path = QuickLook;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -117,6 +211,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C60E00A2FF0000100ACD248 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C60E0012FF0000100ACD248 /* OpenMPTKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -126,6 +228,7 @@
 				4C60C0012FF0000100ACD248 /* Shared */,
 				4C60C0022FF0000100ACD248 /* Mac */,
 				4C60C0032FF0000100ACD248 /* iOS */,
+				4C60E0092FF0000100ACD248 /* QuickLook */,
 				4C60C0062FF0000100ACD248 /* Tests */,
 				4C2FAF132F8882BE00F20342 /* Sequence93UITests */,
 				4C2FAEF82F8882BD00F20342 /* Products */,
@@ -141,6 +244,7 @@
 				4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */,
 				4C60D0062FF0000100ACD248 /* Sequence93.app */,
 				4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */,
+				4C60E0052FF0000100ACD248 /* Sequence93QuickLook.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -174,10 +278,12 @@
 				4C2FAEF32F8882BD00F20342 /* Sources */,
 				4C2FAEF42F8882BD00F20342 /* Frameworks */,
 				4C2FAEF52F8882BD00F20342 /* Resources */,
+				4C60E0042FF0000100ACD248 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4C60E00F2FF0000100ACD248 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4C60C0012FF0000100ACD248 /* Shared */,
@@ -285,6 +391,29 @@
 			productReference = 4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C60E00C2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93QuickLook" */;
+			buildPhases = (
+				4C60E00E2FF0000100ACD248 /* Sources */,
+				4C60E00A2FF0000100ACD248 /* Frameworks */,
+				4C60E00D2FF0000100ACD248 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4C60E0092FF0000100ACD248 /* QuickLook */,
+			);
+			name = Sequence93QuickLook;
+			packageProductDependencies = (
+				4C60E0122FF0000100ACD248 /* OpenMPTKit */,
+			);
+			productName = Sequence93QuickLook;
+			productReference = 4C60E0052FF0000100ACD248 /* Sequence93QuickLook.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -313,6 +442,9 @@
 						CreatedOnToolsVersion = 27.1;
 						TestTargetID = 4C60D0012FF0000100ACD248;
 					};
+					4C60E00B2FF0000100ACD248 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 				};
 			};
 			buildConfigurationList = 4C2FAEF22F8882BD00F20342 /* Build configuration list for PBXProject "Sequence93" */;
@@ -337,6 +469,7 @@
 				4C2FAF0F2F8882BE00F20342 /* Sequence93UITests */,
 				4C60D0012FF0000100ACD248 /* Sequence93 iOS */,
 				4C60D0022FF0000100ACD248 /* Sequence93 iOS Tests */,
+				4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */,
 			);
 		};
 /* End PBXProject section */
@@ -371,6 +504,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4C60D00B2FF0000100ACD248 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C60E00D2FF0000100ACD248 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -415,6 +555,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C60E00E2FF0000100ACD248 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -432,6 +579,11 @@
 			isa = PBXTargetDependency;
 			target = 4C60D0012FF0000100ACD248 /* Sequence93 iOS */;
 			targetProxy = 4C60D0052FF0000100ACD248 /* PBXContainerItemProxy */;
+		};
+		4C60E00F2FF0000100ACD248 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C60E00B2FF0000100ACD248 /* Sequence93QuickLook */;
+			targetProxy = 4C60E0032FF0000100ACD248 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -844,6 +996,70 @@
 			};
 			name = Release;
 		};
+		4C60E0102FF0000100ACD248 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sequence93 Quick Look";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4C60E0112FF0000100ACD248 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sequence93 Quick Look";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -901,6 +1117,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		4C60E00C2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93QuickLook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C60E0102FF0000100ACD248 /* Debug */,
+				4C60E0112FF0000100ACD248 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -912,6 +1137,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		4C60D0042FF0000100ACD248 /* OpenMPTKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */;
+			productName = OpenMPTKit;
+		};
+		4C60E0122FF0000100ACD248 /* OpenMPTKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */;
 			productName = OpenMPTKit;
