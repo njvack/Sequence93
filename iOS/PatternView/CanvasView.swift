@@ -95,9 +95,11 @@ private extension CanvasUIView {
     }
 
     @objc func tick() {
-        drawing.prepareFrame()
+        let needsDrawing = drawing.prepareFrame()
         updateAccessibility()
-        setNeedsDisplay()
+        if needsDrawing {
+            setNeedsDisplay()
+        }
     }
 
     @objc func pan(_ recognizer: UIPanGestureRecognizer) {

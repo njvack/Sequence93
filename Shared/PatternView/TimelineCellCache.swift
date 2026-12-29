@@ -7,7 +7,7 @@ import AppKit
 import UIKit
 #endif
 
-/// Pattern cells typeset for the timeline view, built a pattern at a time
+/// Pattern cells typeset for the pattern views, built a pattern at a time
 /// the first time one scrolls into view, so drawing a frame never formats
 /// text or takes `ModuleInfo`'s lock.
 ///
@@ -18,6 +18,14 @@ final class TimelineCellCache {
     struct Text {
         let line: CTLine
         let width: CGFloat
+
+        /// Draws in a flipped view, with the baseline at `point`.
+        func draw(at point: CGPoint, in ctx: CGContext) {
+            // CoreText draws upright with a flipped text matrix.
+            ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+            ctx.textPosition = point
+            CTLineDraw(line, ctx)
+        }
     }
 
     /// One cell. `nil` fields are empty in the pattern.
@@ -30,15 +38,17 @@ final class TimelineCellCache {
     private let info: ModuleInfo
     private var patterns: [Int: [Cell]] = [:]
     private(set) var fontSize: CGFloat = 0
-    private var font = TimelineCellCache.monospacedFont(size: 12)
+    private var font: PlatformFont
 
     /// Dim placeholders for empty fields, in the stacked layout.
     private(set) var emptyNote: Text
     private(set) var emptyInstrument: Text
     private(set) var emptyEffect: Text
 
-    init(info: ModuleInfo) {
+    /// - Parameter font: For cells typeset without a `reset(fontSize:)`.
+    init(info: ModuleInfo, font: PlatformFont = TimelineCellCache.monospacedFont(size: 12)) {
         self.info = info
+        self.font = font
         let placeholder = Self.text("", font: Self.monospacedFont(size: 12), color: .clear)
         emptyNote = placeholder
         emptyInstrument = placeholder
@@ -69,7 +79,7 @@ final class TimelineCellCache {
         self.fontSize = fontSize
         font = Self.monospacedFont(size: fontSize)
         patterns = [:]
-        let empty = PlatformColor(SemanticColors.cellEmpty).withAlphaComponent(0.5)
+        let empty = SemanticColors.cellEmpty.drawingColor.withAlphaComponent(0.5)
         emptyNote = Self.text("···", font: font, color: empty)
         emptyInstrument = Self.text("··", font: font, color: empty)
         emptyEffect = Self.text("···", font: font, color: empty)
@@ -91,9 +101,9 @@ final class TimelineCellCache {
         if let cached = patterns[pattern] {
             return cached
         }
-        let noteColor = PlatformColor(SemanticColors.cellNote)
-        let instrumentColor = PlatformColor(SemanticColors.cellSample)
-        let effectColor = PlatformColor(SemanticColors.cellEffect)
+        let noteColor = SemanticColors.cellNote.drawingColor
+        let instrumentColor = SemanticColors.cellSample.drawingColor
+        let effectColor = SemanticColors.cellEffect.drawingColor
         let rowCount = max(info.rowsInPattern(pattern), 0)
         var cells: [Cell] = []
         cells.reserveCapacity(rowCount * info.numChannels)

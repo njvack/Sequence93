@@ -142,7 +142,7 @@ Visually, Seq93 should have subtle nods toward demoscene-era design while feelin
 
 ### Pattern View
 
-Drawn directly, not composed from SwiftUI subviews: the view redraws on every CADisplayLink tick and needs precise control over layout and color. Currently an `NSView` (`PatternGridNSView`) wrapped in `NSViewRepresentable`; a SwiftUI `Canvas` is the alternative if it proves fast enough. Start with direct text drawing every frame; pre-rendering rows to images is a known optimization path if profiling shows it's needed.
+Drawn directly, not composed from SwiftUI subviews: the view checks playback on every CADisplayLink tick, redraws only when what it shows has changed, and needs precise control over layout and color. Currently an `NSView` (`PatternGridNSView`) wrapped in `NSViewRepresentable`; a SwiftUI `Canvas` is the alternative if it proves fast enough. Text is typeset once per pattern and reused. Colors are converted to plain sRGB first, because Core Graphics is several times slower with the extended sRGB that SwiftUI's colors convert to. Pre-rendering rows to images is a further step if profiling shows it's needed.
 
 **Cell format**: classic MOD notation — `C-3 01 1F3` (note, sample number, effect+parameter) in a monospace font. Empty cells dimmed rather than shown at full brightness. Note name, sample number, and effect each drawn in a distinct color for readability.
 
