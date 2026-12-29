@@ -29,8 +29,8 @@ struct ChannelVisualView: View {
 }
 
 final class ChannelVisualDrawing: CanvasDrawing {
-    private static let meterTrackColor = PlatformColor(SemanticColors.divider).cgColor
-    private static let meterLevelColor = PlatformColor(SemanticColors.accent).cgColor
+    private static let meterTrackColor = SemanticColors.divider.drawingColor.cgColor
+    private static let meterLevelColor = SemanticColors.accent.drawingColor.cgColor
     private static let meterWidth: CGFloat = 5
     private static let meterGap: CGFloat = 6
 
@@ -45,7 +45,7 @@ final class ChannelVisualDrawing: CanvasDrawing {
     init(channel: Int, session: PlayerSession) {
         self.channel = channel
         self.session = session
-        scopeColor = PlatformColor(SemanticColors.channel(channel)).cgColor
+        scopeColor = SemanticColors.channel(channel).drawingColor.cgColor
     }
 
     func update(waveforms: [Int: [Float]], showsScope: Bool, showsMeter: Bool, isActive: Bool) {
@@ -61,7 +61,7 @@ final class ChannelVisualDrawing: CanvasDrawing {
     var accessibility: CanvasAccessibility? { nil }
 
     /// The pattern grid keeps `session.playbackState` current.
-    func prepareFrame() {}
+    func prepareFrame() -> Bool { true }
     func scroll(by distance: CGFloat) {}
 
     func draw(in ctx: CGContext, bounds: CGRect) {

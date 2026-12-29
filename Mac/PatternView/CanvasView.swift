@@ -102,9 +102,11 @@ private extension CanvasNSView {
     }
 
     @objc func tick() {
-        drawing.prepareFrame()
+        let needsDrawing = drawing.prepareFrame()
         updateAccessibility()
-        needsDisplay = true
+        if needsDrawing {
+            needsDisplay = true
+        }
     }
 
     func updateAccessibility() {

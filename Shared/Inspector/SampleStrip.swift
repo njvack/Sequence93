@@ -28,10 +28,10 @@ struct SampleStrip: View {
 }
 
 final class SampleStripDrawing: CanvasDrawing {
-    private static let backgroundColor = PlatformColor(SemanticColors.bg).cgColor
-    private static let pictureColor = PlatformColor(SemanticColors.vizSpectrogram.opacity(0.8)).cgColor
-    private static let loopColor = PlatformColor(SemanticColors.vizSpectrogram.opacity(0.35)).cgColor
-    private static let channelColors = SemanticColors.channelColors.map { PlatformColor($0).cgColor }
+    private static let backgroundColor = SemanticColors.bg.drawingColor.cgColor
+    private static let pictureColor = SemanticColors.vizSpectrogram.opacity(0.8).drawingColor.cgColor
+    private static let loopColor = SemanticColors.vizSpectrogram.opacity(0.35).drawingColor.cgColor
+    private static let channelColors = SemanticColors.channelColors.map { $0.drawingColor.cgColor }
     private static let cornerRadius: CGFloat = 3
     private static let lineWidth: CGFloat = 2
     private static let loopBarHeight: CGFloat = 2
@@ -65,7 +65,7 @@ final class SampleStripDrawing: CanvasDrawing {
     var accessibility: CanvasAccessibility? { nil }
 
     /// The pattern view keeps `session.playbackState` current.
-    func prepareFrame() {}
+    func prepareFrame() -> Bool { true }
     func scroll(by distance: CGFloat) {}
 
     func draw(in ctx: CGContext, bounds: CGRect) {

@@ -21,6 +21,8 @@ final class TrackLibrary {
 
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "library")
     private static let folderBookmarkKey = "songFolderBookmark"
+    /// How many files to add between saves.
+    private static let importBatchSize = 50
     private static let keepsCopiesKey = "copiesSongsToFolder"
 
     /// The user's folder, or nil if there isn't one or it can't be found.
@@ -178,6 +180,11 @@ final class TrackLibrary {
                 let contents = try await ModuleFileContents.read(url)
                 result.files.append(try record(contents))
                 await keepCopy(contents, at: url)
+                // Looking up a song gets slower with every record that hasn't
+                // been saved.
+                if result.files.count.isMultiple(of: Self.importBatchSize) {
+                    save()
+                }
             } catch {
                 result.failures.append(.loadFailed(url: url, underlying: error))
             }

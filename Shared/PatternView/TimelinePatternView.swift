@@ -52,6 +52,7 @@ final class TimelinePatternDrawing: CanvasDrawing {
     private var playheadHint: Int?
     /// Scroll offset of the lanes when they don't all fit.
     private var laneScroll: CGFloat = 0
+    private var drawnContent: Content?
     private var lastAccessibilityPosition: (order: Int, row: Int)?
     private var accessibilityValue = ""
     private static let accessibilityLabel = String(localized: "Pattern timeline")
@@ -97,8 +98,9 @@ final class TimelinePatternDrawing: CanvasDrawing {
         CanvasAccessibility(label: Self.accessibilityLabel, value: accessibilityValue)
     }
 
-    func prepareFrame() {
+    func prepareFrame() -> Bool {
         player.updatePlaybackState()
+        return content != drawnContent
     }
 
     /// Kept within bounds when it's drawn.
@@ -107,6 +109,7 @@ final class TimelinePatternDrawing: CanvasDrawing {
     }
 
     func draw(in ctx: CGContext, bounds: CGRect) {
+        drawnContent = content
         ctx.setFillColor(Colors.background)
         ctx.fill(bounds)
 
@@ -160,6 +163,18 @@ final class TimelinePatternDrawing: CanvasDrawing {
 // MARK: - Private
 
 private extension TimelinePatternDrawing {
+    /// What playback changes in the picture.
+    struct Content: Equatable {
+        let state: PlaybackState?
+        let order: Int
+        let row: Int
+        let isPlaying: Bool
+    }
+
+    var content: Content {
+        Content(state: player.playbackState, order: player.orderIndex, row: player.rowIndex, isPlaying: player.isPlaying)
+    }
+
     /// Everything one `draw(_:)` needs, so the drawing helpers share it.
     struct Frame {
         let ctx: CGContext
@@ -181,22 +196,22 @@ private extension TimelinePatternDrawing {
 
     /// Colors as `CGColor`, converted once.
     enum Colors {
-        static let background = PlatformColor(SemanticColors.bg).cgColor
-        static let surface = PlatformColor(SemanticColors.surface).cgColor
-        static let divider = PlatformColor(SemanticColors.divider).cgColor
-        static let accent = PlatformColor(SemanticColors.accent).cgColor
-        static let accentFaint = PlatformColor(SemanticColors.accent).withAlphaComponent(0.45).cgColor
-        static let playingColumn = PlatformColor(SemanticColors.accent).withAlphaComponent(0.14).cgColor
+        static let background = SemanticColors.bg.drawingColor.cgColor
+        static let surface = SemanticColors.surface.drawingColor.cgColor
+        static let divider = SemanticColors.divider.drawingColor.cgColor
+        static let accent = SemanticColors.accent.drawingColor.cgColor
+        static let accentFaint = SemanticColors.accent.drawingColor.withAlphaComponent(0.45).cgColor
+        static let playingColumn = SemanticColors.accent.drawingColor.withAlphaComponent(0.14).cgColor
         static let orderTint = PlatformColor.white.withAlphaComponent(0.025).cgColor
         static let beatTint = PlatformColor.white.withAlphaComponent(0.04).cgColor
         static let laneTint = PlatformColor.white.withAlphaComponent(0.015).cgColor
-        static let effectMark = PlatformColor(SemanticColors.cellEffect).cgColor
-        static let noteMark = PlatformColor(SemanticColors.cellNote).cgColor
-        static let meterTrack = PlatformColor(SemanticColors.divider).cgColor
-        static let meterLevel = PlatformColor(SemanticColors.accent).cgColor
-        static let scopes = SemanticColors.channelColors.map { PlatformColor($0).cgColor }
+        static let effectMark = SemanticColors.cellEffect.drawingColor.cgColor
+        static let noteMark = SemanticColors.cellNote.drawingColor.cgColor
+        static let meterTrack = SemanticColors.divider.drawingColor.cgColor
+        static let meterLevel = SemanticColors.accent.drawingColor.cgColor
+        static let scopes = SemanticColors.channelColors.map { $0.drawingColor.cgColor }
         /// For scopes with text on top of them.
-        static let faintScopes = SemanticColors.channelColors.map { PlatformColor($0.opacity(0.4)).cgColor }
+        static let faintScopes = SemanticColors.channelColors.map { $0.opacity(0.4).drawingColor.cgColor }
     }
 
     /// Ruler and gutter text, typeset on first use and reused, so frames
@@ -256,15 +271,15 @@ private extension TimelinePatternDrawing {
         private func color(for style: Style) -> PlatformColor {
             switch style {
             case .rowNumber:
-                PlatformColor(SemanticColors.textTertiary)
+                SemanticColors.textTertiary.drawingColor
             case .orderLabel, .readout:
-                PlatformColor(SemanticColors.textSecondary)
+                SemanticColors.textSecondary.drawingColor
             case .channelNumber(let channel):
-                PlatformColor(SemanticColors.channel(channel))
+                SemanticColors.channel(channel).drawingColor
             case .sampleName(let isPlaying):
-                PlatformColor(isPlaying ? SemanticColors.textPrimary : SemanticColors.textTertiary)
+                (isPlaying ? SemanticColors.textPrimary : SemanticColors.textTertiary).drawingColor
             case .effect(let isCurrent):
-                PlatformColor(SemanticColors.cellEffect.opacity(isCurrent ? 1 : 0.6))
+                SemanticColors.cellEffect.opacity(isCurrent ? 1 : 0.6).drawingColor
             }
         }
     }
@@ -408,10 +423,7 @@ private extension TimelinePatternDrawing {
     }
 
     func draw(_ text: TimelineCellCache.Text, at point: CGPoint, ctx: CGContext) {
-        // The view is flipped; CoreText draws upright with a flipped text matrix.
-        ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-        ctx.textPosition = point
-        CTLineDraw(text.line, ctx)
+        text.draw(at: point, in: ctx)
     }
 
     // MARK: - Ruler

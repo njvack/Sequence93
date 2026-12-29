@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 typealias PlatformColor = NSColor
 typealias PlatformFont = NSFont
@@ -10,6 +11,15 @@ extension PlatformFont {
     /// For the tracker grid.
     static func patternCell(size: CGFloat) -> NSFont {
         NSFont(name: "SF Mono", size: size) ?? .monospacedDigitSystemFont(ofSize: size, weight: .medium)
+    }
+}
+
+extension Color {
+    /// For drawing with Core Graphics. In plain sRGB, because SwiftUI's colors
+    /// convert to extended sRGB, which makes drawing text several times slower.
+    var drawingColor: PlatformColor {
+        let color = NSColor(self)
+        return color.usingColorSpace(.sRGB) ?? color
     }
 }
 
