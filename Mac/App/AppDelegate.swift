@@ -75,7 +75,9 @@ extension AppDelegate: QueuePlayerDelegate {
         recentFiles.note(urls)
     }
 
-    func queuePlayerWillPlay(_ player: QueuePlayer) {}
+    func queuePlayerNeedsPreparation(_ player: QueuePlayer) -> Bool { false }
+
+    func queuePlayerPrepareToPlay(_ player: QueuePlayer) {}
 }
 
 // MARK: - Private

@@ -8,8 +8,10 @@ import SwiftData
 protocol QueuePlayerDelegate: AnyObject {
     /// The user added these files and folders.
     func queuePlayer(_ player: QueuePlayer, didAdd urls: [URL])
+    /// Whether `queuePlayerPrepareToPlay` has to finish before there's sound.
+    func queuePlayerNeedsPreparation(_ player: QueuePlayer) -> Bool
     /// Throw if there can't be any sound now.
-    func queuePlayerWillPlay(_ player: QueuePlayer) throws
+    func queuePlayerPrepareToPlay(_ player: QueuePlayer) async throws
 }
 
 /// Plays the queue and the playlists. Every control in the app (toolbar, menus,
@@ -78,6 +80,8 @@ final class QueuePlayer {
     @ObservationIgnored private var unmeasurableFiles: Set<String> = []
 
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
+    /// Starts playing once the delegate is ready for it.
+    @ObservationIgnored private var startTask: Task<Void, Never>?
     @ObservationIgnored private let playlistSync: PlaylistSync
     @ObservationIgnored private let settingsSync: SettingsSync
     /// Writes changed settings after a moment, because dragging a slider changes
@@ -183,7 +187,7 @@ final class QueuePlayer {
         }
         delegate?.queuePlayer(self, didAdd: urls)
         list.selection = Set(entries.map(\.id))
-        if list.isQueue, !session.isPlaying {
+        if list.isQueue, !isPlayingOrStarting {
             play(first, in: list)
         }
         measureLoudness()
@@ -348,7 +352,7 @@ final class QueuePlayer {
     }
 
     func togglePlayPause() {
-        if session.isPlaying {
+        if isPlayingOrStarting {
             pause()
         } else {
             play()
@@ -364,12 +368,12 @@ final class QueuePlayer {
 
     /// Goes to the next song, keeping a paused player paused.
     func playNext() {
-        advance(playing: session.isPlaying)
+        advance(playing: isPlayingOrStarting)
     }
 
     /// Restarts this song, or goes to the previous one if it only just started.
     func playPrevious() {
-        let wasPlaying = session.isPlaying
+        let wasPlaying = isPlayingOrStarting
         stopWaiting()
         guard session.elapsedSeconds < Self.restartThreshold, let entry = order.takeEntryBeforeCurrent() else {
             seek(toSeconds: 0)
@@ -521,7 +525,13 @@ extension QueuePlayer: PlayerSessionDelegate {
 private extension QueuePlayer {
     static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "player")
 
+    /// Whether a song is playing, or is about to.
+    var isPlayingOrStarting: Bool { session.isPlaying || startTask != nil }
+
+    /// Forgets about a song that was going to play once it could.
     func stopWaiting() {
+        startTask?.cancel()
+        startTask = nil
         downloadTask?.cancel()
         downloadTask = nil
         awaitedID = nil
@@ -557,8 +567,29 @@ private extension QueuePlayer {
 
     func startPlaying() {
         stopWaiting()
+        guard let delegate, delegate.queuePlayerNeedsPreparation(self) else {
+            startSession()
+            return
+        }
+        startTask = Task {
+            do {
+                try await delegate.queuePlayerPrepareToPlay(self)
+            } catch {
+                if !Task.isCancelled {
+                    startTask = nil
+                    self.error = .audioUnavailable(underlying: error)
+                }
+                return
+            }
+            if !Task.isCancelled {
+                startTask = nil
+                startSession()
+            }
+        }
+    }
+
+    func startSession() {
         do {
-            try delegate?.queuePlayerWillPlay(self)
             try session.play()
         } catch {
             self.error = .audioUnavailable(underlying: error)

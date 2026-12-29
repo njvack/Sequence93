@@ -36,7 +36,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 extension AppDelegate: QueuePlayerDelegate {
     func queuePlayer(_ player: QueuePlayer, didAdd urls: [URL]) {}
 
-    func queuePlayerWillPlay(_ player: QueuePlayer) throws {
-        try audioSession.prepareToPlay()
+    func queuePlayerNeedsPreparation(_ player: QueuePlayer) -> Bool { !audioSession.isActive }
+
+    func queuePlayerPrepareToPlay(_ player: QueuePlayer) async throws {
+        try await audioSession.activate()
     }
 }

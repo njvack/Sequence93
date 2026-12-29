@@ -42,6 +42,25 @@ struct QueuePlayerTests {
         #expect(player.order.current?.id == player.playlists.queue.entries.first?.id)
     }
 
+    /// On iOS, the system has to give us its audio first, which takes a while.
+    @Test func controlsWorkWhileAudioIsBeingPrepared() async throws {
+        let delegate = SlowDelegate()
+        player.delegate = delegate
+        await player.open([try writeModule("one"), try writeModule("two")])
+        #expect(!player.session.isPlaying)
+
+        // It was about to play, so this plays the next one.
+        player.playNext()
+        #expect(player.songTitle == "two")
+        await delegate.waitForPreparations(2)
+
+        player.togglePlayPause()
+        delegate.finish()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(!player.session.isPlaying)
+        #expect(player.error == nil)
+    }
+
     @Test func openingTheSameFileTwiceSharesOneRecord() async throws {
         let url = try writeModule("one")
         await player.open([url])
@@ -183,5 +202,32 @@ struct QueuePlayerTests {
     @Test func hashIsStable() {
         #expect(ModuleFileContents.hash(Data("abc".utf8))
             == "900150983cd24fb0d6963f7d28e17f72")
+    }
+}
+
+/// Isn't ready to play until `finish()`.
+@MainActor
+private final class SlowDelegate: QueuePlayerDelegate {
+    private var preparations = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func queuePlayer(_ player: QueuePlayer, didAdd urls: [URL]) {}
+
+    func queuePlayerNeedsPreparation(_ player: QueuePlayer) -> Bool { true }
+
+    func queuePlayerPrepareToPlay(_ player: QueuePlayer) async throws {
+        preparations += 1
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func waitForPreparations(_ count: Int) async {
+        while preparations < count {
+            await Task.yield()
+        }
+    }
+
+    func finish() {
+        waiting.forEach { $0.resume() }
+        waiting = []
     }
 }
