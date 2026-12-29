@@ -37,6 +37,7 @@ struct SongsScreen: View {
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .undoBar(for: player, list: list)
         .fileImporter(
             isPresented: $isAddingFiles,
             allowedContentTypes: ModuleFile.contentTypes + [.folder],
@@ -52,7 +53,7 @@ struct SongsScreen: View {
         ContentUnavailableView {
             Label(list.isQueue ? "Queue Is Empty" : "No Songs", systemImage: "music.note.list")
         } description: {
-            Text("Add MOD, S3M, XM or IT files, or choose your songs folder in Settings.")
+            Text("Add MOD, S3M, XM or IT files, or choose your library folder in Settings.")
         } actions: {
             Button("Add Files…") { isAddingFiles = true }
         }

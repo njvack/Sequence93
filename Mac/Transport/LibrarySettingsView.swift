@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Settings window's Library tab: the songs folder, whether to copy songs
+/// The Settings window's Library tab: the library folder, whether to copy songs
 /// into it, and how much space it takes.
 struct LibrarySettingsView: View {
     let player: QueuePlayer
@@ -26,12 +26,12 @@ struct LibrarySettingsView: View {
 
     @ViewBuilder
     private var folderRows: some View {
-        LabeledContent("Songs folder:") {
+        LabeledContent("Library folder:") {
             VStack(alignment: .leading) {
                 folderName
                 HStack {
                     Button("Choose…") { choose() }
-                    if hasFolder {
+                    if player.library.hasFolder {
                         Button("Stop Using") { player.library.forgetFolder() }
                     }
                 }
@@ -44,7 +44,7 @@ struct LibrarySettingsView: View {
     private var copyingRows: some View {
         @Bindable var player = player
         Toggle("Copy songs into the folder", isOn: $player.isCopyingSongs)
-            .disabled(!hasFolder)
+            .disabled(!player.library.hasFolder)
         explanation("\(Image(systemName: SongRow.inFolderSymbol)) marks songs that are in the folder.")
     }
 
@@ -56,12 +56,13 @@ struct LibrarySettingsView: View {
         if !folder.unidentified.isEmpty {
             explanation("^[\(folder.unidentified.count) more file](inflect: true) not downloaded to this Mac.")
         }
+        if let reason = folder.unreadable.values.first {
+            explanation("^[\(folder.unreadable.count) file](inflect: true) couldn’t be read: \(reason)")
+        }
         if !player.isCopyingSongs {
             clearButton(for: folder)
         }
     }
-
-    private var hasFolder: Bool { player.library.folder != nil || player.library.isFolderMissing }
 
     @ViewBuilder
     private var folderName: some View {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads and writes the playlists in the songs folder, off the main actor
+/// Reads and writes the playlists in the library folder, off the main actor
 /// because the folder may be on a slow disk.
 nonisolated struct PlaylistFolder: Sendable {
     struct Entry: Sendable {
@@ -55,7 +55,7 @@ nonisolated struct PlaylistFolder: Sendable {
     static func write(_ file: PlaylistFile, replacing oldName: String?, in root: URL) async throws -> String {
         let folder = url(in: root)
         if !FileManager.default.fileExists(atPath: folder.path) {
-            // Without intermediates, so a missing songs folder isn't made again.
+            // Without intermediates, so a missing library folder isn't made again.
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         }
         let base = PlaylistFile.fileName(for: file.name ?? "")

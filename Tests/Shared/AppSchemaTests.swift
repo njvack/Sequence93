@@ -69,7 +69,7 @@ struct AppSchemaTests {
             ),
             local: ModelConfiguration(
                 "local",
-                schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
+                schema: Schema([TrackerFileLocal.self]),
                 url: folder.appending(path: "local.store"),
                 cloudKitDatabase: .none
             )

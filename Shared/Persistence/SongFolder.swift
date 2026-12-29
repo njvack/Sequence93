@@ -26,6 +26,8 @@ final class SongFolder {
     private(set) var unidentified: [Song] = [] {
         didSet { unidentifiedPaths = Set(unidentified.map(\.path)) }
     }
+    /// Why some files couldn't be read, by path.
+    private(set) var unreadable: [String: String] = [:]
     /// False while the folder can't be read, such as when its disk is ejected.
     private(set) var isReachable = true
 
@@ -166,6 +168,10 @@ final class SongFolder {
                     saveIndex()
                 }
                 unidentified = scan.unidentified
+                unreadable = scan.unreadable
+                for (path, reason) in unreadable {
+                    Self.logger.error("Couldn't read \(path): \(reason)")
+                }
                 isReachable = true
                 hasScanned = true
             } catch {

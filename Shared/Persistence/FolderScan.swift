@@ -7,6 +7,8 @@ nonisolated struct FolderScan: Sendable {
     /// Files that haven't been downloaded, so their contents aren't known. They
     /// have no hash.
     let unidentified: [SongFolder.Song]
+    /// Files that are here but couldn't be read, by path, with the reason.
+    let unreadable: [String: String]
 
     /// Lists the modules in `root`, reading only those that aren't in `known`
     /// (by path) or have changed since. Never downloads a file just to see
@@ -18,30 +20,40 @@ nonisolated struct FolderScan: Sendable {
         }
         var songs: [SongFolder.Song] = []
         var unidentified: [SongFolder.Song] = []
+        var unreadable: [String: String] = [:]
         while let path = enumerator.nextObject() as? String {
             let url = root.appending(path: path)
             if url.lastPathComponent.hasPrefix(".") {
                 enumerator.skipDescendants()
                 continue
             }
-            // A file can go away or be unreadable; the rest still count.
-            guard ModuleFile.isSupported(url), let found = try? song(at: path, in: root, contentHash: "") else {
+            guard ModuleFile.isSupported(url),
+                  enumerator.fileAttributes?[.type] as? FileAttributeType != .typeDirectory else {
                 continue
             }
-            if let old = known[path], old.size == found.size, old.modified == found.modified {
-                songs.append(old)
-            } else if !isDownloaded(url) {
-                unidentified.append(found)
-            } else if let data = try? Data(contentsOf: url) {
-                songs.append(SongFolder.Song(
-                    path: path,
-                    contentHash: ModuleFileContents.hash(data),
-                    size: found.size,
-                    modified: found.modified
-                ))
+            do {
+                let found = try song(at: path, in: root, contentHash: "")
+                if let old = known[path], old.size == found.size, old.modified == found.modified {
+                    songs.append(old)
+                } else if !isDownloaded(url) {
+                    unidentified.append(found)
+                } else {
+                    songs.append(SongFolder.Song(
+                        path: path,
+                        contentHash: ModuleFileContents.hash(try Data(contentsOf: url)),
+                        size: found.size,
+                        modified: found.modified
+                    ))
+                }
+            } catch CocoaError.fileReadNoSuchFile {
+                // It went away meanwhile.
+                continue
+            } catch {
+                // The rest still count.
+                unreadable[path] = error.localizedDescription
             }
         }
-        return FolderScan(songs: songs, unidentified: unidentified)
+        return FolderScan(songs: songs, unidentified: unidentified, unreadable: unreadable)
     }
 
     /// Describes the file at `path`. Throws if it isn't a file.

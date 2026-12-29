@@ -27,6 +27,8 @@ final class TrackLibrary {
     private(set) var folder: SongFolder?
     /// Whether the user picked a folder that can't be found now.
     private(set) var isFolderMissing = false
+    /// Whether the user has picked a folder, even if it can't be found now.
+    var hasFolder: Bool { folder != nil || isFolderMissing }
     /// Whether songs are copied into the folder. Songs that are in it are found
     /// there either way.
     var keepsCopies: Bool {

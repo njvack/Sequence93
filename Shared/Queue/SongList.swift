@@ -16,8 +16,7 @@ struct SongEntry: Identifiable {
 }
 
 /// The songs in the queue or in one playlist, and the edits you can make to
-/// them. Every edit is kept right away and can be undone. For a playlist, edits
-/// go in a draft until `save()` makes them part of the playlist itself.
+/// them. Every edit is saved right away and can be undone.
 @Observable
 final class SongList: Identifiable {
     static let queueID = "queue"
@@ -26,8 +25,6 @@ final class SongList: Identifiable {
     /// Nil for the queue.
     private(set) var name: String?
     private(set) var entries: [SongEntry] = []
-    /// Whether a playlist has changes that haven't been saved.
-    private(set) var isEdited = false
     /// Selected rows. Only one list is on screen at a time, so menu commands
     /// can read it here.
     var selection: Set<SongEntry.ID> = []
@@ -39,27 +36,16 @@ final class SongList: Identifiable {
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "playlists")
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let playlist: Playlist
-    /// The playlist's saved songs, in order.
-    @ObservationIgnored private var saved: [PlaylistEntry]
-    @ObservationIgnored private var draft: PlaylistDraft?
+    /// The stored record of each of `entries`, in order.
+    @ObservationIgnored private var records: [PlaylistEntry]
 
-    init(playlist: Playlist, context: ModelContext) throws {
+    init(playlist: Playlist, context: ModelContext) {
         self.playlist = playlist
         self.context = context
         id = playlist.name == nil ? Self.queueID : playlist.identifier
         name = playlist.name
-        saved = playlist.entries.sorted { $0.position < $1.position }
-
-        let identifier = playlist.identifier
-        var drafts = FetchDescriptor<PlaylistDraft>(predicate: #Predicate { $0.playlistIdentifier == identifier })
-        drafts.fetchLimit = 1
-        if name != nil, let draft = try context.fetch(drafts).first {
-            self.draft = draft
-            isEdited = true
-            entries = try Self.files(in: draft, context: context).map(SongEntry.init)
-        } else {
-            entries = saved.map { SongEntry(trackerFile: $0.trackerFile) }
-        }
+        records = playlist.entries.sorted { $0.position < $1.position }
+        entries = records.map { SongEntry(trackerFile: $0.trackerFile) }
     }
 
     var isQueue: Bool { name == nil }
@@ -137,58 +123,22 @@ final class SongList: Identifiable {
         move(fromOffsets: selected, toOffset: last + 2)
     }
 
-    // MARK: - Saving
+    // MARK: - Changing the playlist
 
-    /// Makes the changes part of the playlist. The queue is always saved.
-    func save() {
-        guard isEdited else {
-            return
-        }
-        writeSaved()
-        discardDraft()
-        saveContext()
-        store?.didSave()
-    }
-
-    /// The songs as they were last saved.
-    var savedFiles: [TrackerFile] { saved.compactMap(\.trackerFile) }
-
-    /// Changes the saved songs to match a change made on another device. Unsaved
-    /// changes here are kept on top of it.
-    func replaceSaved(with files: [TrackerFile]) {
+    /// Matches a change made on another device.
+    func replaceSongs(with files: [TrackerFile]) {
         let before = entries
-        let filesByHash = Dictionary((files + self.files).map { ($0.contentHash, $0) }, uniquingKeysWith: { first, _ in first })
-        var songs = files.map(\.contentHash)
-        if isEdited {
-            songs = PlaylistMerge(
-                base: savedFiles.map(\.contentHash),
-                ours: self.files.map(\.contentHash),
-                theirs: songs
-            ).songs
-        }
         // Songs that stay keep their entries, so playback and the selection do too.
         var old = Dictionary(grouping: entries, by: { $0.trackerFile?.contentHash ?? "" })
-        let updated = songs.map { hash in
-            old[hash]?.isEmpty == false ? old[hash, default: []].removeFirst() : SongEntry(trackerFile: filesByHash[hash])
+        entries = files.map { file in
+            let hash = file.contentHash
+            return old[hash]?.isEmpty == false ? old[hash, default: []].removeFirst() : SongEntry(trackerFile: file)
         }
-        entries = files.map(SongEntry.init)
-        writeSaved()
-        entries = updated
         selection.formIntersection(entries.map(\.id))
         // Undoing past this would undo the other device's change.
         store?.undoManager?.removeAllActions(withTarget: self)
-        keepChanges()
+        writeRecords()
         delegate?.songList(self, didChangeFrom: before)
-    }
-
-    /// Goes back to the playlist as it was last saved. Can be undone.
-    func revertToSaved() {
-        guard isEdited else {
-            return
-        }
-        edit(String(localized: "Revert to Saved")) {
-            entries = saved.map { SongEntry(trackerFile: $0.trackerFile) }
-        }
     }
 
     /// Call through `PlaylistStore`, which keeps the playlists sorted.
@@ -204,8 +154,7 @@ final class SongList: Identifiable {
     func delete() {
         entries = []
         selection = []
-        discardDraft()
-        saved = []
+        records = []
         context.delete(playlist)
         saveContext()
     }
@@ -214,15 +163,6 @@ final class SongList: Identifiable {
 // MARK: - Private
 
 private extension SongList {
-    /// The draft's songs. Records of files are never deleted, so they should
-    /// all be there; one that isn't shows up as missing.
-    static func files(in draft: PlaylistDraft, context: ModelContext) throws -> [TrackerFile?] {
-        let hashes = draft.songs
-        let found = try context.fetch(FetchDescriptor<TrackerFile>(predicate: #Predicate { hashes.contains($0.contentHash) }))
-        let byHash = Dictionary(found.map { ($0.contentHash, $0) }, uniquingKeysWith: { first, _ in first })
-        return hashes.map { byHash[$0] }
-    }
-
     var selectedOffsets: IndexSet {
         IndexSet(entries.indices.filter { selection.contains(entries[$0].id) })
     }
@@ -232,12 +172,15 @@ private extension SongList {
         let before = entries
         change()
         selection.formIntersection(entries.map(\.id))
-        keepChanges()
+        writeRecords()
         store?.undoManager?.registerUndo(withTarget: self) { list in
             list.restore(before, actionName: actionName)
         }
         store?.undoManager?.setActionName(actionName)
         delegate?.songList(self, didChangeFrom: before)
+        if !isQueue {
+            store?.didChange()
+        }
     }
 
     /// Puts the songs back as they were. Goes through `edit`, so it can be
@@ -250,54 +193,26 @@ private extension SongList {
         }
     }
 
-    /// Stores the songs: the queue directly, a playlist's in its draft.
-    func keepChanges() {
-        if isQueue {
-            writeSaved()
-        } else if entries.elementsEqual(saved, by: { $0.trackerFile === $1.trackerFile }) {
-            discardDraft()
-        } else {
-            let songs = entries.map { $0.trackerFile?.contentHash ?? "" }
-            if let draft {
-                draft.songs = songs
-            } else {
-                let draft = PlaylistDraft(playlistIdentifier: id, songs: songs)
-                context.insert(draft)
-                self.draft = draft
-            }
-            isEdited = true
-        }
-        saveContext()
-    }
-
-    /// Makes the playlist's saved songs match `entries`, reusing the records
-    /// that are there.
-    func writeSaved() {
+    /// Stores `entries`, reusing the records that are there.
+    func writeRecords() {
         for (index, entry) in entries.enumerated() {
-            guard index < saved.count else {
+            guard index < records.count else {
                 let new = PlaylistEntry(position: index, trackerFile: entry.trackerFile)
                 context.insert(new)
                 new.playlist = playlist
-                saved.append(new)
+                records.append(new)
                 continue
             }
-            if saved[index].position != index {
-                saved[index].position = index
+            if records[index].position != index {
+                records[index].position = index
             }
-            if saved[index].trackerFile !== entry.trackerFile {
-                saved[index].trackerFile = entry.trackerFile
+            if records[index].trackerFile !== entry.trackerFile {
+                records[index].trackerFile = entry.trackerFile
             }
         }
-        saved.dropFirst(entries.count).forEach(context.delete)
-        saved.removeLast(saved.count - entries.count)
-    }
-
-    func discardDraft() {
-        if let draft {
-            context.delete(draft)
-        }
-        draft = nil
-        isEdited = false
+        records.dropFirst(entries.count).forEach(context.delete)
+        records.removeLast(records.count - entries.count)
+        saveContext()
     }
 
     func saveContext() {

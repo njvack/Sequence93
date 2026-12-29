@@ -2,10 +2,10 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Told when saved playlists change, so that they can be written to the songs
+/// Told when playlists change, so that they can be written to the library
 /// folder.
 protocol PlaylistStoreDelegate: AnyObject {
-    func playlistStoreDidSave(_ store: PlaylistStore)
+    func playlistStoreDidChange(_ store: PlaylistStore)
     func playlistStore(_ store: PlaylistStore, didDelete list: SongList)
 }
 
@@ -43,11 +43,11 @@ final class PlaylistStore {
             context.insert(unnamed)
             try context.save()
         }
-        queue = try SongList(playlist: unnamed, context: context)
+        queue = SongList(playlist: unnamed, context: context)
         shown = queue
         queue.store = self
         for playlist in stored where playlist.name != nil {
-            let list = try SongList(playlist: playlist, context: context)
+            let list = SongList(playlist: playlist, context: context)
             list.store = self
             playlists.append(list)
         }
@@ -62,12 +62,12 @@ final class PlaylistStore {
         all.first { $0.id == id }
     }
 
-    /// Makes a playlist of `files`, already saved, and shows it.
+    /// Makes a playlist of `files` and shows it.
     @discardableResult
     func create(named name: String, files: [TrackerFile] = []) throws -> SongList {
         let list = try insert(Playlist(name: name), files: files)
         shown = list
-        didSave()
+        didChange()
         return list
     }
 
@@ -78,9 +78,9 @@ final class PlaylistStore {
         try insert(playlist, files: files)
     }
 
-    /// Lists call this when they save.
-    func didSave() {
-        delegate?.playlistStoreDidSave(self)
+    /// Playlists call this when they change.
+    func didChange() {
+        delegate?.playlistStoreDidChange(self)
     }
 
     @discardableResult
@@ -92,7 +92,7 @@ final class PlaylistStore {
             entry.playlist = playlist
         }
         try context.save()
-        let list = try SongList(playlist: playlist, context: context)
+        let list = SongList(playlist: playlist, context: context)
         list.store = self
         playlists.append(list)
         sort()
@@ -105,7 +105,7 @@ final class PlaylistStore {
         }
         list.setName(name)
         sort()
-        didSave()
+        didChange()
     }
 
     /// Deletes a playlist for good. Its files stay where they are.
