@@ -92,7 +92,7 @@ nonisolated struct PlaylistFolder: Sendable {
 
     @concurrent
     static func trash(_ name: String, in root: URL) async throws {
-        try FileManager.default.trashItem(at: url(in: root).appending(path: name), resultingItemURL: nil)
+        try FileManager.default.moveToTrash(url(in: root).appending(path: name))
     }
 
     private static func url(in root: URL) -> URL {

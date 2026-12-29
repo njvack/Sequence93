@@ -5,7 +5,7 @@ struct SongSoundSettingsRows: View {
     let player: QueuePlayer
 
     var body: some View {
-        Picker("Stereo:", selection: hasOwnSeparation) {
+        Picker(settingLabel("Stereo"), selection: hasOwnSeparation) {
             Text("Default").tag(false)
             Text("Just This Song").tag(true)
         }
@@ -16,7 +16,7 @@ struct SongSoundSettingsRows: View {
                 set: { player.songStereoSeparation = $0 }
             ))
         } else {
-            LabeledContent("Separation:") {
+            LabeledContent(settingLabel("Separation")) {
                 Text(player.defaultStereoSeparation, format: .percent)
                     .monospacedDigit()
             }
@@ -64,7 +64,7 @@ private struct VolumeOffsetSlider: View {
     private static let bounds = Double(Loudness.offsetRange.lowerBound)...Double(Loudness.offsetRange.upperBound)
 
     var body: some View {
-        LabeledContent("Volume:") {
+        LabeledContent(settingLabel("Volume")) {
             HStack {
                 Slider(value: steppedValue, in: Self.bounds) {
                     Text("Volume Adjustment")
@@ -102,7 +102,7 @@ private struct StereoSeparationSlider: View {
     private static let bounds = Double(StereoSeparation.range.lowerBound)...Double(StereoSeparation.range.upperBound)
 
     var body: some View {
-        LabeledContent("Separation:") {
+        LabeledContent(settingLabel("Separation")) {
             HStack {
                 Text("Mono")
                     .foregroundStyle(.secondary)

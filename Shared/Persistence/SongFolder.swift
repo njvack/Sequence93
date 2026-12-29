@@ -212,7 +212,7 @@ final class SongFolder {
     }
 
     func trash(_ song: Song) throws {
-        try FileManager.default.trashItem(at: root.appending(path: song.path), resultingItemURL: nil)
+        try FileManager.default.moveToTrash(root.appending(path: song.path))
         songsByPath[song.path] = nil
         if pathsByHash[song.contentHash] == song.path {
             // There may be another file of it.

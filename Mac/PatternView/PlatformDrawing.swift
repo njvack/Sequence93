@@ -4,6 +4,9 @@ typealias PlatformColor = NSColor
 typealias PlatformFont = NSFont
 
 extension PlatformFont {
+    /// For the names in the song inspector.
+    static let sampleNameSize: CGFloat = 10
+
     /// For the tracker grid.
     static func patternCell(size: CGFloat) -> NSFont {
         NSFont(name: "SF Mono", size: size) ?? .monospacedDigitSystemFont(ofSize: size, weight: .medium)

@@ -43,8 +43,8 @@ enum Typography {
     static let songTitle: Font = .system(size: 13, weight: .semibold)
 
     // MARK: — Sample name in inspector
-    // 10pt · regular · SF Mono
-    static let sampleName: Font = Font.custom("SF Mono", size: 10)
+    // 10pt (12pt on iOS) · regular · system monospaced
+    static let sampleName: Font = .system(size: PlatformFont.sampleNameSize, design: .monospaced)
 }
 
 // MARK: — Convenience modifiers

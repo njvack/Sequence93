@@ -7,7 +7,7 @@ struct SongLoopSettingsRows: View {
     let player: QueuePlayer
 
     var body: some View {
-        Picker("Looping:", selection: hasOwnSettings) {
+        Picker(settingLabel("Looping"), selection: hasOwnSettings) {
             Text("Default").tag(false)
             Text("Just This Song").tag(true)
         }
@@ -21,7 +21,7 @@ struct SongLoopSettingsRows: View {
                 note("These settings are for every subsong in this file.")
             }
         }
-        LabeledContent("Length:") {
+        LabeledContent(settingLabel("Length")) {
             SongLengthText(player: player, looping: player.looping(for: player.songLoopSettings))
         }
         if hasNoLoopPoint {
@@ -69,7 +69,7 @@ struct DefaultLoopSettingsView: View {
         Form {
             LoopSettingsFields(settings: $player.defaultLoopSettings)
             if let title = player.songTitle, player.session.timeline?.isWrittenToLoop == true {
-                LabeledContent("Length:") {
+                LabeledContent(settingLabel("Length")) {
                     VStack(alignment: .leading) {
                         SongLengthText(player: player, looping: player.defaultLoopSettings.looping)
                         Text("for “\(title)”")
@@ -90,12 +90,12 @@ private struct LoopSettingsFields: View {
     @Binding var settings: LoopSettings
 
     var body: some View {
-        Picker("When a song loops:", selection: $settings.loopsForever) {
+        Picker(settingLabel("When a song loops"), selection: $settings.loopsForever) {
             Text("Repeat, Then End").tag(false)
             Text("Loop Forever").tag(true)
         }
         if !settings.loopsForever {
-            LabeledContent("Repeats:") {
+            LabeledContent(settingLabel("Repeats")) {
                 HStack {
                     Text(settings.repeats, format: .number)
                         .monospacedDigit()
@@ -105,7 +105,7 @@ private struct LoopSettingsFields: View {
                     .labelsHidden()
                 }
             }
-            LabeledContent("Fade out:") {
+            LabeledContent(settingLabel("Fade out")) {
                 HStack {
                     if settings.fadeSeconds > 0 {
                         Text(Duration.seconds(settings.fadeSeconds), format: .units(allowed: [.seconds], width: .wide))
