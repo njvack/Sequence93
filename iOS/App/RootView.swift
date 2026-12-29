@@ -6,6 +6,8 @@ struct RootView: View {
 
     @State private var isShowingPlayer = false
     @Environment(\.undoManager) private var undoManager
+    /// For when the window has none.
+    @State private var ownUndoManager = UndoManager()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +28,7 @@ struct RootView: View {
         .playlistPrompts(for: player)
         .libraryFolderPrompt(for: player)
         .onChange(of: undoManager, initial: true) {
-            player.playlists.undoManager = undoManager
+            player.playlists.undoManager = undoManager ?? ownUndoManager
         }
         .task(id: player.session.isPlaying) { await followPlayback() }
         // The palette in Design/ is dark only.

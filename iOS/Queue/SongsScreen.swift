@@ -37,6 +37,7 @@ struct SongsScreen: View {
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .undoBar(for: player, list: list)
         .fileImporter(
             isPresented: $isAddingFiles,
             allowedContentTypes: ModuleFile.contentTypes + [.folder],
