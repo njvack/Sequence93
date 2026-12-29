@@ -91,7 +91,7 @@ final class PlayerSession {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let audioEngine = AudioEngine()
     @ObservationIgnored private var eventTask: Task<Void, Never>?
-    /// Seeks and changes of subsong sent to the player that haven't taken effect yet.
+    /// Seeks and changes of subsong sent to the player that haven't been heard yet.
     @ObservationIgnored private var pendingSeeks = 0
     private var player: Player? { audioEngine.player }
 
@@ -233,9 +233,13 @@ final class PlayerSession {
         }
         playbackState = state
 
-        setPosition(order: state.order, pattern: state.pattern, row: state.row)
-        let seconds = Int(songSeconds(state.positionSeconds))
-        if elapsedSeconds != seconds { elapsedSeconds = seconds }
+        // Until a seek is heard, `state` is from before it. Keep showing where
+        // the seek is going instead of jumping back.
+        if pendingSeeks <= 0 {
+            setPosition(order: state.order, pattern: state.pattern, row: state.row)
+            let seconds = Int(songSeconds(state.positionSeconds))
+            if elapsedSeconds != seconds { elapsedSeconds = seconds }
+        }
         let newTempo = Int(state.tempo.rounded())
         if tempo != newTempo { tempo = newTempo }
 
