@@ -5,8 +5,9 @@ import OSLog
 /// way for phone calls, other apps and unplugged headphones.
 final class AudioSession {
     private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "audio")
-    private let session = AVAudioSession.sharedInstance()
     private weak var player: QueuePlayer?
+    /// Whether we have the device's audio, so that songs can play.
+    private(set) var isActive = false
     /// Whether an interruption stopped the music, rather than the user.
     private var wasInterrupted = false
 
@@ -14,7 +15,7 @@ final class AudioSession {
     func start(for player: QueuePlayer) {
         self.player = player
         do {
-            try session.setCategory(.ambient)
+            try AVAudioSession.sharedInstance().setCategory(.ambient)
         } catch {
             Self.logger.error("Couldn't set the audio category: \(error)")
         }
@@ -22,11 +23,12 @@ final class AudioSession {
         let center = NotificationCenter.default
         _ = center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification, object: nil, queue: .main) { [weak self] notification in
             let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
-            guard context?.source == .system else {
-                return
-            }
+            let isInterruption = context?.source == .system
             MainActor.assumeIsolated {
-                self?.interrupt()
+                self?.isActive = false
+                if isInterruption {
+                    self?.interrupt()
+                }
             }
         }
         _ = center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: nil, queue: .main) { [weak self] notification in
@@ -34,6 +36,11 @@ final class AudioSession {
             let shouldResume = context?.recommendation == .shouldResume
             MainActor.assumeIsolated {
                 self?.endInterruption(shouldResume: shouldResume)
+            }
+        }
+        _ = center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.isActive = false
             }
         }
         _ = center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] notification in
@@ -46,18 +53,27 @@ final class AudioSession {
     }
 
     /// Takes over from other apps' audio.
-    func prepareToPlay() throws {
+    func activate() async throws {
         wasInterrupted = false
-        if session.category != .playback {
-            try session.setCategory(.playback)
-        }
-        try session.setActive(true)
+        try await Self.activateForPlayback()
+        isActive = true
     }
 }
 
 // MARK: - Private
 
 private extension AudioSession {
+    /// Off the main actor, because the system can take a while over this.
+    @concurrent
+    nonisolated static func activateForPlayback() async throws {
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback {
+            try session.setCategory(.playback)
+        }
+        // False is only for a route picker on Apple Watch.
+        _ = try await session.activate()
+    }
+
     func interrupt() {
         if let player, player.session.isPlaying {
             player.pause()
