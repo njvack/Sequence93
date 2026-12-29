@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads and writes the settings files in the songs folder, off the main actor
+/// Reads and writes the settings files in the library folder, off the main actor
 /// because the folder may be on a slow disk.
 nonisolated struct SettingsFolder: Sendable {
     let files: [SettingsFile]
@@ -37,7 +37,7 @@ nonisolated struct SettingsFolder: Sendable {
     static func write(_ file: SettingsFile, in root: URL) async throws {
         let folder = url(in: root)
         if !FileManager.default.fileExists(atPath: folder.path) {
-            // Without intermediates, so a missing songs folder isn't made again.
+            // Without intermediates, so a missing library folder isn't made again.
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         }
         try file.data.write(to: folder.appending(path: file.fileName), options: .atomic)

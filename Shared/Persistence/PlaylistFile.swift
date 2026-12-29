@@ -1,6 +1,6 @@
 import Foundation
 
-/// A playlist as a file in the songs folder: extended M3U, with comments that
+/// A playlist as a file in the library folder: extended M3U, with comments that
 /// other players ignore. See docs/library-folder.md for the format.
 nonisolated struct PlaylistFile: Hashable, Sendable {
     /// One line of the playlist. A song is known by its content hash. One that

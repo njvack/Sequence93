@@ -92,10 +92,8 @@ struct PlaylistSyncTests {
     @Test func editsOnBothDevicesAreMerged() async throws {
         try await share("abc")
         try mac.list("Mine").insert(try mac.files("d"))
-        try mac.list("Mine").save()
         let theirs = try other.list("Mine")
         theirs.remove([theirs.entries[0].id])
-        theirs.save()
         await mac.update()
         await other.update()
         await mac.update()
@@ -107,32 +105,24 @@ struct PlaylistSyncTests {
     @Test func reorderingOnBothIsReported() async throws {
         try await share("abc")
         try mac.list("Mine").move(fromOffsets: [0], toOffset: 3)
-        try mac.list("Mine").save()
         try other.list("Mine").move(fromOffsets: [2], toOffset: 0)
-        try other.list("Mine").save()
 
         #expect(await mac.update() == [])
         #expect(await other.update() == ["Mine"])
         #expect(other.songs("Mine") == "bca")
     }
 
-    @Test func unsavedChangesStayHereAndSurviveOthers() async throws {
+    @Test func songsThatStayKeepTheirEntries() async throws {
         try await share("abc")
         let theirs = try other.list("Mine")
         theirs.insert(try other.files("e"))
         let kept = theirs.entries[1].id
-        await other.update()
         try mac.list("Mine").insert(try mac.files("d"), at: 0)
-        try mac.list("Mine").save()
         await mac.update()
         await other.update()
 
-        #expect(theirs.files.compactMap(\.moduleTitle).joined() == "dabce")
-        #expect(theirs.isEdited)
-        #expect(theirs.savedFiles.compactMap(\.moduleTitle).joined() == "dabc")
+        #expect(other.songs("Mine") == "dabce")
         #expect(theirs.entries[2].id == kept)
-        await mac.update()
-        #expect(mac.songs("Mine") == "dabc")
     }
 
     @Test func renamingInEitherPlaceWorks() async throws {
@@ -169,7 +159,6 @@ struct PlaylistSyncTests {
     @Test func aChangeElsewhereWinsOverDeleting() async throws {
         try await share("ab")
         try other.list("Mine").insert(try other.files("c"))
-        try other.list("Mine").save()
         await other.update()
         let list = try mac.list("Mine")
         mac.playlists.delete(list)
@@ -244,7 +233,6 @@ struct PlaylistSyncTests {
         #expect(mac.songs("Mine") == "abc")
 
         try mac.list("Mine").insert(try mac.files("d"))
-        try mac.list("Mine").save()
         await mac.update()
         await mac.update()
         #expect(mac.songs("Mine") == "abcd")

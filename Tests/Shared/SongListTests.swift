@@ -82,50 +82,29 @@ struct SongListTests {
 
     // MARK: - Playlists
 
-    @Test func editsToAPlaylistAreKeptWithoutSaving() throws {
+    @Test func editsToAPlaylistAreSaved() throws {
         let list = try playlists.create(named: "Mine", files: files("a", "b", "a"))
-        #expect(!list.isEdited)
         list.move(fromOffsets: [1], toOffset: 0)
         list.insert(files("c"))
-        #expect(list.isEdited)
+        list.remove([list.entries[1].id])
 
         let reopened = try relaunch()
         #expect(reopened.shown.name == "Mine")
-        #expect(reopened.shown.isEdited)
-        #expect(names(reopened.shown) == ["b", "a", "a", "c"])
-
-        reopened.shown.revertToSaved()
-        #expect(names(reopened.shown) == ["a", "b", "a"])
-        #expect(!reopened.shown.isEdited)
+        #expect(names(reopened.shown) == ["b", "a", "c"])
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlaylistEntry>()) == 3)
     }
 
-    @Test func savingMakesEditsPartOfThePlaylist() throws {
-        let list = try playlists.create(named: "Mine", files: files("a", "b", "c"))
-        list.remove([list.entries[0].id])
-        list.save()
-        #expect(!list.isEdited)
-
-        let reopened = try relaunch()
-        #expect(!reopened.shown.isEdited)
-        #expect(names(reopened.shown) == ["b", "c"])
-        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlaylistDraft>()) == 0)
-        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlaylistEntry>()) == 2)
-    }
-
-    @Test func undoingBackToTheSavedSongsIsNotAnEdit() throws {
+    @Test func undoingShowsThePlaylistAndIsSaved() throws {
         let list = try playlists.create(named: "Mine", files: files("a", "b"))
         let undoManager = makeUndoManager()
         undoManager.beginUndoGrouping()
         list.removeAll()
         undoManager.endUndoGrouping()
-        #expect(list.isEdited)
 
         playlists.shown = queue
         undoManager.undo()
-        #expect(names(list) == ["a", "b"])
-        #expect(!list.isEdited)
-        // Undo changes something you can see.
         #expect(playlists.shown === list)
+        #expect(names(try relaunch().shown) == ["a", "b"])
     }
 
     @Test func playlistsStaySortedByName() throws {
@@ -150,7 +129,6 @@ struct SongListTests {
         #expect(reopened.playlists.map(\.title) == ["Kept"])
         #expect(names(reopened.queue) == ["a"])
         #expect(try container.mainContext.fetchCount(FetchDescriptor<TrackerFile>()) == 1)
-        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlaylistDraft>()) == 0)
     }
 
     @Test func m3uKeepsEachSongOnItsOwnLines() {

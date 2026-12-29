@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-/// Keeps the saved playlists and the files in the songs folder in step. It
+/// Keeps the playlists and the files in the library folder in step. It
 /// remembers each playlist as it was when both last agreed, which is how it
 /// knows what has changed on each side.
 final class PlaylistSync {
@@ -133,7 +133,7 @@ private extension PlaylistSync {
             return false
         }
 
-        let ours = list?.savedFiles.map(\.contentHash)
+        let ours = list?.files.map(\.contentHash)
         var songs = theirs
         var isOrderConflict = false
         if let ours, ours != theirs {
@@ -161,7 +161,7 @@ private extension PlaylistSync {
                 try library.file(for: key, orNewNamed: info[key].map(Self.fileName) ?? key, title: info[key]?.title)
             }
             if let list {
-                list.replaceSaved(with: files)
+                list.replaceSongs(with: files)
                 if list.title != name {
                     playlists.rename(list, to: name)
                 }
@@ -211,8 +211,8 @@ private extension PlaylistSync {
             known[id] = nil
         }
         for list in playlists.playlists where entries[list.id] == nil {
-            let songs = list.savedFiles.map(\.contentHash)
-            if var base = known[list.id], base.songs == songs, base.name == list.title, !list.isEdited {
+            let songs = list.files.map(\.contentHash)
+            if var base = known[list.id], base.songs == songs, base.name == list.title {
                 guard let missingSince = base.missingSince else {
                     base.missingSince = now
                     known[list.id] = base
