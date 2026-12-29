@@ -68,7 +68,8 @@ private extension AudioSession {
     nonisolated static func activateForPlayback() async throws {
         let session = AVAudioSession.sharedInstance()
         if session.category != .playback {
-            try session.setCategory(.playback)
+            // Long-form audio shares its AirPlay speaker with Music and Podcasts.
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
         }
         // False is only for a route picker on Apple Watch.
         _ = try await session.activate()
@@ -88,8 +89,10 @@ private extension AudioSession {
         wasInterrupted = false
     }
 
-    /// When headphones go away, the music shouldn't carry on out loud.
+    /// AirPlay's delay is much longer than the built-in speaker's. And when
+    /// headphones go away, the music shouldn't carry on out loud.
     func handleRouteChange(_ reason: AVAudioSession.RouteChangeReason?) {
+        player?.session.updateOutputLatency()
         if reason == .oldDeviceUnavailable, let player, player.session.isPlaying {
             player.pause()
         }

@@ -77,6 +77,11 @@ private struct PlayerControls: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) {
+                AirPlayButton()
+                    .frame(width: 44, height: 44)
+            }
         }
         .padding()
         .frame(maxWidth: 600)
