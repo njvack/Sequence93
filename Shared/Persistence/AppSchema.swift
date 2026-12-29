@@ -14,7 +14,7 @@ extension ModelContainer {
         )
         let localConfig = ModelConfiguration(
             "local",
-            schema: Schema([TrackerFileLocal.self, PlaylistDraft.self]),
+            schema: Schema([TrackerFileLocal.self]),
             cloudKitDatabase: .none
         )
         return try appContainerOrNew(synced: syncedConfig, local: localConfig)
@@ -57,7 +57,7 @@ extension ModelContainer {
     /// Opens the two stores.
     static func appContainer(synced: ModelConfiguration, local: ModelConfiguration) throws -> ModelContainer {
         let container = try ModelContainer(
-            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self, PlaylistDraft.self,
+            for: TrackerFile.self, Playlist.self, PlaylistEntry.self, TrackerFileLocal.self,
             configurations: synced, local
         )
         guard try !hasOldHashes(ModelContext(container)) else {

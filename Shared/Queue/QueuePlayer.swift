@@ -85,6 +85,8 @@ final class QueuePlayer {
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
     @ObservationIgnored private var isRefreshingFolder = false
     @ObservationIgnored private var needsFolderRefresh = false
+    /// Waits for a pause in the edits before writing them to the folder.
+    @ObservationIgnored private var playlistChangeTask: Task<Void, Never>?
 
     @ObservationIgnored weak var delegate: (any QueuePlayerDelegate)?
     /// Held because a `ModelContext` doesn't keep its container alive.
@@ -218,7 +220,7 @@ final class QueuePlayer {
 
     /// Catches up with changes made to the folder in Finder or on other
     /// devices, then copies in songs from the lists that aren't there yet, and
-    /// writes playlists that have been saved.
+    /// writes playlists that have changed.
     func refreshFolder() async {
         needsFolderRefresh = true
         guard !isRefreshingFolder else {
@@ -471,16 +473,24 @@ final class QueuePlayer {
 // MARK: - PlaylistStoreDelegate
 
 extension QueuePlayer: PlaylistStoreDelegate {
-    func playlistStoreDidSave(_ store: PlaylistStore) {
+    func playlistStoreDidChange(_ store: PlaylistStore) {
         guard library.folder != nil else {
             return
         }
-        Task { await refreshFolder() }
+        // Edits come in bursts, and each refresh looks through the whole folder.
+        playlistChangeTask?.cancel()
+        playlistChangeTask = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled {
+                // On its own, so that another edit doesn't cancel it halfway.
+                Task { await refreshFolder() }
+            }
+        }
     }
 
     func playlistStore(_ store: PlaylistStore, didDelete list: SongList) {
         playlistSync.noteDeletion(of: list.id)
-        playlistStoreDidSave(store)
+        playlistStoreDidChange(store)
     }
 }
 

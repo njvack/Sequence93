@@ -81,10 +81,6 @@ struct PlaylistActions: View {
     let list: SongList
 
     var body: some View {
-        if list.isEdited {
-            Button("Save Changes", systemImage: "square.and.arrow.down", action: list.save)
-            Button("Revert to Saved", systemImage: "arrow.uturn.backward", action: list.revertToSaved)
-        }
         Button(list.isQueue ? "Save as Playlist…" : "Duplicate…", systemImage: "plus.square.on.square") {
             player.playlistPrompts.saveAs(list)
         }

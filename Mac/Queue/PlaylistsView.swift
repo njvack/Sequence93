@@ -68,12 +68,6 @@ private struct PlaylistRow: View {
             Label(list.title, systemImage: symbol)
                 .lineLimit(1)
             Spacer()
-            if list.isEdited {
-                Text("Edited")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .help("Changes are kept, but not saved to the playlist yet")
-            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(isPlaying ? Text("Playing") : Text(""))
@@ -103,18 +97,10 @@ private struct PlaylistContextMenu: View {
         Button("Play", systemImage: "play") { player.play(list) }
             .disabled(list.entries.isEmpty)
         Divider()
-        if !list.isQueue {
-            Button("Save", systemImage: "square.and.arrow.down", action: list.save)
-                .disabled(!list.isEdited)
-        }
-        Button(list.isQueue ? "Save as Playlist…" : "Save As…", systemImage: "plus.square.on.square") {
+        Button(list.isQueue ? "Save as Playlist…" : "Duplicate…", systemImage: "plus.square.on.square") {
             player.playlistPrompts.saveAs(list)
         }
         .disabled(list.entries.isEmpty)
-        if !list.isQueue {
-            Button("Revert to Saved", systemImage: "arrow.uturn.backward", action: list.revertToSaved)
-                .disabled(!list.isEdited)
-        }
         Button("Export…", systemImage: "square.and.arrow.up") { player.export(list) }
             .disabled(list.entries.isEmpty)
         if !list.isQueue {

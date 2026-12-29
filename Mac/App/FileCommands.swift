@@ -64,17 +64,12 @@ private struct SaveMenu: View {
     var body: some View {
         let list = player.playlists.shown
         Divider()
-        Button("Save Playlist", action: list.save)
-            .keyboardShortcut("s")
-            .disabled(!list.isEdited)
-        Button(list.isQueue ? "Save Queue as Playlist…" : "Save Playlist As…") {
+        Button(list.isQueue ? "Save Queue as Playlist…" : "Duplicate Playlist…") {
             openWindow(id: Sequence93App.mainWindowID)
             player.playlistPrompts.saveAs(list)
         }
         .keyboardShortcut("s", modifiers: [.command, .shift])
         .disabled(list.entries.isEmpty)
-        Button("Revert to Saved", action: list.revertToSaved)
-            .disabled(!list.isEdited)
         Button("Export…") { player.export(list) }
             .disabled(list.entries.isEmpty)
     }

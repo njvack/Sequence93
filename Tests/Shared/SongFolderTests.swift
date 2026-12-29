@@ -57,6 +57,18 @@ struct SongFolderTests {
         #expect(player.missingFiles.isEmpty)
     }
 
+    @Test func editsToAPlaylistReachTheFolder() async throws {
+        await player.useFolder(root)
+        let list = try player.playlists.create(named: "Mine")
+        await player.add([try write("one"), try write("two")], to: list)
+
+        let url = root.appending(path: "Playlists/Mine.m3u8")
+        for _ in 0..<300 where (try? String(contentsOf: url, encoding: .utf8))?.contains("two.mod") != true {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(try String(contentsOf: url, encoding: .utf8).contains("../Songs/two.mod"))
+    }
+
     @Test func unreadableFilesAreCounted() async throws {
         _ = try write("good", in: root)
         let bad = try write("bad", in: root)
