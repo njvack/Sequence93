@@ -38,7 +38,7 @@ In order:
 - In a type: stored properties, then initializers and `deinit`, then API, then overrides.
 - After the type: one extension per protocol conformance headed `// MARK: - ProtocolName`, then a `private extension` headed `// MARK: - Private`. Use `// MARK: -` (hyphen) for sections.
 - A delegate protocol declared in the same file as its caller comes first.
-- Group folders by feature (`PatternView/`), not by kind (`Views/`, `Models/`). For iOS, shared logic goes in a shared folder with platform code beside it.
+- Group folders by feature (`PatternView/`), not by kind (`Views/`, `Models/`). Shared code goes in `Shared/`, and platform code in the same feature folder in `Mac/` or `iOS/`.
 - Dependencies point down only: libopenmpt → OpenMPTKit → Sequence93. Nothing app-shaped goes in OpenMPTKit. Make a new local package only for a piece with its own reason for being, not to tidy folders.
 
 ## Composition

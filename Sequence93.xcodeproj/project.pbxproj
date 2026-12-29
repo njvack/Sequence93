@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4C60D0032FF0000100ACD248 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C60D0042FF0000100ACD248 /* OpenMPTKit */; };
 		4CAFB7D62FC16609007C73E6 /* OpenMPTKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CAFB7D52FC16609007C73E6 /* OpenMPTKit */; };
 /* End PBXBuildFile section */
 
@@ -25,76 +26,55 @@
 			remoteGlobalIDString = 4C2FAEF62F8882BD00F20342;
 			remoteInfo = Sequence93;
 		};
+		4C60D0052FF0000100ACD248 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C2FAEEF2F8882BD00F20342 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C60D0012FF0000100ACD248;
+			remoteInfo = "Sequence93 iOS";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		4C2FAEF72F8882BD00F20342 /* Sequence93.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sequence93.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C2FAF062F8882BE00F20342 /* Sequence93Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C60D0062FF0000100ACD248 /* Sequence93.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sequence93.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Sequence93iOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4CB1E9142FBBE3BB007D7E9B /* Clibopenmpt */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Clibopenmpt; sourceTree = "<group>"; };
 		4CB1E9172FBC11F0007D7E9B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Package.swift; path = ../OpenMPTKit/Package.swift; sourceTree = "<group>"; };
 		4CB1E9182FBC1219007D7E9B /* OpenMPTKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = OpenMPTKit; path = ../OpenMPTKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		4C2FAEF92F8882BD00F20342 /* Sequence93 */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93;
-			sourceTree = "<group>";
-		};
-		4C2FAF092F8882BE00F20342 /* Sequence93Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sequence93Tests;
-			sourceTree = "<group>";
-		};
 		4C2FAF132F8882BE00F20342 /* Sequence93UITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sequence93UITests;
 			sourceTree = "<group>";
 		};
-		4C6030992F9DD02300ACD248 /* App */ = {
+		4C60C0012FF0000100ACD248 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = App;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		4C60309A2F9DD02300ACD248 /* Audio */ = {
+		4C60C0022FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Audio;
+			path = Mac;
 			sourceTree = "<group>";
 		};
-		4C60309B2F9DD02300ACD248 /* PatternView */ = {
+		4C60C0032FF0000100ACD248 /* iOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PatternView;
+			path = iOS;
 			sourceTree = "<group>";
 		};
-		4C60309C2F9DD02300ACD248 /* Persistence */ = {
+		4C60C0042FF0000100ACD248 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Persistence;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		4C60309D2F9DD02300ACD248 /* Design */ = {
+		4C60C0052FF0000100ACD248 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Design;
-			sourceTree = "<group>";
-		};
-		4C60B0012FE0000100ACD248 /* Queue */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Queue;
-			sourceTree = "<group>";
-		};
-		4C60B0022FE0000100ACD248 /* Transport */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Transport;
-			sourceTree = "<group>";
-		};
-		4C60B0032FE0000100ACD248 /* Inspector */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Inspector;
-			sourceTree = "<group>";
-		};
-		4C60B0042FE0000100ACD248 /* PlayerState */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PlayerState;
+			path = Mac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -122,25 +102,33 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C60D0082FF0000100ACD248 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C60D0032FF0000100ACD248 /* OpenMPTKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C60D0092FF0000100ACD248 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		4C2FAEEE2F8882BD00F20342 = {
 			isa = PBXGroup;
 			children = (
-				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
-				4C2FAF092F8882BE00F20342 /* Sequence93Tests */,
+				4C60C0012FF0000100ACD248 /* Shared */,
+				4C60C0022FF0000100ACD248 /* Mac */,
+				4C60C0032FF0000100ACD248 /* iOS */,
+				4C60C0062FF0000100ACD248 /* Tests */,
 				4C2FAF132F8882BE00F20342 /* Sequence93UITests */,
 				4C2FAEF82F8882BD00F20342 /* Products */,
-				4C6030992F9DD02300ACD248 /* App */,
-				4C60309A2F9DD02300ACD248 /* Audio */,
-				4C60B0012FE0000100ACD248 /* Queue */,
-				4C60B0022FE0000100ACD248 /* Transport */,
-				4C60B0032FE0000100ACD248 /* Inspector */,
-				4C60B0042FE0000100ACD248 /* PlayerState */,
-				4C60309B2F9DD02300ACD248 /* PatternView */,
-				4C60309C2F9DD02300ACD248 /* Persistence */,
-				4C60309D2F9DD02300ACD248 /* Design */,
 				4CB1E9132FBBE3BA007D7E9B /* Frameworks */,
 			);
 			sourceTree = "<group>";
@@ -151,8 +139,19 @@
 				4C2FAEF72F8882BD00F20342 /* Sequence93.app */,
 				4C2FAF062F8882BE00F20342 /* Sequence93Tests.xctest */,
 				4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */,
+				4C60D0062FF0000100ACD248 /* Sequence93.app */,
+				4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		4C60C0062FF0000100ACD248 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				4C60C0042FF0000100ACD248 /* Shared */,
+				4C60C0052FF0000100ACD248 /* Mac */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		4CB1E9132FBBE3BA007D7E9B /* Frameworks */ = {
@@ -181,16 +180,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				4C2FAEF92F8882BD00F20342 /* Sequence93 */,
-				4C6030992F9DD02300ACD248 /* App */,
-				4C60309A2F9DD02300ACD248 /* Audio */,
-				4C60309B2F9DD02300ACD248 /* PatternView */,
-				4C60309C2F9DD02300ACD248 /* Persistence */,
-				4C60309D2F9DD02300ACD248 /* Design */,
-				4C60B0012FE0000100ACD248 /* Queue */,
-				4C60B0022FE0000100ACD248 /* Transport */,
-				4C60B0032FE0000100ACD248 /* Inspector */,
-				4C60B0042FE0000100ACD248 /* PlayerState */,
+				4C60C0012FF0000100ACD248 /* Shared */,
+				4C60C0022FF0000100ACD248 /* Mac */,
 			);
 			name = Sequence93;
 			packageProductDependencies = (
@@ -214,7 +205,8 @@
 				4C2FAF082F8882BE00F20342 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				4C2FAF092F8882BE00F20342 /* Sequence93Tests */,
+				4C60C0042FF0000100ACD248 /* Shared */,
+				4C60C0052FF0000100ACD248 /* Mac */,
 			);
 			name = Sequence93Tests;
 			packageProductDependencies = (
@@ -246,6 +238,53 @@
 			productReference = 4C2FAF102F8882BE00F20342 /* Sequence93UITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		4C60D0012FF0000100ACD248 /* Sequence93 iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C60D00E2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93 iOS" */;
+			buildPhases = (
+				4C60D00C2FF0000100ACD248 /* Sources */,
+				4C60D0082FF0000100ACD248 /* Frameworks */,
+				4C60D00A2FF0000100ACD248 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4C60C0012FF0000100ACD248 /* Shared */,
+				4C60C0032FF0000100ACD248 /* iOS */,
+			);
+			name = "Sequence93 iOS";
+			packageProductDependencies = (
+				4C60D0042FF0000100ACD248 /* OpenMPTKit */,
+			);
+			productName = Sequence93;
+			productReference = 4C60D0062FF0000100ACD248 /* Sequence93.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4C60D0022FF0000100ACD248 /* Sequence93 iOS Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C60D00F2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93 iOS Tests" */;
+			buildPhases = (
+				4C60D00D2FF0000100ACD248 /* Sources */,
+				4C60D0092FF0000100ACD248 /* Frameworks */,
+				4C60D00B2FF0000100ACD248 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C60D0102FF0000100ACD248 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4C60C0042FF0000100ACD248 /* Shared */,
+			);
+			name = "Sequence93 iOS Tests";
+			packageProductDependencies = (
+			);
+			productName = Sequence93iOSTests;
+			productReference = 4C60D0072FF0000100ACD248 /* Sequence93iOSTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -266,6 +305,13 @@
 					4C2FAF0F2F8882BE00F20342 = {
 						CreatedOnToolsVersion = 26.3;
 						TestTargetID = 4C2FAEF62F8882BD00F20342;
+					};
+					4C60D0012FF0000100ACD248 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					4C60D0022FF0000100ACD248 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 4C60D0012FF0000100ACD248;
 					};
 				};
 			};
@@ -289,6 +335,8 @@
 				4C2FAEF62F8882BD00F20342 /* Sequence93 */,
 				4C2FAF052F8882BE00F20342 /* Sequence93Tests */,
 				4C2FAF0F2F8882BE00F20342 /* Sequence93UITests */,
+				4C60D0012FF0000100ACD248 /* Sequence93 iOS */,
+				4C60D0022FF0000100ACD248 /* Sequence93 iOS Tests */,
 			);
 		};
 /* End PBXProject section */
@@ -309,6 +357,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4C2FAF0E2F8882BE00F20342 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C60D00A2FF0000100ACD248 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C60D00B2FF0000100ACD248 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -339,6 +401,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C60D00C2FF0000100ACD248 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C60D00D2FF0000100ACD248 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -351,6 +427,11 @@
 			isa = PBXTargetDependency;
 			target = 4C2FAEF62F8882BD00F20342 /* Sequence93 */;
 			targetProxy = 4C2FAF112F8882BE00F20342 /* PBXContainerItemProxy */;
+		};
+		4C60D0102FF0000100ACD248 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C60D0012FF0000100ACD248 /* Sequence93 iOS */;
+			targetProxy = 4C60D0052FF0000100ACD248 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -629,6 +710,138 @@
 			};
 			name = Release;
 		};
+		4C60D0112FF0000100ACD248 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93;
+				PRODUCT_NAME = Sequence93;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4C60D0122FF0000100ACD248 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93;
+				PRODUCT_NAME = Sequence93;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4C60D0132FF0000100ACD248 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93iOSTests;
+				PRODUCT_NAME = Sequence93iOSTests;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sequence93.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sequence93";
+			};
+			name = Debug;
+		};
+		4C60D0142FF0000100ACD248 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = vack.nate.Sequence93iOSTests;
+				PRODUCT_NAME = Sequence93iOSTests;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sequence93.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sequence93";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -668,6 +881,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		4C60D00E2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93 iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C60D0112FF0000100ACD248 /* Debug */,
+				4C60D0122FF0000100ACD248 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C60D00F2FF0000100ACD248 /* Build configuration list for PBXNativeTarget "Sequence93 iOS Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C60D0132FF0000100ACD248 /* Debug */,
+				4C60D0142FF0000100ACD248 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -678,6 +909,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4C60D0042FF0000100ACD248 /* OpenMPTKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */;
+			productName = OpenMPTKit;
+		};
 		4CAFB7D52FC16609007C73E6 /* OpenMPTKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 4CB1E9192FBC140B007D7E9B /* XCLocalSwiftPackageReference "../OpenMPTKit" */;
