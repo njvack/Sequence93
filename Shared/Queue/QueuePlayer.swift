@@ -589,11 +589,7 @@ private extension QueuePlayer {
     }
 
     func startSession() {
-        do {
-            try session.play()
-        } catch {
-            self.error = .audioUnavailable(underlying: error)
-        }
+        session.play()
         updateNowPlaying()
     }
 

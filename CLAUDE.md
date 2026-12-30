@@ -8,7 +8,7 @@ A macOS (and eventually iOS/iPadOS) player for tracker module files (MOD, S3M, X
 Sequence93.xcodeproj/     Xcode project (repo root is the project root), with a Mac and an iOS app target
 Shared/                   Compiled into both apps
   App/                    Which files the app opens, errors
-  Audio/                  AudioEngine (AVAudioEngine host for OpenMPTKit's Player), PlayerSession (@Observable UI state), loudness measurement
+  Audio/                  PlayerSession (@Observable UI state), loudness measurement
   Queue/                  PlaylistStore (the queue and named playlists), SongList (one list and its edits), PlayOrder (what plays next), QueuePlayer (every control goes through here)
   Transport/              Scrubber, loop and sound settings, subsong picker, media keys, order navigation
   Inspector/              Song inspector (samples, instruments, message)
@@ -57,16 +57,17 @@ Out of MVP scope: tvOS and other operating systems
 
 All playback goes through **OpenMPTKit** (github.com/njvack/OpenMPTKit), a Swift package wrapping a vendored, lightly patched libopenmpt. libopenmpt plays MOD, S3M, XM, IT, MTM, FC and ~30 more formats with decades of quirk-fixing behind it. Don't reimplement format parsing or mixing in the app.
 
-OpenMPTKit gives three layers:
-- `Player` (`Sendable`): real-time playback via an `AVAudioSourceNode`. Control calls are queued; `player.state` returns latency-compensated `PlaybackState` (order, row, tick, VU, per-voice state) for the UI to poll; `player.events` is an `AsyncStream<PlaybackEvent>` for app logic.
+OpenMPTKit gives these layers:
+- `AudioOutput` (`Sendable`): plays one `Player` at a time through `AVSampleBufferAudioRenderer`, rendering as far ahead as the system asks.
+- `Player` (`Sendable`): one song. Control calls are queued; `player.state` returns the audible `PlaybackState` (order, row, tick, VU, per-voice state) for the UI to poll; `player.events` is an `AsyncStream<PlaybackEvent>` for app logic.
 - `ModuleInfo` (`Sendable`): metadata, order list and pattern data.
 - `Module` / `Renderer` (not `Sendable`): single-owner, low level.
 
 Per-voice synthesis state (sample, position, frequency, volume, envelopes) comes from OpenMPTKit's `02-voice-state.patch` to libopenmpt, exposed as `PlaybackState.voices`. That's the data source for channel scopes and sample-playhead visualizations.
 
-In the app: `Shared/Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps one `Player`'s source node in per loaded file (re-reading output latency on configuration changes). `PlayerSession` exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
+In the app: `PlayerSession` owns the `AudioOutput` and gives it a new `Player` per loaded file. It exposes the player's `ModuleInfo` to views, polls `player.state` once per display frame, and republishes order/pattern/row and per-channel instrument only when they change; the full `PlaybackState` is kept unobserved in `playbackState` for per-frame drawing.
 
-`Shared/Queue/QueuePlayer.swift` sits above that: it owns the session, the `PlaylistStore` and the `PlayOrder`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed. `AudioEngine` is paused whenever nothing is playing; a seek while paused starts it briefly, because `Player` commands only apply while audio is being pulled.
+`Shared/Queue/QueuePlayer.swift` sits above that: it owns the session, the `PlaylistStore` and the `PlayOrder`, and the toolbar, menus, media keys and Dock menu all call it. It moves to the next song on the player's `.ended` event, not on a display-link tick, so it works with the window closed.
 
 ### UI
 - **SwiftUI** throughout; precise per-frame drawing is a `CanvasDrawing` object in `Shared/`, put on screen by each platform's `CanvasView` (an `NSView` or `UIView` with a display link)
@@ -76,9 +77,8 @@ In the app: `Shared/Audio/AudioEngine.swift` owns the `AVAudioEngine` and swaps 
 - Bottom strip: stereo visualization
 
 ### Audio Threading
-- Audio render block runs on a real-time CoreAudio thread — never block it, never allocate on it, never touch it from UI
+- OpenMPTKit renders ahead on a task of its own; none of our code runs on the real-time audio thread
 - UI polls once per frame via `CADisplayLink`. On macOS, obtain it via `NSScreen.displayLink(target:selector:)` (or `NSView.displayLink(target:selector:)`) — the `CADisplayLink(target:selector:)` initializer is iOS-only.
-- Types that own the render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer main-actor isolation for the render closure
 
 ### Data Model and Persistence
 - **`TrackerFile`**: `contentHash` (MD5, stable identity), `displayName`, `moduleTitle`, optional per-song loop settings, stereo separation and volume adjustment, measured loudness — synced store

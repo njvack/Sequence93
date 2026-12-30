@@ -89,10 +89,8 @@ private extension AudioSession {
         wasInterrupted = false
     }
 
-    /// AirPlay's delay is much longer than the built-in speaker's. And when
-    /// headphones go away, the music shouldn't carry on out loud.
+    /// When headphones go away, the music shouldn't carry on out loud.
     func handleRouteChange(_ reason: AVAudioSession.RouteChangeReason?) {
-        player?.session.updateOutputLatency()
         if reason == .oldDeviceUnavailable, let player, player.session.isPlaying {
             player.pause()
         }
