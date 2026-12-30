@@ -58,7 +58,7 @@ Out of MVP scope: tvOS and other operating systems
 All playback goes through **OpenMPTKit** (github.com/njvack/OpenMPTKit), a Swift package wrapping a vendored, lightly patched libopenmpt. libopenmpt plays MOD, S3M, XM, IT, MTM, FC and ~30 more formats with decades of quirk-fixing behind it. Don't reimplement format parsing or mixing in the app.
 
 OpenMPTKit gives these layers:
-- `AudioOutput` (`Sendable`): plays one `Player` at a time through `AVSampleBufferAudioRenderer`, rendering 2 seconds ahead.
+- `AudioOutput` (`Sendable`): plays one `Player` at a time through `AVSampleBufferAudioRenderer`, rendering as far ahead as the system asks.
 - `Player` (`Sendable`): one song. Control calls are queued; `player.state` returns the audible `PlaybackState` (order, row, tick, VU, per-voice state) for the UI to poll; `player.events` is an `AsyncStream<PlaybackEvent>` for app logic.
 - `ModuleInfo` (`Sendable`): metadata, order list and pattern data.
 - `Module` / `Renderer` (not `Sendable`): single-owner, low level.

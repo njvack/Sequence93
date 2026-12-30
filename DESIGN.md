@@ -62,7 +62,7 @@ The UI should be structured to make it easy to try different layouts. Prefer com
 
 None of our code runs on the real-time audio thread. That one belongs to the system, which plays audio we queue ahead of time.
 
-- **OpenMPTKit's `AudioOutput`** drives playback, through `AVSampleBufferAudioRenderer`. Its own task renders 2 seconds ahead. There is one path for every kind of output, so built-in speakers, Bluetooth and AirPlay behave alike.
+- **OpenMPTKit's `AudioOutput`** drives playback, through `AVSampleBufferAudioRenderer`. Its own task renders as far ahead as the system asks, up to 30 seconds. There is one path for every kind of output, so built-in speakers, Bluetooth and AirPlay behave alike.
 - **OpenMPTKit's `Player`** is one song. Pausing and seeking stop or drop what is queued, so they are heard quickly. A change to the sound is heard from the next row. The volume is applied after the queue.
 - **State for the UI**: rendering stores one snapshot per libopenmpt tick (order, row, tick, tempo, per-channel VU, per-voice state). `player.state` returns the snapshot that is *audible now*, going by the system player's clock, and extrapolates the playhead within the tick. The UI just polls it once per frame.
 - **Events for app logic**: `player.events` is an `AsyncStream<PlaybackEvent>` (row changes, seeks, pause/resume, end of song), delivered in order when audible, never dropped.
