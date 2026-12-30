@@ -174,6 +174,12 @@ final class PlayerSession {
         showFirstRow()
     }
 
+    /// Call when the sound moves to another speaker, so that what's on screen
+    /// stays in step with what's heard.
+    func updateOutputLatency() {
+        audioEngine.updatePresentationLatency()
+    }
+
     /// Length of the song with its repeats and fade. If it loops forever, the
     /// length of one time through.
     var durationSeconds: Double {

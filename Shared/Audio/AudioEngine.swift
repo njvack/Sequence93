@@ -76,6 +76,16 @@ final class AudioEngine {
         player.updatePresentationLatency(from: engine)
     }
 
+    /// Reads the output's latency again. For a change of speaker, which
+    /// doesn't always change the engine's configuration. If the engine is
+    /// paused, the next `start()` does this.
+    func updatePresentationLatency() {
+        guard isStarted else {
+            return
+        }
+        player?.updatePresentationLatency(from: engine)
+    }
+
     /// Stops pulling audio, which lets the output hardware idle.
     func pause() {
         isStarted = false

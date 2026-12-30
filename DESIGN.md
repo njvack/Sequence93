@@ -67,6 +67,7 @@ The audio render block runs on a real-time CoreAudio thread. The rule: never blo
 - **State for the UI**: the render callback stores one snapshot per libopenmpt tick (order, row, tick, tempo, per-channel VU, per-voice state). `player.state` returns the snapshot that is *audible now*, compensating for output latency and extrapolating the playhead within the tick. The UI just polls it once per frame.
 - **Events for app logic**: `player.events` is an `AsyncStream<PlaybackEvent>` (row changes, seeks, pause/resume, end of song), delivered in order when audible, never dropped.
 - **UI polls** via `CADisplayLink`, in sync with vsync. On macOS, obtain it via `NSScreen.displayLink(target:selector:)` or `NSView.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only.
+- **AirPlay** plays through the same `AVAudioEngine`. The iOS app has a route picker and uses the long-form audio policy; on the Mac, the user picks the speaker in Control Center, because `AVRoutePickerView` there only routes an `AVPlayer`. What's on screen allows for AirPlay's delay, but pausing, seeking and volume changes are heard late. Avoiding that would take `AVSampleBufferAudioRenderer`.
 - Types that own a render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer actor isolation on the render closure (avoids the crash-on-audio-thread trap).
 - **Stereo waveform** for the bottom-strip scope isn't part of `PlaybackState` yet; it needs a lock-free handoff (e.g. a triple buffer) from the render callback.
 
