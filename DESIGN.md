@@ -14,7 +14,7 @@ libopenmpt is wrapped by **OpenMPTKit** (github.com/njvack/OpenMPTKit), a separa
 
 ## Platform Targets
 
-- **macOS**: 27 minimum. SwiftUI, SwiftData, CloudKit, and AVAudioEngine are all sufficiently mature here. We'll make something that looks nice with Liquid Glass.
+- **macOS**: 27 minimum. SwiftUI, SwiftData, CloudKit, and AVFoundation are all sufficiently mature here. We'll make something that looks nice with Liquid Glass.
 - **iOS / iPadOS**: 27 minimum.
 - **Language**: Swift 6 language mode, strict concurrency, warnings as errors. No back-compat for older OS versions.
 
@@ -60,16 +60,14 @@ The UI should be structured to make it easy to try different layouts. Prefer com
 
 ### Audio Threading
 
-The audio render block runs on a real-time CoreAudio thread. The rule: never block it, never allocate on it, never let the UI touch it directly.
+None of our code runs on the real-time audio thread. That one belongs to the system, which plays audio we queue ahead of time.
 
-- **`AVAudioEngine`** drives playback. libopenmpt renders float PCM straight into an `AVAudioSourceNode` callback buffer — no intermediate staging in Swift.
-- **OpenMPTKit's `Player`** owns that source node. Control calls (play, pause, seek, settings) are queued and drained by the render callback with a try-lock, so the audio thread never blocks.
-- **State for the UI**: the render callback stores one snapshot per libopenmpt tick (order, row, tick, tempo, per-channel VU, per-voice state). `player.state` returns the snapshot that is *audible now*, compensating for output latency and extrapolating the playhead within the tick. The UI just polls it once per frame.
+- **OpenMPTKit's `AudioOutput`** drives playback, through `AVSampleBufferAudioRenderer`. Its own task renders 2 seconds ahead. There is one path for every kind of output, so built-in speakers, Bluetooth and AirPlay behave alike.
+- **OpenMPTKit's `Player`** is one song. Pausing and seeking stop or drop what is queued, so they are heard quickly. A change to the sound is heard from the next row. The volume is applied after the queue.
+- **State for the UI**: rendering stores one snapshot per libopenmpt tick (order, row, tick, tempo, per-channel VU, per-voice state). `player.state` returns the snapshot that is *audible now*, going by the system player's clock, and extrapolates the playhead within the tick. The UI just polls it once per frame.
 - **Events for app logic**: `player.events` is an `AsyncStream<PlaybackEvent>` (row changes, seeks, pause/resume, end of song), delivered in order when audible, never dropped.
 - **UI polls** via `CADisplayLink`, in sync with vsync. On macOS, obtain it via `NSScreen.displayLink(target:selector:)` or `NSView.displayLink(target:selector:)` — the `CADisplayLink(target:selector:)` initializer is iOS-only.
-- **AirPlay** plays through the same `AVAudioEngine`. The iOS app has a route picker and uses the long-form audio policy; on the Mac, the user picks the speaker in Control Center, because `AVRoutePickerView` there only routes an `AVPlayer`. What's on screen allows for AirPlay's delay, but pausing, seeking and volume changes are heard late. Avoiding that would take `AVSampleBufferAudioRenderer`.
-- Types that own a render block are `nonisolated final class: @unchecked Sendable` so Swift 6 doesn't infer actor isolation on the render closure (avoids the crash-on-audio-thread trap).
-- **Stereo waveform** for the bottom-strip scope isn't part of `PlaybackState` yet; it needs a lock-free handoff (e.g. a triple buffer) from the render callback.
+- **AirPlay**: the iOS app has a route picker and uses the long-form audio policy. On the Mac, the user picks the speaker in Control Center, because `AVRoutePickerView` there only routes an `AVPlayer`.
 
 ### Data Model and Persistence
 

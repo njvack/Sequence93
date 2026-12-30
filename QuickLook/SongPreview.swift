@@ -1,11 +1,9 @@
 import OpenMPTKit
-import OSLog
 import SwiftUI
 
 /// A song in Quick Look: playback controls, the pattern view and, where
 /// there's room, the song inspector.
 struct SongPreview: View {
-    private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "quicklook")
     /// Narrower than this, as in Finder's preview pane, there's no inspector,
     /// and channels are lanes rather than columns.
     private nonisolated static let fullLayoutWidth: CGFloat = 640
@@ -15,7 +13,6 @@ struct SongPreview: View {
     let fileName: String
 
     @State private var isCompact = true
-    @State private var playbackFailed = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,13 +56,7 @@ struct SongPreview: View {
                 Text(title)
                     .font(Typography.songTitle)
                     .lineLimit(1)
-                if playbackFailed {
-                    Text("Can’t play audio")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Scrubber(session: session) { session.seek(toSeconds: $0) }
-                }
+                Scrubber(session: session) { session.seek(toSeconds: $0) }
             }
         }
         .padding(.horizontal, 12)
@@ -78,16 +69,10 @@ struct SongPreview: View {
     }
 
     private func togglePlayPause() {
-        guard !session.isPlaying else {
+        if session.isPlaying {
             session.pause()
-            return
-        }
-        do {
-            try session.play()
-            playbackFailed = false
-        } catch {
-            Self.logger.error("Couldn't start audio: \(error)")
-            playbackFailed = true
+        } else {
+            session.play()
         }
     }
 }

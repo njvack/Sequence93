@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import OpenMPTKit
-import OSLog
 
 /// Told about things that happen in the audio rather than in the UI. These
 /// arrive even when no window is open.
@@ -53,17 +52,14 @@ final class PlayerSession {
     /// Percent of the song's own stereo width: 0 is mono, 100 is as written.
     var stereoSeparation = 100 {
         didSet {
-            // `play()` applies it too. Commands pile up while no audio is being
-            // pulled, so a paused player doesn't get one per slider step.
-            if isPlaying, stereoSeparation != oldValue { applyStereoSeparation() }
+            if stereoSeparation != oldValue { applyStereoSeparation() }
         }
     }
 
     /// Decibels added to the song, separately from the user's volume.
     var gain = 0.0 {
         didSet {
-            // Like `stereoSeparation`, `play()` applies it too.
-            if isPlaying, gain != oldValue { applyGain() }
+            if gain != oldValue { applyGain() }
         }
     }
 
@@ -87,13 +83,12 @@ final class PlayerSession {
     @ObservationIgnored weak var delegate: (any PlayerSessionDelegate)?
 
     private static let volumeKey = "volume"
-    private static let logger = Logger(subsystem: "vack.nate.Sequence93", category: "session")
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let audioEngine = AudioEngine()
+    @ObservationIgnored private let output = AudioOutput()
+    @ObservationIgnored private var player: Player?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     /// Seeks and changes of subsong sent to the player that haven't been heard yet.
     @ObservationIgnored private var pendingSeeks = 0
-    private var player: Player? { audioEngine.player }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -109,7 +104,8 @@ final class PlayerSession {
     /// loaded before is still there.
     func load(_ data: Data) throws {
         let newPlayer = try Player(data: data)
-        try audioEngine.setPlayer(newPlayer)
+        output.setPlayer(newPlayer)
+        player = newPlayer
         pendingSeeks = 0
         eventTask?.cancel()
         eventTask = Task { [weak self, events = newPlayer.events] in
@@ -121,6 +117,8 @@ final class PlayerSession {
             }
         }
         applyLooping()
+        applyStereoSeparation()
+        applyGain()
 
         info = newPlayer.info
         subsongs = newPlayer.info.subsongNames.enumerated().map { index, name in
@@ -140,19 +138,16 @@ final class PlayerSession {
         guard let player, let info, subsongs.indices.contains(index) else {
             return
         }
-        prepareToSeek()
+        pendingSeeks += 1
         player.selectSubsong(index)
         showStart(ofSubsong: index, in: info)
     }
 
-    /// Plays from the current position. Throws if audio output can't start.
-    func play() throws {
+    /// Plays from the current position.
+    func play() {
         guard let player else {
             return
         }
-        try audioEngine.start()
-        applyStereoSeparation()
-        applyGain()
         player.resume()
         isPlaying = true
     }
@@ -174,12 +169,6 @@ final class PlayerSession {
         showFirstRow()
     }
 
-    /// Call when the sound moves to another speaker, so that what's on screen
-    /// stays in step with what's heard.
-    func updateOutputLatency() {
-        audioEngine.updatePresentationLatency()
-    }
-
     /// Length of the song with its repeats and fade. If it loops forever, the
     /// length of one time through.
     var durationSeconds: Double {
@@ -197,7 +186,7 @@ final class PlayerSession {
         guard let player else {
             return
         }
-        prepareToSeek()
+        pendingSeeks += 1
         player.seek(toSeconds: seconds)
         elapsedSeconds = Int(seconds)
     }
@@ -207,7 +196,7 @@ final class PlayerSession {
         guard let player, let target = timeline?.rows.first(where: { $0.order == order && $0.row == row }) else {
             return
         }
-        prepareToSeek()
+        pendingSeeks += 1
         player.seek(order: order, row: row)
         setPosition(order: order, pattern: target.pattern, row: row)
     }
@@ -299,42 +288,19 @@ private extension PlayerSession {
 
     func handle(_ event: PlaybackEvent) {
         switch event {
-        case .paused, .stopped:
-            stopEngineIfIdle()
         case .seeked(_, _, let seconds):
             pendingSeeks -= 1
             delegate?.playerSessionDidSeek(self, toSeconds: songSeconds(seconds))
-            stopEngineIfIdle()
         case .subsongChanged:
             pendingSeeks -= 1
             delegate?.playerSessionDidSeek(self, toSeconds: 0)
-            stopEngineIfIdle()
         case .ended:
             // The user may have paused while the last samples were playing.
             if isPlaying {
                 delegate?.playerSessionDidFinishSong(self)
             }
-        case .started, .resumed, .row:
+        case .started, .paused, .resumed, .stopped, .row:
             break
-        }
-    }
-
-    /// Player commands only take effect while audio is being pulled, so a
-    /// seek while paused needs the engine for a moment. `stopEngineIfIdle()`
-    /// stops it again once the seek has happened.
-    func prepareToSeek() {
-        pendingSeeks += 1
-        do {
-            try audioEngine.start()
-        } catch {
-            Self.logger.error("Couldn't start audio to seek: \(error)")
-        }
-    }
-
-    /// A running engine keeps the audio hardware on and the Mac awake.
-    func stopEngineIfIdle() {
-        if !isPlaying, pendingSeeks <= 0 {
-            audioEngine.pause()
         }
     }
 
@@ -362,6 +328,6 @@ private extension PlayerSession {
     func applyVolume() {
         // Squared, because loudness isn't linear in amplitude: this spreads
         // the audible change over the whole slider.
-        audioEngine.volume = isMuted ? 0 : Float(volume * volume)
+        output.volume = isMuted ? 0 : Float(volume * volume)
     }
 }

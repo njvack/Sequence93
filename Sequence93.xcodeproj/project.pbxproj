@@ -81,7 +81,6 @@
 		4C60E0072FF0000100ACD248 /* Exceptions for "Shared" folder in "Sequence93QuickLook" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Audio/AudioEngine.swift,
 				Audio/PlayerSession.swift,
 				Design/GlassMaterials.swift,
 				Design/Palette.swift,
